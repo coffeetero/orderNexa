@@ -13,18 +13,14 @@ describe('pdf reports', () => {
     expect(clean('Café – “quoted” ✓')).toBe('Café - "quoted" ?');
   });
 
-  it("Baker's Report: a section per run, long lists flow onto more pages", async () => {
-    const items = Array.from({ length: 80 }, (_, i) => ({
-      item_number: `I${i}`, item_name: `Item ${i}`, dough_type: 'ITALIAN', unit_of_sale: 'EA', quantity: i + 1, order_count: 2,
-    }));
+  it("Baker's List #1: doughs fill the left column, then the right, then more pages", async () => {
+    const items = Array.from({ length: 30 }, (_, i) => ({ item_id: i, item_number: `1180${i}`, item_name: `LIGHT RYE ITEM ${i}`, unit: 'Doz', unit_pieces: 12, quantity: i + 1, pieces: (i + 1) * 12, weight: (i + 1) * 1.3 }));
+    const shape = { shape_code: 'FREEFORM', shape_name: 'Freeform', unit_weight: 1.3, weight_uom: 'LB', quantity: 465, pieces: 465 * 12, weight: 604.5, items };
     const bytes = await bakersPdf({
-      runs: [
-        { production_date: '2026-11-23', production_code: 'MORNING', delivery_date: '2026-11-24', order_count: 4, total_quantity: 100,
-          last_printed_at: null, changed_since_print: true, categories: [{ category: 'Breads', total_quantity: 100, items }] },
-        { production_date: '2026-11-24', production_code: 'LUNCH', delivery_date: '2026-11-25', order_count: 1, total_quantity: 3,
-          last_printed_at: null, changed_since_print: false, categories: [] },
-      ],
-    }, 'test');
+      from: '2026-10-30', to: '2026-10-30', date_label: 'Friday, 10.30.26', printed_label: 'Sun., 11.29.26 08:53am', production_code: null,
+      order_count: 75, quantity: 465 * 6, weight: 604.5 * 6, last_printed_at: '2026-10-30T14:00:00Z', changed_since_print: true,
+      doughs: Array.from({ length: 8 }, (_, d) => ({ dough_code: `D${d}`, dough_name: `Dough ${d}`, quantity: 465, weight: 604.5, shapes: [shape] })),
+    });
     expect(isPdf(bytes)).toBe(true);
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(3);

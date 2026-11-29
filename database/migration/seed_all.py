@@ -4,7 +4,7 @@ Run all seed_*.sql scripts in FK-safe order.
 
 Prerequisites (same as the individual seeds):
   • Alpine Bakery tenant (newTables/seed_fnd_tenants.sql runs first from this script)
-  • Legacy staging tables: customer, item, item_price (or item_prices), ordr, citem, ar, pmt_detail
+  • Legacy staging tables: customer, item, item_price (or item_prices), ordr, citem, ar, pmt_detail, box
 
 Order:
   1. seed_fnd_pricebooks            — distinct cus_price_cd -> books; truncate pricebooks CASCADE
@@ -12,8 +12,7 @@ Order:
   3. seed_fnd_contacts              — BILLING/SHIPPING contacts + billing/shipping address points
   4. seed_fnd_customer_pricebooks   — PRIMARY price book per customer (cus_price_cd)
   5. seed_fnd_items                 — truncate items + cascaded dependents; includes bakery-specific columns
-  6. seed_fnd_valuesets_from_legacy_item — ITEM_* valuesets from legacy item columns
-  7. seed_item_prep_options         — ITEMPREP valueset + item JSONB prep defaults
+  (lookup codes are not reseeded: they are configuration, copied when the database is cloned)
   8. seed_fnd_item_bom
   9. seed_fnd_pricebook_items       — item_price rows -> fnd_pricebook_items
   10. seed_om_orders
@@ -58,9 +57,10 @@ SEEDS: list[str] = [
     "seed_fnd_customer_pricebooks.sql",
     "seed_fnd_items.sql",
     "seed_om_standing_orders.sql",
-    "seed_fnd_valuesets_item_lookups.sql",
-    "seed_item_prep_options.sql",
-    "seed_fnd_valueset_production_codes.sql",
+    # Lookup codes (fnd_valuesets / fnd_valueset_values) are configuration kept in Admin › Lookup Codes, not migration data:
+    # a reload never touches them; they are copied with the rest of the setup when the database is cloned (owner, 2026-11-29).
+    # The one-off seeds seed_fnd_valuesets_item_lookups.sql, seed_item_prep_options.sql and seed_fnd_valueset_production_codes.sql
+    # are kept only for building an empty database from scratch.
     "seed_fnd_item_bom.sql",
     "seed_fnd_pricebook_items.sql",
     "seed_om_orders.sql",

@@ -15,6 +15,8 @@
 --    last 2 years, neither its own nor any of its children's, goes inactive. So do its active departments and every active
 --    standing order of the customers inactivated. Nothing is reactivated (customers the old system turned off stay off).
 --    The health checks only look at active customers.
+-- 4) Boxes (2026-11-29): add any old BPS box (legacy box table) not yet in inv_boxes, and link items to their box
+--    (fnd_items.box_id from legacy_box_id). Boxes already there keep what was changed in the app.
 -- Safe to re-run.
 -- ============================================================
 SET search_path = bps, public;
@@ -70,3 +72,6 @@ BEGIN
   GET DIAGNOSTICS v_standing = ROW_COUNT;
   RAISE NOTICE 'Dormant: % accounts/sites, % departments, % standing orders inactivated', v_customers, v_departments, v_standing;
 END $$;
+
+-- 4) Boxes from the old box table, items linked to them.
+SELECT bps.inv_boxes_from_legacy(tenant_id) AS boxes FROM bps.fnd_tenants WHERE tenant_name = 'Alpine Bakery';

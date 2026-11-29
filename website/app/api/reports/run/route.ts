@@ -51,11 +51,12 @@ export async function POST(request: Request) {
   const name = `${report}-${body.from}${body.from === body.to ? '' : `-to-${body.to}`}.pdf`;
 
   if (report === 'bakers') {
-    const { data, error } = await supabase.rpc('om_report_bakers_get', args);
+    const list = body.list === 2 ? 2 : 1;
+    const { data, error } = await supabase.rpc('om_report_bakers_get', { ...args, p_list: list });
     if (error) return fail(error.message);
     const d = data as BakersData;
-    if (!d.runs.length) return fail('No production runs found for these dates.');
-    const bytes = await bakersPdf(d, label);
+    if (!d.doughs.length) return fail('No orders found for these dates.');
+    const bytes = await bakersPdf(d);
     await supabase.rpc('om_production_runs_mark_printed', { ...args, p_report: 'BAKER' });
     return pdfResponse(bytes, name);
   }

@@ -10,6 +10,7 @@
 
 DROP FUNCTION IF EXISTS bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC);
 DROP FUNCTION IF EXISTS bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN);
+-- (p_box_id added 2026-11-29: the box the item is packed in, inv_boxes)
 
 CREATE OR REPLACE FUNCTION bps.fnd_items_profile_save(
   p_tenant_id             BIGINT,
@@ -36,7 +37,8 @@ CREATE OR REPLACE FUNCTION bps.fnd_items_profile_save(
   p_weight_adjuster       NUMERIC   DEFAULT 0,
   p_scale_weight          NUMERIC   DEFAULT 0,
   p_scale_qty             NUMERIC   DEFAULT 0,
-  p_is_compound           BOOLEAN   DEFAULT FALSE
+  p_is_compound           BOOLEAN   DEFAULT FALSE,
+  p_box_id                BIGINT    DEFAULT NULL
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -51,6 +53,10 @@ BEGIN
     RAISE EXCEPTION 'p_tenant_id is required';
   END IF;
 
+  IF p_box_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM inv_boxes b WHERE b.box_id = p_box_id AND b.tenant_id = p_tenant_id) THEN
+    RAISE EXCEPTION 'Box not found';
+  END IF;
+
   IF p_item_id IS NULL THEN
     -- ── INSERT ───────────────────────────────────────────────
     INSERT INTO fnd_items (
@@ -62,7 +68,7 @@ BEGIN
       allowed_prep_options, default_prep_options,
       dough_type, shape, packing,
       machine_setting, sheeter_setting,
-      weight_adjuster, scale_weight, scale_qty, is_compound
+      weight_adjuster, scale_weight, scale_qty, is_compound, box_id
     ) VALUES (
       p_tenant_id, p_item_number, p_item_name, p_item_description,
       p_category, COALESCE(p_unit_of_sale, 'PCS'),
@@ -76,7 +82,8 @@ BEGIN
       COALESCE(p_weight_adjuster, 0),
       COALESCE(p_scale_weight, 0),
       COALESCE(p_scale_qty, 0),
-      COALESCE(p_is_compound, FALSE)
+      COALESCE(p_is_compound, FALSE),
+      p_box_id
     )
     RETURNING item_id INTO v_item_id;
 
@@ -105,7 +112,8 @@ BEGIN
       weight_adjuster      = COALESCE(p_weight_adjuster, 0),
       scale_weight         = COALESCE(p_scale_weight, 0),
       scale_qty            = COALESCE(p_scale_qty, 0),
-      is_compound          = COALESCE(p_is_compound, FALSE)
+      is_compound          = COALESCE(p_is_compound, FALSE),
+      box_id               = p_box_id
     WHERE tenant_id = p_tenant_id
       AND item_id   = p_item_id;
 
@@ -121,5 +129,5 @@ BEGIN
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN) TO authenticated, service_role, bps_dev;
+REVOKE EXECUTE ON FUNCTION bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BIGINT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BIGINT) TO authenticated, service_role, bps_dev;

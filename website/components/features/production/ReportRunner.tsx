@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useNav } from '@/components/layout/nav-context';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -29,9 +32,14 @@ interface Props {
   /** When set, the user first lists customers and ticks the ones to include (none are ticked by default). */
   customerBasis?: 'ORDER' | 'INVOICE' | 'PRINT';
   customerColumnLabel?: string;
+  /** Versions of the report, picked in the sidebar (Baker's Production List #1, #2); sent to the report as `list`. */
+  variants?: { value: number; label: string; description: string }[];
 }
 
-export function ReportRunner({ tenantId, report, title, description, customerBasis, customerColumnLabel }: Props) {
+export function ReportRunner({ tenantId, report, title, description, customerBasis, customerColumnLabel, variants }: Props) {
+  const { sidebarSlot } = useNav();
+  const [variant, setVariant] = useState<number | null>(variants?.[0]?.value ?? null);
+  const picked = variants?.find((v) => v.value === variant);
   const [codes, setCodes] = useState<Defaults['production_codes']>([]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -89,6 +97,7 @@ export function ReportRunner({ tenantId, report, title, description, customerBas
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           report, tenant_id: tenantId, from, to, production_code: code || null, customer_ids: Array.from(selected),
+          list: variant ?? undefined,
         }),
       });
       if (!res.ok) {
@@ -126,9 +135,23 @@ export function ReportRunner({ tenantId, report, title, description, customerBas
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-2 sm:p-3">
       <div>
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <h1 className="text-2xl font-semibold">{picked?.label ?? title}</h1>
+        <p className="text-sm text-muted-foreground">{picked?.description ?? description}</p>
       </div>
+      {variants && sidebarSlot && createPortal(
+        <section aria-label="Reports" className="pt-1">
+          <h2 className="px-2 pb-1 text-[13.5px] font-bold uppercase tracking-wider text-muted-foreground">Reports</h2>
+          {variants.map((v) => (
+            <button key={v.value} type="button" aria-pressed={variant === v.value}
+              onClick={() => { setVariant(v.value); setPdfUrl(null); setError(null); }}
+              className={cn('flex w-full items-center rounded-sm px-2 py-[5.5px] text-left text-sm leading-5 hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                variant === v.value && 'bg-accent font-semibold text-accent-foreground hover:bg-accent')}>
+              {v.label}
+            </button>
+          ))}
+        </section>,
+        sidebarSlot,
+      )}
 
       <Card><CardContent className="pt-6">
         <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[10rem_10rem_12rem_auto]">

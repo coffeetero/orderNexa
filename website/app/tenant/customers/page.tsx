@@ -27,6 +27,8 @@ type CustomerRow = {
   is_cost_on_bill_of_lading: boolean;
   is_returns_allowed: boolean;
   segment_code: string | null;
+  billing_type: string | null;
+  billing_period: string | null;
 };
 
 function toNumber(value: unknown): number | null {
@@ -102,6 +104,8 @@ function normalizeCustomers(data: unknown): CustomerRow[] {
         is_cost_on_bill_of_lading: toBoolean(row.is_cost_on_bill_of_lading),
         is_returns_allowed: toBoolean(row.is_returns_allowed, true),
         segment_code: typeof row.segment_code === 'string' ? row.segment_code : null,
+        billing_type: typeof row.billing_type === 'string' ? row.billing_type : null,
+        billing_period: typeof row.billing_period === 'string' ? row.billing_period : null,
       };
     })
     .filter((customer): customer is CustomerRow => customer !== null)

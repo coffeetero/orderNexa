@@ -68,36 +68,35 @@ export async function GET(request: Request) {
 
   const [
     { data: items, error: itemError },
-    { data: omItems, error: omError },
     { data: vsRows, error: vsError },
   ] = await Promise.all([
     supabase.rpc('fnd_items_profile_get', { p_tenant_id: tenantId, p_inactive_only: inactiveOnly }),
-    supabase.rpc('om_items_get_v2', { p_tenant_id: tenantId }),
     supabase
       .from('fnd_valuesets')
       .select('valueset_id, valueset_code')
       .eq('tenant_id', tenantId)
-      .in('valueset_code', VALUESET_CODES as unknown as string[]),
+      .in('valueset_code', [...VALUESET_CODES, 'ITEMPREP']),
   ]);
 
   if (itemError) return NextResponse.json({ error: `itemError: ${itemError.message}` }, { status: 400 });
-  if (omError) return NextResponse.json({ error: `omError: ${omError.message}` }, { status: 400 });
   if (vsError) return NextResponse.json({ error: `vsError: ${vsError.message}` }, { status: 400 });
 
   // Resolve valueset values for all 5 lookup dropdowns in one query
   const lookups: Record<ValuesetCode, LookupOption[]> = {
     ITEMCATEGORY: [], ITEMDOUGH: [], ITEMSHAPE: [], ITEMPACKING: [], ITEMUNIT: [],
   };
-  const vsIdToCode = new Map<number, ValuesetCode>();
+  const vsIdToCode = new Map<number, ValuesetCode | 'ITEMPREP'>();
   for (const vs of (vsRows ?? [])) {
-    if (VALUESET_CODES.includes(vs.valueset_code as ValuesetCode)) {
-      vsIdToCode.set(vs.valueset_id as number, vs.valueset_code as ValuesetCode);
+    if (VALUESET_CODES.includes(vs.valueset_code as ValuesetCode) || vs.valueset_code === 'ITEMPREP') {
+      vsIdToCode.set(vs.valueset_id as number, vs.valueset_code as ValuesetCode | 'ITEMPREP');
     }
   }
+  // Preparation options: the active ITEMPREP codes in their Lookup Codes order (is_default = allowed on new items)
+  const prepValues: (LookupOption & { is_default: boolean })[] = [];
   if (vsIdToCode.size > 0) {
     const { data: vvRows, error: vvError } = await supabase
       .from('fnd_valueset_values')
-      .select('valueset_id, value, label')
+      .select('valueset_id, value, label, is_default')
       .eq('tenant_id', tenantId)
       .in('valueset_id', Array.from(vsIdToCode.keys()))
       .eq('is_disabled', false)
@@ -105,24 +104,23 @@ export async function GET(request: Request) {
     if (vvError) return NextResponse.json({ error: `vvError: ${vvError.message}` }, { status: 400 });
     for (const row of (vvRows ?? [])) {
       const code = vsIdToCode.get(row.valueset_id as number);
-      if (code) lookups[code].push({ value: row.value as string, label: row.label as string });
+      if (code === 'ITEMPREP') prepValues.push({ value: row.value as string, label: row.label as string, is_default: row.is_default === true });
+      else if (code) lookups[code].push({ value: row.value as string, label: row.label as string });
     }
   }
 
-  // Aggregate unique prep options (labels resolved via om_items_get_v2)
-  const seen = new Set<string>();
-  const prepValues: LookupOption[] = [];
-  for (const item of (Array.isArray(omItems) ? omItems : [])) {
-    for (const opt of (Array.isArray(item.allowed_prep_options) ? item.allowed_prep_options : [])) {
-      if (opt?.value && !seen.has(opt.value)) {
-        seen.add(opt.value);
-        prepValues.push({ value: opt.value, label: opt.label ?? opt.value });
-      }
-    }
-  }
+  // Boxes (inv_boxes) for the Details tab's Box picker; inactive ones included so an item keeps showing its box
+  const { data: boxRows, error: boxError } = await supabase
+    .from('inv_boxes')
+    .select('box_id, box_name, box_code, is_active')
+    .eq('tenant_id', tenantId)
+    .order('sort_order')
+    .order('box_name');
+  if (boxError) return NextResponse.json({ error: `boxError: ${boxError.message}` }, { status: 400 });
 
   return NextResponse.json({
     data: items ?? [],
+    boxes: boxRows ?? [],
     prepValues,
     categories: lookups.ITEMCATEGORY,
     doughTypes: lookups.ITEMDOUGH,
@@ -192,6 +190,7 @@ export async function POST(request: Request) {
     p_scale_weight:         parseNumber(payload.scale_weight) ?? 0,
     p_scale_qty:            parseNumber(payload.scale_qty) ?? 0,
     p_is_compound:          payload.is_compound === true,
+    p_box_id:               parseInteger(payload.box_id),
   });
 
   if (error) {

@@ -1,6 +1,6 @@
 -- ============================================================
--- SQL tests for Admin › Lookup Codes (fnd_lookup_codes.sql): lists, codes with usage, save rules, fixed lists, access.
--- One transaction, ROLLED BACK; local DB only. Assumes the old BPS codes are loaded (migration/seed_lookup_codes_old_bps.sql):
+-- SQL tests for Admin › Lookup Codes (fnd_lookup_codes.sql): lists, codes with usage, save rules, billing lists, access.
+-- One transaction, ROLLED BACK; local DB only. Assumes the local lookup codes hold the old BPS codes table (loaded 2026-11-29):
 --   docker exec -i supabase_db_bps-local psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -q < database/tests/lookup_codes_test.sql
 -- ============================================================
 BEGIN;
@@ -29,10 +29,8 @@ DO $$
 DECLARE l jsonb; c jsonb; s jsonb; codes jsonb; d boolean;
 BEGIN
   l := fnd_lookup_lists_get(200000000002);
-  INSERT INTO _t VALUES ('lists: Dough is a used list, AR Transaction Types fixed, Customer Price Codes not used',
-    EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE x->>'code' = 'ITEMDOUGH' AND x->>'kind' = 'USED')
-    AND EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE x->>'code' = 'ARTRNTYPE' AND x->>'kind' = 'FIXED')
-    AND EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE x->>'code' = 'CUSPRICECD' AND x->>'kind' = 'NOT_USED'));
+  INSERT INTO _t VALUES ('lists: Dough is a used list',
+    EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE x->>'code' = 'ITEMDOUGH' AND x->>'kind' = 'USED'));
   INSERT INTO _t VALUES ('lists: production codes are not listed (Application Settings)',
     NOT EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE x->>'code' = 'PRODUCTIONCODE'));
   INSERT INTO _t VALUES ('lists: preparation options are multiple choice', EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE x->>'code' = 'ITEMPREP' AND (x->>'multi')::boolean));
@@ -74,13 +72,10 @@ BEGIN
   END;
   INSERT INTO _t VALUES ('save: a single-choice list has at most one default', d);
 
-  c := fnd_lookup_codes_get(200000000002, 'ARTRNTYPE');
-  INSERT INTO _t VALUES ('fixed: a fixed list can''t be edited', NOT (c->>'can_edit')::boolean);
-  BEGIN
-    PERFORM fnd_lookup_codes_save(200000000002, 'ARTRNTYPE', c->'codes', '{}'); d := false;
-  EXCEPTION WHEN OTHERS THEN d := SQLERRM LIKE '%fixed by the system%';
-  END;
-  INSERT INTO _t VALUES ('fixed: saving a fixed list is refused', d);
+  c := fnd_lookup_codes_get(200000000002, 'BLNGTYPE');
+  INSERT INTO _t VALUES ('billing: Billing Types is editable and counts the customers using each code',
+    (c->>'can_edit')::boolean AND c->>'kind' = 'USED'
+    AND (SELECT (x->>'used')::int FROM jsonb_array_elements(c->'codes') x WHERE x->>'value' = 'ACCOUNT') > 0);
 END $$;
 
 -- the reader can see the codes but not change them

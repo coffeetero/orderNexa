@@ -67,18 +67,18 @@ BEGIN
 
   -- Baker's report
   r := om_report_bakers_get(200000000002, DATE '2032-03-10', DATE '2032-03-10', NULL);
-  INSERT INTO _t VALUES ('bakers: one run with 4 orders and total quantity 9', jsonb_array_length(r->'runs') = 1 AND (r->'runs'->0->>'order_count')::int = 4 AND (r->'runs'->0->>'total_quantity')::numeric = 9);
-  INSERT INTO _t VALUES ('bakers: category totals add up to the run total',
-      (SELECT SUM((c->>'total_quantity')::numeric) FROM jsonb_array_elements(r->'runs'->0->'categories') c) = 9);
-  INSERT INTO _t VALUES ('bakers: not flagged changed before any print', NOT (r->'runs'->0->>'changed_since_print')::boolean AND r->'runs'->0->>'last_printed_at' IS NULL);
+  INSERT INTO _t VALUES ('bakers: 4 orders and total quantity 9', (r->>'order_count')::int = 4 AND (r->>'quantity')::numeric = 9);
+  INSERT INTO _t VALUES ('bakers: dough totals add up to the total',
+      (SELECT SUM((d->>'quantity')::numeric) FROM jsonb_array_elements(r->'doughs') d) = 9
+      AND (SELECT SUM((sh->>'quantity')::numeric) FROM jsonb_array_elements(r->'doughs') d, jsonb_array_elements(d->'shapes') sh) = 9);
+  INSERT INTO _t VALUES ('bakers: weight = quantity x item weight',
+      (r->>'weight')::numeric = round(9 * COALESCE((SELECT item_weight FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 0), 2));
+  INSERT INTO _t VALUES ('bakers: not flagged changed before any print', NOT (r->>'changed_since_print')::boolean AND r->>'last_printed_at' IS NULL);
   r := om_report_bakers_get(200000000002, DATE '2032-03-20', DATE '2032-03-20', NULL);
-  INSERT INTO _t VALUES ('bakers: orders with no production run are reported, by code (MORNING 6, no code 2)',
-      jsonb_array_length(r->'runs') = 2 AND r->'runs'->0->>'production_run_id' IS NULL
-      AND r->'runs'->0->>'production_code' = 'MORNING' AND (r->'runs'->0->>'total_quantity')::numeric = 6
-      AND r->'runs'->1->>'production_code' IS NULL AND (r->'runs'->1->>'total_quantity')::numeric = 2);
+  INSERT INTO _t VALUES ('bakers: orders with no production run are reported, all codes together (6 + 2 with no code)', (r->>'quantity')::numeric = 8);
   INSERT INTO _t VALUES ('bakers: one code leaves out the orders with no code',
-      jsonb_array_length(om_report_bakers_get(200000000002, DATE '2032-03-20', DATE '2032-03-20', 'MORNING')->'runs') = 1);
-  INSERT INTO _t VALUES ('bakers: empty range gives no runs', jsonb_array_length(om_report_bakers_get(200000000002, DATE '2032-04-01', DATE '2032-04-02', NULL)->'runs') = 0);
+      (om_report_bakers_get(200000000002, DATE '2032-03-20', DATE '2032-03-20', 'MORNING')->>'quantity')::numeric = 6);
+  INSERT INTO _t VALUES ('bakers: empty range gives no doughs', jsonb_array_length(om_report_bakers_get(200000000002, DATE '2032-04-01', DATE '2032-04-02', NULL)->'doughs') = 0);
 
   -- labels
   r := om_report_labels_get(200000000002, DATE '2032-03-10', DATE '2032-03-10', 'MORNING', ARRAY[a]);
@@ -151,12 +151,12 @@ BEGIN
   INSERT INTO _t VALUES ('mark printed stamps only the chosen report', n = 1 AND (SELECT baker_sheet_printed_at IS NOT NULL AND labels_printed_at IS NULL AND delivery_printed_at IS NULL
         FROM om_production_runs WHERE tenant_id = 200000000002 AND production_date = DATE '2032-03-10'));
   b := om_report_bakers_get(200000000002, DATE '2032-03-10', DATE '2032-03-10', NULL);
-  INSERT INTO _t VALUES ('bakers: not changed right after printing', NOT (b->'runs'->0->>'changed_since_print')::boolean);
+  INSERT INTO _t VALUES ('bakers: not changed right after printing', NOT (b->>'changed_since_print')::boolean);
   -- now() is the transaction start, so pretend the print happened a minute ago
   UPDATE om_production_runs SET baker_sheet_printed_at = now() - interval '1 minute' WHERE tenant_id = 200000000002 AND production_date = DATE '2032-03-10';
   UPDATE om_order_lines SET quantity = quantity + 1 WHERE order_id = (SELECT order_id FROM om_orders WHERE customer_name = 'RPT SITE SHARED' LIMIT 1);
   b := om_report_bakers_get(200000000002, DATE '2032-03-10', DATE '2032-03-10', NULL);
-  INSERT INTO _t VALUES ('bakers: an order line changed after the print is flagged', (b->'runs'->0->>'changed_since_print')::boolean);
+  INSERT INTO _t VALUES ('bakers: an order line changed after the print is flagged', (b->>'changed_since_print')::boolean);
   BEGIN PERFORM om_production_runs_mark_printed(200000000002, DATE '2032-03-10', DATE '2032-03-10', NULL, 'BOGUS'); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('mark printed rejects an unknown report', d);
 END $$;

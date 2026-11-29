@@ -53,6 +53,9 @@ type CustomerRow = {
   is_returns_allowed: boolean;
   /** CUSTOMERSEGMENT value set on accounts; null = Unassigned */
   segment_code: string | null;
+  /** BLNGTYPE / BLNGPRD lookup codes (Account / COD; Daily, Weekly, …); null = not set */
+  billing_type: string | null;
+  billing_period: string | null;
 };
 
 type CustomerFormState = {
@@ -73,6 +76,8 @@ type CustomerFormState = {
   is_cost_on_bill_of_lading: boolean;
   is_returns_allowed: boolean;
   segment_code: string;
+  billing_type: string;
+  billing_period: string;
 };
 
 type SetCustomerResult = {
@@ -149,6 +154,8 @@ function emptyForm(tenantId: number): CustomerFormState {
     is_cost_on_bill_of_lading: false,
     is_returns_allowed: true,
     segment_code: '',
+    billing_type: '',
+    billing_period: '',
   };
 }
 
@@ -171,6 +178,8 @@ function toFormState(customer: CustomerRow): CustomerFormState {
     is_cost_on_bill_of_lading: customer.is_cost_on_bill_of_lading,
     is_returns_allowed: customer.is_returns_allowed,
     segment_code: customer.segment_code ?? '',
+    billing_type: customer.billing_type ?? '',
+    billing_period: customer.billing_period ?? '',
   };
 }
 
@@ -207,6 +216,8 @@ function mergeFullCustomerJson(hier: CustomerRow, full: unknown): CustomerRow {
     is_cost_on_bill_of_lading: toBoolean(o.is_cost_on_bill_of_lading, false),
     is_returns_allowed: toBoolean(o.is_returns_allowed, true),
     segment_code: o.segment_code ? String(o.segment_code) : null,
+    billing_type: o.billing_type ? String(o.billing_type) : null,
+    billing_period: o.billing_period ? String(o.billing_period) : null,
   };
 }
 
@@ -240,6 +251,8 @@ function normalizeCustomerRows(rows: unknown[]): CustomerRow[] {
         is_cost_on_bill_of_lading: toBoolean(candidate.is_cost_on_bill_of_lading, false),
         is_returns_allowed: toBoolean(candidate.is_returns_allowed, true),
         segment_code: candidate.segment_code ?? null,
+        billing_type: candidate.billing_type ?? null,
+        billing_period: candidate.billing_period ?? null,
       };
     })
     .filter((row): row is CustomerRow => row !== null)
@@ -289,6 +302,24 @@ export function CustomerManagementPage({
   const [pricingIsDirty, setPricingIsDirty] = useState(false);
   const [notesIsDirty, setNotesIsDirty] = useState(false);
   const [segments, setSegments] = useState<{ value: string; label: string }[]>([]);
+  const [billingTypes, setBillingTypes] = useState<{ value: string; label: string }[]>([]);
+  const [billingPeriods, setBillingPeriods] = useState<{ value: string; label: string }[]>([]);
+
+  // Billing Type / Billing Period pickers (BLNGTYPE / BLNGPRD lookup codes, Admin › Lookup Codes)
+  useEffect(() => {
+    if (tenantId === null) return;
+    let live = true;
+    const load = (code: string, set: (v: { value: string; label: string }[]) => void) =>
+      fetch(`/api/valuesets?tenant_id=${tenantId}&code=${code}`, { credentials: 'same-origin' })
+        .then((r) => r.json())
+        .then((j: { data?: { value: string; label: string; is_disabled?: boolean }[] }) => {
+          if (live) set((j.data ?? []).filter((v) => !v.is_disabled).map((v) => ({ value: v.value, label: v.label })));
+        })
+        .catch(() => {});
+    void load('BLNGTYPE', setBillingTypes);
+    void load('BLNGPRD', setBillingPeriods);
+    return () => { live = false; };
+  }, [tenantId]);
 
   // Segment list (CUSTOMERSEGMENT value set) for the account's Segment picker
   useEffect(() => {
@@ -464,6 +495,8 @@ export function CustomerManagementPage({
       is_cost_on_bill_of_lading: formState.is_cost_on_bill_of_lading,
       is_returns_allowed: formState.is_returns_allowed,
       segment_code: formState.segment_code || null,
+      billing_type: formState.billing_type || null,
+      billing_period: formState.billing_period || null,
     };
 
     const updatePayload = isCreate
@@ -887,6 +920,34 @@ export function CustomerManagementPage({
                       onChange={(event) => updateField('invoice_copy_count', event.target.value)}
                       disabled={isDepartment}
                     />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="billing_type">Billing Type</Label>
+                    <Select value={formState.billing_type || '__none'} disabled={isDepartment}
+                      onValueChange={(v) => updateField('billing_type', v === '__none' ? '' : v)}>
+                      <SelectTrigger id="billing_type" className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">Not set</SelectItem>
+                        {billingTypes.map((b) => <SelectItem key={b.value} value={b.value}>{b.label}</SelectItem>)}
+                        {formState.billing_type && !billingTypes.some((b) => b.value === formState.billing_type) && (
+                          <SelectItem value={formState.billing_type}>{formState.billing_type}</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="billing_period">Billing Period</Label>
+                    <Select value={formState.billing_period || '__none'} disabled={isDepartment}
+                      onValueChange={(v) => updateField('billing_period', v === '__none' ? '' : v)}>
+                      <SelectTrigger id="billing_period" className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">Not set</SelectItem>
+                        {billingPeriods.map((b) => <SelectItem key={b.value} value={b.value}>{b.label}</SelectItem>)}
+                        {formState.billing_period && !billingPeriods.some((b) => b.value === formState.billing_period) && (
+                          <SelectItem value={formState.billing_period}>{formState.billing_period}</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 

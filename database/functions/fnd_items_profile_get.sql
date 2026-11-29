@@ -81,6 +81,7 @@ BEGIN
         'item_weight',          i.item_weight,
         'weight_uom',           i.weight_uom,
         -- Box / packaging
+        'box_id',               i.box_id,
         'box_qty_per_box',      i.box_qty_per_box,
         'box_capacity_weight',  i.box_capacity_weight,
         'box_capacity_optimal', i.box_capacity_optimal,

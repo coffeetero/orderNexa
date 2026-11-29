@@ -19,24 +19,15 @@ LANGUAGE sql IMMUTABLE SET search_path = bps, public AS $$
     ('ITEMDOUGH',       'USED',     false, 'Item Management (Dough). The Baker''s Report groups items by dough in this order.', 'items'),
     ('ITEMSHAPE',       'USED',     false, 'Item Management (Shape). The Baker''s Report lists shapes under each dough.', 'items'),
     ('ITEMPACKING',     'USED',     false, 'Item Management (Packing), packing lists.', 'items'),
-    ('ITEMPREP',        'USED',     true,  'Item Management (Allowed and Default preparation), Order Entry and Manage Standing Orders lines, packing labels.', 'items allow it'),
+    ('ITEMPREP',        'USED',     true,  'Item Management (Allowed and Default preparation), Order Entry and Manage Standing Orders lines, packing labels. Default here = allowed on new items.', 'items allow it'),
     ('CUSTOMERSEGMENT', 'USED',     false, 'Customer Management (Segment), the Dashboard''s sales by segment.', 'customers'),
-    ('ARTRNTYPE',       'FIXED',    false, 'Posting, statements and aging work from these.', NULL),
-    ('BLNGTYPE',        'FIXED',    false, 'Customer Management (Billing type): Account and COD.', NULL),
-    ('BLNGPRD',         'FIXED',    false, 'Customer Management (Billing period).', NULL),
-    ('PRDCTNPD',        'FIXED',    false, 'The days of the week used by standing orders and production.', NULL),
-    ('CUSPRICECD',      'NOT_USED', false, 'Old BPS price codes. Pricing books replace them; kept for reference.', NULL),
-    ('ADDRTYPE',        'NOT_USED', false, 'Not used yet: contacts use Billing and Shipping ticks on each address.', NULL),
-    ('PHONECTGRY',      'NOT_USED', false, 'Not used yet: contacts already store phone, email and website by type.', NULL),
-    ('BOXTYPE',         'NOT_USED', false, 'Not used yet: for packing and boxes (items still hold the old box fields).', NULL),
-    ('RPTCTGRY',        'NOT_USED', false, 'Not used yet: for the Reports hub categories.', NULL),
-    ('TITLE',           'NOT_USED', false, 'Not used yet: for employees.', NULL),
-    ('TRUCKID',         'NOT_USED', false, 'Not used yet: for Delivery (vehicles).', NULL)
+    ('BLNGTYPE',        'USED',     false, 'Customer Management › Profile (Billing Type), customer import and export.', 'customers'),
+    ('BLNGPRD',         'USED',     false, 'Customer Management › Profile (Billing Period), customer import and export.', 'customers')
   ) v(code, kind, multi, used_on, used_unit) WHERE v.code = upper(p_code)
   UNION ALL
   SELECT 'NOT_USED', false, 'Not used yet.', NULL::text
-   WHERE upper(p_code) NOT IN ('ITEMCATEGORY','ITEMUNIT','ITEMDOUGH','ITEMSHAPE','ITEMPACKING','ITEMPREP','CUSTOMERSEGMENT','ARTRNTYPE',
-                               'BLNGTYPE','BLNGPRD','PRDCTNPD','CUSPRICECD','ADDRTYPE','PHONECTGRY','BOXTYPE','RPTCTGRY','TITLE','TRUCKID')
+   WHERE upper(p_code) NOT IN ('ITEMCATEGORY','ITEMUNIT','ITEMDOUGH','ITEMSHAPE','ITEMPACKING','ITEMPREP','CUSTOMERSEGMENT',
+                               'BLNGTYPE','BLNGPRD')
 $$;
 
 -- SECURITY DEFINER: counts items and customers for any user who may read the lists (tenant checked).
@@ -55,6 +46,8 @@ BEGIN
       WHEN 'ITEMPREP'     THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active
                                    AND (i.allowed_prep_options ? v.value OR i.default_prep_options ? v.value))
       WHEN 'CUSTOMERSEGMENT' THEN (SELECT count(*) FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.is_active AND c.segment_code = v.value)
+      WHEN 'BLNGTYPE'     THEN (SELECT count(*) FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.is_active AND upper(c.billing_type) = upper(v.value))
+      WHEN 'BLNGPRD'      THEN (SELECT count(*) FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.is_active AND upper(c.billing_period) = upper(v.value))
       ELSE 0 END)::int
     FROM fnd_valueset_values v JOIN fnd_valuesets s ON s.valueset_id = v.valueset_id
    WHERE s.tenant_id = p_tenant_id AND s.valueset_code = upper(p_code);

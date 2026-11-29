@@ -10,16 +10,9 @@
 --   2. Stage normalised source rows into a temp table
 --   3. Insert fnd_items (item_id from global fnd_entity_id_seq default)
 --
--- unit_of_sale normalisation collapses 50+ legacy variations:
---   PCS    – pieces / each / unit
---   DOZ    – dozen (incl. multi-dozen like 2Doz, 5Dz)
---   LB     – pounds (incl. 1lb, 5Lb, 1/2 Lb)
---   TRAY   – tray (incl. sized variants 6 Tray, 8 Tray)
---   CS     – case
---   BAG    – bag / bags
---   SET    – set
---   SAMPLE – samples / sleeve
---   OTHER  – anything unrecognised (review after load)
+-- unit_of_sale: bps.fnd_unit_from_legacy tidies spelling but keeps pack sizes (owner decision 2026-11-29):
+--   Doz, Doz., Dz -> DOZ; 5Doz, 5doz, 5Dz -> 5DOZ; Pcs., Pc, Unit, blank -> PCS; 1 Lb -> LB; 5Lb -> 5LB; 8 Tray -> 8TRAY.
+--   The Unit of Sale codes (Lookup Codes) hold their names and pieces per unit; they are setup, not reseeded here.
 -- ============================================================
 
 DO $$
@@ -92,28 +85,8 @@ BEGIN
         COALESCE(item_preorder_days::INT, 0)                                AS preorder_days,
         (item_sales_terms  = 'Y')                                           AS sales_terms_apply,
         (item_active       = 'Y')                                           AS is_active,
-        CASE
-            WHEN UPPER(TRIM(item_unit)) IN ('PCS','PCS.','PC','PC.','UNIT','UNITS','1')
-                 OR LOWER(TRIM(item_unit)) IN ('pcs','pcs.','pc','pc.')         THEN 'PCS'
-            WHEN UPPER(TRIM(item_unit)) IN ('DOZ','DOZ.','DZ','DZ.','DOZ')
-                 OR item_unit ~* '^[0-9]+\s*doz'
-                 OR item_unit ~* '^[0-9]+\s*dz'                                THEN 'DOZ'
-            WHEN UPPER(TRIM(item_unit)) IN ('LB','LBS','LB.','1LB','1 LB')
-                 OR item_unit ~* '^[0-9./\s]+\s*lb'                            THEN 'LB'
-            WHEN UPPER(TRIM(item_unit)) IN ('TRAY','TRAY/24')
-                 OR item_unit ~* '^[0-9]+\s*tray'                              THEN 'TRAY'
-            WHEN UPPER(TRIM(item_unit)) IN ('CS','CASE')                        THEN 'CS'
-            WHEN UPPER(TRIM(item_unit)) IN ('BAG','BAGS')                       THEN 'BAG'
-            WHEN UPPER(TRIM(item_unit)) IN ('SET')                              THEN 'SET'
-            WHEN UPPER(TRIM(item_unit)) IN ('BOX')                             THEN 'BOX'
-            WHEN UPPER(TRIM(item_unit)) IN ('SAMPLES','SAMPLE')
-                 OR item_unit ~* 'sleeve'                                       THEN 'SAMPLE'
-            WHEN item_unit ~* '1/2\s*dz'
-                 OR item_unit ~* '1/2\s*doz'                                   THEN 'DOZ'
-            WHEN item_unit ~* '[0-9]+\s*units?'                                THEN 'PCS'
-            WHEN TRIM(item_unit) = '' OR item_unit IS NULL                      THEN 'PCS'
-            ELSE 'OTHER'
-        END                                                                 AS unit_of_sale
+        -- spelling tidied, pack sizes kept (5Doz -> 5DOZ, Dz. -> DOZ): database/functions/fnd_unit_from_legacy.sql
+        bps.fnd_unit_from_legacy(item_unit)                                 AS unit_of_sale
     FROM item;
 
     GET DIAGNOSTICS v_staged = ROW_COUNT;

@@ -31,6 +31,8 @@ interface ItemProfile {
   unit_of_sale: string;
   item_weight: number | null;
   weight_uom: string | null;
+  /** The box the item is packed in (inv_boxes); null = none */
+  box_id: number | null;
   box_qty_per_box: number | null;
   box_capacity_weight: number | null;
   box_capacity_optimal: number | null;
@@ -73,6 +75,7 @@ const EMPTY_ITEM: Omit<ItemProfile, 'tenant_id'> = {
   unit_of_sale: 'PCS',
   item_weight: null,
   weight_uom: 'LB',
+  box_id: null,
   box_qty_per_box: null,
   box_capacity_weight: null,
   box_capacity_optimal: null,
@@ -114,6 +117,7 @@ function normalizeItem(raw: Record<string, unknown>, tenantId: number): ItemProf
     unit_of_sale: String(raw.unit_of_sale ?? 'PCS'),
     item_weight: raw.item_weight == null ? null : Number(raw.item_weight),
     weight_uom: raw.weight_uom == null ? 'LB' : String(raw.weight_uom),
+    box_id: raw.box_id == null ? null : Number(raw.box_id),
     box_qty_per_box: raw.box_qty_per_box == null ? null : Number(raw.box_qty_per_box),
     box_capacity_weight: raw.box_capacity_weight == null ? null : Number(raw.box_capacity_weight),
     box_capacity_optimal: raw.box_capacity_optimal == null ? null : Number(raw.box_capacity_optimal),
@@ -217,11 +221,12 @@ function PrepOptionsDropdown({
 
 export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
   const [items, setItems] = useState<SlimItem[]>([]);
-  const [prepValues, setPrepValues] = useState<PrepOption[]>([]);
+  const [prepValues, setPrepValues] = useState<(PrepOption & { is_default?: boolean })[]>([]);
   const [categories, setCategories] = useState<PrepOption[]>([]);
   const [doughTypes, setDoughTypes] = useState<PrepOption[]>([]);
   const [shapes, setShapes] = useState<PrepOption[]>([]);
   const [packings, setPackings] = useState<PrepOption[]>([]);
+  const [boxes, setBoxes] = useState<{ box_id: number; box_name: string; box_code: string | null; is_active: boolean }[]>([]);
   const [units, setUnits] = useState<PrepOption[]>([]);
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [draft, setDraft] = useState<ItemProfile>(() => emptyDraft(tenantId ?? 0));
@@ -255,11 +260,12 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
       const response = await fetch(`/api/items/profile?tenant_id=${tenantId}&inactive_only=false`);
       const json = (await response.json()) as {
         data?: SlimItem[];
-        prepValues?: PrepOption[];
+        prepValues?: (PrepOption & { is_default?: boolean })[];
         categories?: PrepOption[];
         doughTypes?: PrepOption[];
         shapes?: PrepOption[];
         packings?: PrepOption[];
+        boxes?: { box_id: number; box_name: string; box_code: string | null; is_active: boolean }[];
         units?: PrepOption[];
         error?: string;
       };
@@ -273,6 +279,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
       setDoughTypes(Array.isArray(json.doughTypes) ? json.doughTypes : []);
       setShapes(Array.isArray(json.shapes) ? json.shapes : []);
       setPackings(Array.isArray(json.packings) ? json.packings : []);
+      setBoxes(Array.isArray(json.boxes) ? json.boxes : []);
       setUnits(Array.isArray(json.units) ? json.units : []);
     } catch {
       toast.error('Could not load items. Reload the page to try again.', { duration: Infinity });
@@ -374,7 +381,8 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
 
   const startNewItem = () => {
     detailAbortRef.current?.abort();
-    const empty = emptyDraft(tenantId ?? 0);
+    // a new item starts with the preparation options marked Default in Lookup Codes allowed
+    const empty = { ...emptyDraft(tenantId ?? 0), allowed_prep_options: prepValues.filter((p) => p.is_default).map((p) => p.value) };
     setSelectedItemId(null);
     setDraft(empty);
     setOriginalDraft(empty);
@@ -739,7 +747,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                 {/* Dimensions */}
                 <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
                   <legend className="m-0 px-1 text-xs font-semibold text-muted-foreground">Dimensions</legend>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 -mt-2">
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 -mt-2">
                     <div className="space-y-1">
                       <Label className="text-xs font-semibold text-muted-foreground">Weight</Label>
                       <Input disabled={isFormDisabled} type="number" value={draft.item_weight ?? ''} onChange={(e) => set('item_weight', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
@@ -747,6 +755,19 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                     <div className="space-y-1">
                       <Label className="text-xs font-semibold text-muted-foreground">Weight Unit</Label>
                       <Input disabled={isFormDisabled} value={draft.weight_uom ?? ''} onChange={(e) => set('weight_uom', e.target.value)} placeholder="LB" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-semibold text-muted-foreground">Box</Label>
+                      <Select disabled={isFormDisabled} value={draft.box_id == null ? '__none' : String(draft.box_id)}
+                        onValueChange={(v) => set('box_id', v === '__none' ? null : Number(v))}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none">None</SelectItem>
+                          {boxes.filter((b) => b.is_active || b.box_id === draft.box_id).map((b) => (
+                            <SelectItem key={b.box_id} value={String(b.box_id)}>{b.box_name}{b.is_active ? '' : ' (inactive)'}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs font-semibold text-muted-foreground">Qty / Box</Label>

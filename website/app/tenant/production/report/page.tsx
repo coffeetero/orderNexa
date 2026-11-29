@@ -15,7 +15,11 @@ export default async function ReportReportPage() {
       tenantId={tenantId}
       report="bakers"
       title={"Baker's Report"}
-      description={"Item totals for each run in the date range, grouped by category. Printing records the print time, so a later change to an order is flagged \"changed since last print\"."}
+      description={"Item totals to bake for the production dates."}
+      variants={[
+        { value: 1, label: "Baker's Production List #1", description: "All production times together (or one), grouped by dough, then shape and weight, in two columns. Printing records the print time, so a later change to an order is flagged." },
+        { value: 2, label: "Baker's Production List #2", description: "By dough, then production time (AM, PM…), then shape and weight, with each item's machine setting. Printing records the print time, so a later change to an order is flagged." },
+      ]}
     />
   );
 }

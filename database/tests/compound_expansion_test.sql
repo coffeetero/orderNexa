@@ -40,17 +40,13 @@ BEGIN
      'lines', jsonb_build_array(jsonb_build_object('item_id', ebk, 'item_description', 'Empty', 'quantity', 1, 'unit_price', 5))));
 
   r := om_report_bakers_get(200000000002, DATE '2033-05-05', DATE '2033-05-05', NULL);
-  run := r -> 'runs' -> 0;
-  SELECT x INTO it FROM jsonb_array_elements(run -> 'categories') c, jsonb_array_elements(c -> 'items') x WHERE x ->> 'item_number' = 'zz-S1';
+  SELECT x INTO it FROM jsonb_array_elements(r -> 'doughs') d, jsonb_array_elements(d -> 'shapes') sh, jsonb_array_elements(sh -> 'items') x WHERE x ->> 'item_number' = 'zz-S1';
   INSERT INTO _t VALUES ('a basket is expanded: small breads = 2 baskets x 2 + 1 ordered alone = 5', (it ->> 'quantity')::numeric = 5);
-  INSERT INTO _t VALUES ('in_compounds shows how much of the quantity comes from baskets (4 of 5)', (it ->> 'in_compounds')::numeric = 4);
-  SELECT x INTO it FROM jsonb_array_elements(run -> 'categories') c, jsonb_array_elements(c -> 'items') x WHERE x ->> 'item_number' = 'zz-S2';
-  INSERT INTO _t VALUES ('small baguettes = 2 baskets x 3 + 4 ordered alone = 10 (6 from baskets)', (it ->> 'quantity')::numeric = 10 AND (it ->> 'in_compounds')::numeric = 6);
-  INSERT INTO _t VALUES ('the run total counts the items to bake (5 + 10), not the baskets', (run ->> 'total_quantity')::numeric = 15);
-  INSERT INTO _t VALUES ('the basket itself is not in any category', NOT EXISTS (SELECT 1 FROM jsonb_array_elements(run -> 'categories') c, jsonb_array_elements(c -> 'items') x WHERE x ->> 'item_number' IN ('zz-BK', 'zz-EMPTY')));
-  INSERT INTO _t VALUES ('baskets to assemble are listed with quantity and orders', EXISTS (SELECT 1 FROM jsonb_array_elements(run -> 'compounds') x WHERE x ->> 'item_number' = 'zz-BK' AND (x ->> 'quantity')::numeric = 2 AND (x ->> 'order_count')::int = 1));
-  INSERT INTO _t VALUES ('a basket with no components is still listed to assemble', EXISTS (SELECT 1 FROM jsonb_array_elements(run -> 'compounds') x WHERE x ->> 'item_number' = 'zz-EMPTY'));
-  INSERT INTO _t VALUES ('the run still counts all 3 orders', (run ->> 'order_count')::int = 3);
+  SELECT x INTO it FROM jsonb_array_elements(r -> 'doughs') d, jsonb_array_elements(d -> 'shapes') sh, jsonb_array_elements(sh -> 'items') x WHERE x ->> 'item_number' = 'zz-S2';
+  INSERT INTO _t VALUES ('small baguettes = 2 baskets x 3 + 4 ordered alone = 10', (it ->> 'quantity')::numeric = 10);
+  INSERT INTO _t VALUES ('the total counts the items to bake (5 + 10), not the baskets', (r ->> 'quantity')::numeric = 15);
+  INSERT INTO _t VALUES ('the baskets themselves are not listed', NOT EXISTS (SELECT 1 FROM jsonb_array_elements(r -> 'doughs') d, jsonb_array_elements(d -> 'shapes') sh, jsonb_array_elements(sh -> 'items') x WHERE x ->> 'item_number' IN ('zz-BK', 'zz-EMPTY')));
+  INSERT INTO _t VALUES ('all 3 orders are counted', (r ->> 'order_count')::int = 3);
   RESET ROLE;
 END $$;
 
