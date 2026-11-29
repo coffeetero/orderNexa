@@ -30,6 +30,14 @@ BEGIN
   INSERT INTO fnd_customers (tenant_id, customer_name, customer_type, customer_parent_id) VALUES (200000000002, 'RPT SITE SHARED', 'SITE', a) RETURNING customer_id INTO d2;
   INSERT INTO fnd_customers (tenant_id, customer_name, customer_type, customer_parent_id) VALUES (200000000002, 'Rpt Dept', 'DEPARTMENT', d1) RETURNING customer_id INTO s1;
   INSERT INTO _id VALUES ('a', a), ('d1', d1), ('d2', d2), ('s1', s1);
+  -- orders as loaded from the old system: no production run; one with MORNING, one with no production code (2032-03-20)
+  INSERT INTO om_orders (tenant_id, order_number, customer_id, production_date, production_code, order_date, quantity, amount, discount_amount)
+  VALUES (200000000002, 'RPT-LEGACY-1', d2, DATE '2032-03-20', 'MORNING', DATE '2032-03-19', 6, 6, 0),
+         (200000000002, 'RPT-LEGACY-2', a, DATE '2032-03-20', NULL, DATE '2032-03-19', 2, 2, 0);
+  INSERT INTO om_order_lines (tenant_id, order_id, item_id, item_description, quantity, unit_price)
+  SELECT 200000000002, o.order_id, (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'Bun',
+         CASE o.order_number WHEN 'RPT-LEGACY-1' THEN 6 ELSE 2 END, 1
+    FROM om_orders o WHERE o.tenant_id = 200000000002 AND o.order_number IN ('RPT-LEGACY-1', 'RPT-LEGACY-2');
 END $$;
 
 SET LOCAL ROLE authenticated;
@@ -63,6 +71,13 @@ BEGIN
   INSERT INTO _t VALUES ('bakers: category totals add up to the run total',
       (SELECT SUM((c->>'total_quantity')::numeric) FROM jsonb_array_elements(r->'runs'->0->'categories') c) = 9);
   INSERT INTO _t VALUES ('bakers: not flagged changed before any print', NOT (r->'runs'->0->>'changed_since_print')::boolean AND r->'runs'->0->>'last_printed_at' IS NULL);
+  r := om_report_bakers_get(200000000002, DATE '2032-03-20', DATE '2032-03-20', NULL);
+  INSERT INTO _t VALUES ('bakers: orders with no production run are reported, by code (MORNING 6, no code 2)',
+      jsonb_array_length(r->'runs') = 2 AND r->'runs'->0->>'production_run_id' IS NULL
+      AND r->'runs'->0->>'production_code' = 'MORNING' AND (r->'runs'->0->>'total_quantity')::numeric = 6
+      AND r->'runs'->1->>'production_code' IS NULL AND (r->'runs'->1->>'total_quantity')::numeric = 2);
+  INSERT INTO _t VALUES ('bakers: one code leaves out the orders with no code',
+      jsonb_array_length(om_report_bakers_get(200000000002, DATE '2032-03-20', DATE '2032-03-20', 'MORNING')->'runs') = 1);
   INSERT INTO _t VALUES ('bakers: empty range gives no runs', jsonb_array_length(om_report_bakers_get(200000000002, DATE '2032-04-01', DATE '2032-04-02', NULL)->'runs') = 0);
 
   -- labels

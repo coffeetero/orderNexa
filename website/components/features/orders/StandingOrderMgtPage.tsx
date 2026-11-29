@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RotateCcw, Trash2, Wheat } from 'lucide-react';
+import { Copy, History, RotateCcw, Trash2, Wheat } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,6 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { EntityComboBox } from '@/components/bps/EntityComboBox';
 import { cn } from '@/lib/utils';
 import { useNavGuard } from '@/components/layout/nav-context';
+import { PrepOptionsDropdown } from '@/components/features/account/order-entry/OrderLineGrid';
+import { CopyOrderSheet, type CopyPick } from '@/components/features/account/order-entry/CopyOrderSheet';
+import type { OrderEntryItem, OrderEntryLine, OrderHeaderListRow, PrepOption } from '@/lib/types';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -32,6 +35,7 @@ const CODE_OPTIONS_FALLBACK = [
 ];
 
 const LABEL_CLASS = 'text-xs font-semibold text-muted-foreground tracking-wide';
+const GRID_COLS = '110px 1fr 160px 80px 36px';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -48,7 +52,9 @@ interface SlimItem {
   item_id: number;
   item_number: string;
   item_name: string;
-  is_active: boolean;
+  /** Prep options the item allows / ticks by default ({value, label}). */
+  allowed_prep_options?: PrepOption[] | null;
+  default_prep_options?: PrepOption[] | null;
 }
 
 interface SOLine {
@@ -58,6 +64,9 @@ interface SOLine {
   item_number: string;
   item_name: string;
   quantity: number;
+  prep_options: PrepOption[];
+  /** Added or changed by Copy from order / Suggest; cleared on save. */
+  mark?: 'copied' | 'suggested';
 }
 
 interface StandingOrderMgtPageProps {
@@ -69,6 +78,26 @@ interface StandingOrderMgtPageProps {
 
 let _tc = 0;
 const nextTempId = () => `tmp-${++_tc}`;
+
+/** Prep options are stored as [{value, label}]; plain codes are accepted too. */
+function toPrepOptions(raw: unknown): PrepOption[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((o) => {
+    const value = String(typeof o === 'object' && o !== null ? (o as { value?: unknown }).value ?? '' : o ?? '').trim();
+    if (!value) return [];
+    const label = typeof o === 'object' && o !== null && typeof (o as { label?: unknown }).label === 'string'
+      ? String((o as { label: string }).label) : value;
+    return [{ value, label }];
+  });
+}
+
+/** One line per item and prep options: the same codes in any order are the same line (bps.om_prep_key). */
+const prepKey = (itemId: number, prep: PrepOption[]) => `${itemId}|${prep.map((p) => p.value.toUpperCase()).sort().join(',')}`;
+
+function todayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -98,6 +127,10 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
   // Entry row
   const [pendingItem, setPendingItem] = useState<SlimItem | null>(null);
   const [pendingQty,  setPendingQty]  = useState<string>('');
+  const [pendingPrep, setPendingPrep] = useState<PrepOption[]>([]);
+
+  // Copy from order
+  const [copyOpen, setCopyOpen] = useState(false);
 
   // Refs — direct inputRef pattern (matching Enter Orders)
   const customerInputRef = useRef<HTMLInputElement>(null);
@@ -162,12 +195,16 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
       .finally(() => setIsLoadingCustomers(false));
 
     setIsLoadingItems(true);
-    fetch(`/api/items/profile?tenant_id=${tenantId}`)
+    // active items with their prep options (the Order Entry list, without a customer)
+    fetch(`/api/items?tenant_id=${tenantId}`)
       .then(r => r.json())
-      .then((j: { data?: SlimItem[] }) => setItems((j.data ?? []).filter(i => i.is_active)))
+      .then((j: { data?: SlimItem[] }) => setItems(j.data ?? []))
       .catch(() => {})
       .finally(() => setIsLoadingItems(false));
   }, [tenantId]);
+
+  const allowedFor = useCallback((itemId: number): PrepOption[] =>
+    toPrepOptions(items.find(i => i.item_id === itemId)?.allowed_prep_options ?? []), [items]);
 
   // Load standing order when selectors change
   const load = useCallback(async (customerId: number, dow: string, code: string) => {
@@ -176,12 +213,13 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
     setIsLoading(true);
     try {
       const res  = await fetch(`/api/standing-orders?tenant_id=${tenantId}&customer_id=${customerId}&production_dow=${dow}&production_code=${code}`);
-      const json = await res.json() as { data?: { standing_order_id: number; item_id: number; item_number: string; item_name: string; quantity: number }[]; error?: string };
+      const json = await res.json() as { data?: { standing_order_id: number; item_id: number; item_number: string; item_name: string; quantity: number; prep_options: unknown }[]; error?: string };
       if (!res.ok || json.error) { toast.error(json.error ?? 'Could not load.'); return; }
       const loaded: SOLine[] = (json.data ?? []).map(r => ({
         tempId: nextTempId(), standing_order_id: r.standing_order_id,
         item_id: r.item_id, item_number: r.item_number,
         item_name: r.item_name, quantity: r.quantity,
+        prep_options: toPrepOptions(r.prep_options),
       }));
       setLines(loaded);
       setSavedLines(loaded.map(l => ({ ...l })));
@@ -220,7 +258,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
         body: JSON.stringify({
           tenant_id: tenantId, customer_id: selectedCustomer.customer_id,
           production_dows: Array.from(targetDows), production_code: selectedCode,
-          lines: lines.map(l => ({ item_id: l.item_id, quantity: l.quantity, prep_options: [] })),
+          lines: lines.map(l => ({ item_id: l.item_id, quantity: l.quantity, prep_options: l.prep_options })),
         }),
       });
       const json = await res.json() as { error?: string };
@@ -248,20 +286,127 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
     if (!pendingItem) return;
     const qty = parseFloat(pendingQty);
     const safeQty = Number.isFinite(qty) ? qty : 0;
-    const existingIdx = lines.findIndex(l => l.item_id === pendingItem.item_id);
+    // the same item with the same prep options updates that line; other prep options make a new line
+    const k = prepKey(pendingItem.item_id, pendingPrep);
+    const existingIdx = lines.findIndex(l => prepKey(l.item_id, l.prep_options) === k);
     if (existingIdx >= 0) {
       setLines(prev => prev.map((l, i) => i === existingIdx ? { ...l, quantity: safeQty } : l));
     } else {
       setLines(prev => [...prev, {
         tempId: nextTempId(), standing_order_id: null,
         item_id: pendingItem.item_id, item_number: pendingItem.item_number,
-        item_name: pendingItem.item_name, quantity: safeQty,
+        item_name: pendingItem.item_name, quantity: safeQty, prep_options: pendingPrep,
       }]);
     }
     setPendingItem(null);
     setPendingQty('');
+    setPendingPrep([]);
     focusItemSearch();
-  }, [pendingItem, pendingQty, lines, focusItemSearch]);
+  }, [pendingItem, pendingQty, pendingPrep, lines, focusItemSearch]);
+
+  // A line's prep options change; refused when the item already has a line with those options
+  const changeLinePrep = (tempId: string, itemId: number, prep: PrepOption[]) => {
+    const k = prepKey(itemId, prep);
+    if (lines.some(l => l.tempId !== tempId && prepKey(l.item_id, l.prep_options) === k)) {
+      toast.error(`That item already has a line with ${prep.length ? prep.map(p => p.label).join(', ') : 'no prep options'}. Change that line instead.`);
+      return;
+    }
+    setLines(prev => prev.map(l => l.tempId === tempId ? { ...l, prep_options: prep } : l));
+  };
+
+  // ── Copy from order: this customer's orders for a date; ticked lines are added (same item + prep options update the line) ──
+  const copyItems: OrderEntryItem[] = items.map(i => ({
+    item_id: i.item_id, item_number: i.item_number, item_name: i.item_name, category: null, unit_of_sale: '', is_scoreable: false,
+    allowed_prep_options: toPrepOptions(i.allowed_prep_options ?? []), default_prep_options: [], default_scored: false, unit_price: null,
+  }));
+
+  const loadCopyHeaders = useCallback(async (productionDate: string, productionCode: string): Promise<OrderHeaderListRow[]> => {
+    if (!tenantId || !selectedCustomer) return [];
+    const qs = new URLSearchParams({ tenant_id: String(tenantId), production_date: productionDate, customer_id: String(selectedCustomer.customer_id), headers_only: 'true' });
+    if (productionCode) qs.set('production_code', productionCode);
+    const res = await fetch(`/api/orders?${qs}`);
+    const json = await res.json() as { data?: Record<string, unknown>[]; error?: string };
+    if (!res.ok || json.error) throw new Error(json.error || 'Could not load the orders.');
+    // A department's orders are stored under its parent with the department as Department/Event: keep only those.
+    const type = (selectedCustomer.customer_type ?? '').trim().toUpperCase();
+    const dept = type === 'DEPARTMENT' || type === 'LOCATION' ? selectedCustomer.customer_name.trim().toUpperCase() : null;
+    return (Array.isArray(json.data) ? json.data : []).flatMap(r => {
+      const order_id = Number(r.order_id);
+      if (!Number.isFinite(order_id)) return [];
+      const row: OrderHeaderListRow = {
+        order_id, order_number: String(r.order_number ?? ''), production_date: String(r.production_date ?? ''),
+        production_code: String(r.production_code ?? ''), amount: Number(r.amount ?? 0), customer_id: Number(r.customer_id ?? 0),
+        department_event: r.department_event != null ? String(r.department_event) : undefined,
+        invoice_number: r.invoice_number != null ? String(r.invoice_number) : null,
+      };
+      return !dept || (row.department_event ?? '').trim().toUpperCase().startsWith(dept) ? [row] : [];
+    });
+  }, [tenantId, selectedCustomer]);
+
+  const loadCopyLines = useCallback(async (orderId: number): Promise<OrderEntryLine[]> => {
+    const res = await fetch(`/api/orders?tenant_id=${tenantId}&order_id=${orderId}&headers_only=false`);
+    const json = await res.json() as { data?: { lines?: Record<string, unknown>[] }; error?: string };
+    if (!res.ok || json.error || !json.data) throw new Error(json.error || 'Could not load that order.');
+    return (json.data.lines ?? []).map(l => ({
+      tempId: String(l.order_line_id ?? nextTempId()), item_id: Number(l.item_id), item_number: String(l.item_number ?? ''),
+      item_description: String(l.item_description ?? ''), allowed_prep_options: [], prep_options: toPrepOptions(l.prep_options),
+      is_scored: false, can_score: false, quantity: Number(l.quantity ?? 0), unit_price: 0, unit_discount: 0, extended_amount: 0,
+    }));
+  }, [tenantId]);
+
+  const handleCopy = (picks: CopyPick[], sources: OrderHeaderListRow[]) => {
+    let added = 0, updated = 0;
+    setLines(prev => {
+      const next = [...prev];
+      for (const { item, line } of picks) {
+        const k = prepKey(item.item_id, line.prep_options);
+        const i = next.findIndex(l => prepKey(l.item_id, l.prep_options) === k);
+        if (i >= 0) { next[i] = { ...next[i], quantity: line.quantity, mark: 'copied' }; updated++; }
+        else {
+          next.push({ tempId: nextTempId(), standing_order_id: null, item_id: item.item_id, item_number: item.item_number,
+            item_name: item.item_name, quantity: line.quantity, prep_options: line.prep_options, mark: 'copied' });
+          added++;
+        }
+      }
+      return next;
+    });
+    setCopyOpen(false);
+    toast.success(`Copied from ${sources.map(r => r.order_number).join(', ')}: ${added} line${added === 1 ? '' : 's'} added${updated ? `, ${updated} updated` : ''}. Press Save to keep them.`);
+  };
+
+  // ── Suggest from history: the last 12 weeks of this day and time (om_standing_order_suggest) ──
+  const [isSuggesting, setIsSuggesting] = useState(false);
+  const suggest = async () => {
+    if (!tenantId || !selectedCustomer) return;
+    setIsSuggesting(true);
+    try {
+      const qs = new URLSearchParams({ tenant_id: String(tenantId), customer_id: String(selectedCustomer.customer_id), production_dow: selectedDow, production_code: selectedCode });
+      const res = await fetch(`/api/standing-orders/suggest?${qs}`);
+      const json = await res.json() as { data?: { orders: number; lines: { item_id: number; item_number: string; item_name: string; quantity: number; prep_options: unknown; regular: boolean }[] }; error?: string };
+      if (!res.ok || json.error || !json.data) { toast.error(json.error ?? 'Could not suggest a standing order.'); return; }
+      const { orders, lines: sug } = json.data;
+      const day = DOW_OPTIONS.find(o => o.value === selectedDow)?.label ?? selectedDow;
+      const time = codeOptions.find(o => o.value === selectedCode)?.label ?? selectedCode;
+      if (orders === 0) { toast.info(`No ${time} orders on ${day}s in the last 12 weeks.`); return; }
+      let added = 0, updated = 0;
+      const next = [...lines];
+      for (const l of sug) {
+        const prep = toPrepOptions(l.prep_options);
+        const i = next.findIndex(x => prepKey(x.item_id, x.prep_options) === prepKey(l.item_id, prep));
+        if (i >= 0) {
+          // a regular item takes its usual quantity; a reminder (0) never lowers a line already there
+          if (l.regular && next[i].quantity !== Number(l.quantity)) { next[i] = { ...next[i], quantity: Number(l.quantity), mark: 'suggested' }; updated++; }
+        } else {
+          next.push({ tempId: nextTempId(), standing_order_id: null, item_id: l.item_id, item_number: l.item_number,
+            item_name: l.item_name, quantity: Number(l.quantity), prep_options: prep, mark: 'suggested' });
+          added++;
+        }
+      }
+      setLines(next);
+      const regular = sug.filter(l => l.regular).length;
+      toast.success(`From ${orders} ${day} order${orders === 1 ? '' : 's'}: ${regular} regular item${regular === 1 ? '' : 's'}, ${sug.length - regular} reminder${sug.length - regular === 1 ? '' : 's'} at 0. ${added} added, ${updated} updated. Press Save to keep them.`);
+    } finally { setIsSuggesting(false); }
+  };
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
@@ -365,6 +510,34 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
               <RotateCcw className="h-4 w-4" />
             </Button>
           </div>
+
+          <div className="flex shrink-0 flex-col gap-1">
+            <span className={cn(LABEL_CLASS, 'invisible')}>x</span>
+            <Button
+              variant="outline" size="icon"
+              className="h-9 w-9"
+              title="Copy from order"
+              aria-label="Copy from order"
+              disabled={!selectedCustomer}
+              onClick={() => setCopyOpen(true)}
+            >
+              <Copy className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <div className="flex shrink-0 flex-col gap-1">
+            <span className={cn(LABEL_CLASS, 'invisible')}>x</span>
+            <Button
+              variant="outline" size="icon"
+              className="h-9 w-9"
+              title="Suggest from the last 12 weeks of orders"
+              aria-label="Suggest from history"
+              disabled={!selectedCustomer || isSuggesting}
+              onClick={() => void suggest()}
+            >
+              <History className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         {/* Row 2: Item search + Qty + Save To */}
@@ -374,8 +547,8 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
           <EntityComboBox<SlimItem>
             items={items}
             value={pendingItem?.item_id ?? null}
-            onChange={(item) => setPendingItem(item)}
-            onAfterSelect={(item) => { setPendingItem(item); setPendingQty(''); focusQty(); }}
+            onChange={(item) => { setPendingItem(item); setPendingPrep(item ? toPrepOptions(item.default_prep_options ?? []) : []); }}
+            onAfterSelect={(item) => { setPendingItem(item); setPendingPrep(toPrepOptions(item.default_prep_options ?? [])); setPendingQty(''); focusQty(); }}
             getId={i => i.item_id}
             getLabel={i => `${i.item_number} ${i.item_name}`}
             getSearchText={i => `${i.item_number} ${i.item_name}`}
@@ -416,8 +589,17 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
           />
         </div>
 
-        {/* Spacer — same width as Qty */}
-        <div className="w-[77px] xl:w-[86px] shrink-0" />
+        <div className="flex shrink-0 flex-col gap-1">
+          <span className={LABEL_CLASS}>Prep Options</span>
+          <div className="flex h-9 items-center">
+            <PrepOptionsDropdown
+              idBase="so-entry-prep"
+              allowedOptions={pendingItem ? allowedFor(pendingItem.item_id) : []}
+              selectedOptions={pendingPrep}
+              onChange={setPendingPrep}
+            />
+          </div>
+        </div>
 
         {/* Save To fieldset: pills + Save */}
         <fieldset className="flex shrink-0 flex-col justify-between rounded border border-border/60 px-2 pb-1.5 pt-0.5">
@@ -472,9 +654,10 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
         ) : (
           <>
             <div className="grid border-b border-border/60 bg-muted/40 px-3 py-2 text-xs font-semibold text-muted-foreground"
-              style={{ gridTemplateColumns: '110px 1fr 80px 36px' }}>
+              style={{ gridTemplateColumns: GRID_COLS }}>
               <span>Item No</span>
               <span>Item Description</span>
+              <span>Prep Options</span>
               <span className="text-right">Qty</span>
               <span />
             </div>
@@ -492,10 +675,19 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
 
             {lines.map(line => (
               <div key={line.tempId}
-                className="grid items-center border-b border-border/40 px-3 py-1.5 hover:bg-muted/20 transition-colors"
-                style={{ gridTemplateColumns: '110px 1fr 80px 36px' }}>
+                className={cn('grid items-center border-b border-border/40 px-3 py-1.5 hover:bg-muted/20 transition-colors', line.mark && 'bg-info/10')}
+                style={{ gridTemplateColumns: GRID_COLS }}>
                 <span className="font-mono text-xs text-muted-foreground">{line.item_number}</span>
-                <span className="truncate pr-2 text-sm">{line.item_name}</span>
+                <span className="truncate pr-2 text-sm">
+                  {line.item_name}
+                  {line.mark && <span className="ml-1.5 rounded-full border border-info/40 px-1.5 text-[10px] font-semibold text-info">{line.mark}</span>}
+                </span>
+                <PrepOptionsDropdown
+                  idBase={`so-prep-${line.tempId}`}
+                  allowedOptions={allowedFor(line.item_id)}
+                  selectedOptions={line.prep_options}
+                  onChange={(prep) => changeLinePrep(line.tempId, line.item_id, prep)}
+                />
                 <input
                   type="number" min={0}
                   value={line.quantity === 0 ? '' : line.quantity}
@@ -521,6 +713,21 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
       </div>
 
       </div> {/* end w-fit wrapper */}
+
+      <CopyOrderSheet
+        open={copyOpen}
+        onOpenChange={setCopyOpen}
+        title="Copy from order"
+        customerName={selectedCustomer?.customer_name ?? ''}
+        productionDate={todayIso()}
+        startDate={todayIso()}
+        startCode={selectedCode}
+        productionCodes={codeOptions}
+        items={copyItems}
+        loadHeaders={loadCopyHeaders}
+        loadLines={loadCopyLines}
+        onCopy={handleCopy}
+      />
     </div>
   );
 }

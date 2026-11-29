@@ -43,14 +43,13 @@ export const tenantNav: NavMenu[] = [
     groups: [
       {
         // Order of the day's work (decided 2026-11-27)
-        heading: 'Orders',
+        heading: 'Pre-Production', // was Orders (2026-11-29)
         items: [
           { label: 'Post Standing Orders', href: '/orders/standing' },
-          { label: 'Call Up List', href: '/orders/callup', soon: true },
           { label: 'Enter Orders', href: '/orders', bold: true },
           { label: 'Import Orders', href: '/orders/import' },
-          { label: 'Export Orders', href: '/orders/export' },
-          { label: 'Manage Orders', href: '/manage-orders', divider: true },
+          { label: 'Export Orders', href: '/orders/export', divider: true },
+          { label: 'Manage Orders', href: '/manage-orders' },
           { label: 'Manage Standing Orders', href: '/orders/standing-mgmt' },
         ],
       },
@@ -61,16 +60,15 @@ export const tenantNav: NavMenu[] = [
           { label: 'Post Orders to Production', href: '/production/process' },
           { label: 'Order Analysis', href: '/production/analysis', soon: true },
           { label: "Baker's Reports", href: '/production/report' },
-          { label: 'Print Invoices', href: '/production/invoices', divider: true },
-          { label: 'Packing Labels', href: '/production/labels' },
+          { label: 'Packing Labels', href: '/production/labels', divider: true },
           { label: 'Packing Lists', href: '/production/packaging' },
           { label: 'Post Orders to AR', href: '/production/post-to-ar', divider: true },
-          { label: 'Health Checks', href: '/production/health-checks', area: 'admin.health', divider: true }, // findings; the checks' settings stay in Admin › Health (2026-11-28)
+          { label: 'Print Invoices', href: '/production/invoices' }, // end of Production (2026-11-29)
         ],
       },
       {
         // Fleet management, to be designed.
-        heading: 'Delivery',
+        heading: 'Post-Production', // was Delivery (2026-11-29)
         items: [
           { label: 'Route Delivery Reports', href: '/production/routes' },
           { label: 'Confirm Deliveries', href: '/production/deliveries' },
@@ -80,6 +78,7 @@ export const tenantNav: NavMenu[] = [
           { label: 'Driver Checks', href: '/delivery/checks', soon: true },
           { label: 'Fuel & Costs', href: '/delivery/fuel', soon: true },
           { label: 'Renewals', href: '/delivery/renewals', soon: true },
+          { label: 'Health Checks', href: '/production/health-checks', area: 'admin.health', divider: true }, // findings; the checks' settings stay in Admin › Health (2026-11-28; under Post-Production 2026-11-29)
         ],
       },
     ],
@@ -226,6 +225,7 @@ export const tenantNav: NavMenu[] = [
           { label: 'Roles', href: '/admin/roles', area: 'admin.roles' },
           { label: 'Users', href: '/admin/users', area: 'admin.users' },
           { label: 'Phone & Messaging', href: '/admin/channels', area: 'admin.channels' },
+          { label: 'Lookup Codes', href: '/admin/lookup-codes', area: 'admin.production' }, // code lists for items, customers, orders (2026-11-29)
         ],
       },
       {

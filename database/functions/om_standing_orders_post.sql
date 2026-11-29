@@ -9,7 +9,7 @@
 --     order is stored under its parent, as in om_orders_save).
 --   - No order yet and never posted -> a new order with every standing order line (0 quantities included: they are
 --     reminders for the clerk), priced from the customer's pricebook for that date (om_items_get_v2). Status POSTED.
---   - Order exists -> only standing order items not already on it are added; lines already on the order are never
+--   - Order exists -> only standing order lines not already on it (same item and same prep options, om_prep_key) are added; lines already on the order are never
 --     changed (a quantity set to 0 by the clerk stays 0). Status ADDED, or UP_TO_DATE when nothing was missing.
 --   - Order already posted to AR (on an invoice with a number) -> left alone. Status POSTED_TO_AR.
 --   - Posted before but its order was deleted -> left alone. Status ORDER_DELETED.
@@ -134,7 +134,8 @@ BEGIN
                        AND (so.effective_to IS NULL OR so.effective_to >= v_date)
                        AND (v_order.order_id IS NULL OR NOT EXISTS (
                             SELECT 1 FROM om_order_lines ol
-                             WHERE ol.tenant_id = p_tenant_id AND ol.order_id = v_order.order_id AND ol.item_id = so.item_id));
+                             WHERE ol.tenant_id = p_tenant_id AND ol.order_id = v_order.order_id AND ol.item_id = so.item_id
+                               AND bps.om_prep_key(ol.prep_options) = bps.om_prep_key(so.prep_options)));
                     v_added := jsonb_array_length(v_lines);
 
                     IF v_order.order_id IS NULL THEN

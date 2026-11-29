@@ -77,7 +77,8 @@ function CellInput({
   );
 }
 
-function PrepOptionsDropdown({
+/** Prep options picker for one line (also used by Manage Standing Orders). */
+export function PrepOptionsDropdown({
   idBase,
   allowedOptions,
   selectedOptions,

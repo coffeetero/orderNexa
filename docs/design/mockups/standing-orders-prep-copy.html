@@ -1,0 +1,236 @@
+<title>Standing Orders Prep and Copy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Manage Standing Orders: same header and line grid as today, plus (1) a Prep Options column and a Prep picker on the item row,
+   the same control as Order Entry, so one item can be on the standing order more than once with different prep options;
+   (2) a Copy button beside Refresh that opens a Copy from order drawer (the Order Entry drawer, with a date that defaults to today).
+   Copied lines are added to the grid, marked "copied" until saved; each line keeps its Delete. Hearth theme tokens. */
+:root{--bg:#f5f3f0;--surface:#fffefc;--side:#ede9e3;--line:#e1dbd3;--line2:#cfc7bc;--text:#1e1915;--text2:#544a41;--text3:#7a6e63;--accent:#a3451c;--accent-fg:#fff;--pos:#2d6e3e;--warn:#8f5a00;--focus:#a3451c;--copy:#e7eefb;--copy-fg:#1f4f99;--shade:rgba(30,25,21,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--warn:#e0aa4a;--focus:#e58d60;--copy:#1d2a3f;--copy-fg:#9dbcf0;--shade:rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--warn:#e0aa4a;--focus:#e58d60;--copy:#1d2a3f;--copy-fg:#9dbcf0;--shade:rgba(0,0,0,.55);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:18px;font-weight:600;margin:0}
+.note{font-size:13px;color:var(--text2);margin:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0}
+.hdr{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:8px 12px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lab{font-size:12px;font-weight:600;color:var(--text3);letter-spacing:.02em}
+.in{height:36px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+select.in{padding-right:4px}
+.icon{width:36px;height:36px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);display:grid;place-items:center;cursor:pointer;position:relative}
+.icon.new::after{content:"new";position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;text-transform:uppercase;color:var(--warn)}
+.days{display:flex;gap:2px}
+.day{height:28px;min-width:30px;border:1px solid var(--line2);background:var(--surface);border-radius:4px;font-size:12px;cursor:pointer}
+.day[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn{height:36px;padding:0 14px;border-radius:6px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:12px;color:var(--text3);font-weight:600;text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+td{padding:5px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--text2)}
+tr.copied td{background:var(--copy)}
+.tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;background:var(--copy);color:var(--copy-fg);border:1px solid color-mix(in srgb,var(--copy-fg) 40%,transparent)}
+tr.copied .tag{background:var(--surface)}
+.prep{position:relative}
+.prep>button{height:28px;width:150px;display:flex;align-items:center;justify-content:space-between;gap:4px;border:1px solid var(--line2);border-radius:4px;background:var(--surface);padding:0 8px;font-size:12px;cursor:pointer}
+.prep>button:disabled{opacity:.5;cursor:not-allowed}
+.prep>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop{position:absolute;z-index:5;top:32px;left:0;width:170px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:6px;box-shadow:0 6px 18px var(--shade)}
+.pop label{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:4px;font-size:12px;cursor:pointer}
+.pop label:hover{background:var(--side)}
+.qty{width:64px;height:28px;text-align:right;border:1px solid var(--line2);border-radius:4px;background:var(--surface);padding:0 6px}
+.del{border:0;background:none;cursor:pointer;color:var(--text3);padding:4px}
+.status{font-size:13px;padding:8px 12px;border-radius:6px;background:color-mix(in srgb,var(--pos) 12%,var(--surface));color:var(--pos);border:1px solid color-mix(in srgb,var(--pos) 35%,transparent)}
+.status.err{background:color-mix(in srgb,var(--warn) 12%,var(--surface));color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+/* drawer */
+.shade{position:fixed;inset:0;background:var(--shade);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--surface);border-left:1px solid var(--line);z-index:21;display:flex;flex-direction:column;padding:16px;padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(16px + env(safe-area-inset-top,0px));gap:12px}
+.drawer h2{font-size:16px;margin:0}
+.drow{display:flex;gap:8px;flex-wrap:wrap}
+.drow .f{flex:1;min-width:140px}
+.olist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.ord{border:1px solid var(--line);border-radius:6px}
+.ord h3{font-size:13px;margin:0;padding:6px 10px;background:var(--side);display:flex;gap:8px;align-items:center;border-radius:6px 6px 0 0}
+.ord h3 small{color:var(--text3);font-weight:500}
+.ol{display:grid;grid-template-columns:20px 56px minmax(0,1fr) auto 40px;gap:6px;align-items:center;padding:4px 10px;font-size:12px;border-top:1px solid var(--line)}
+.ol .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ol .pp{color:var(--text3)}
+.ol.off{opacity:.5}
+.dfoot{display:flex;justify-content:flex-end;gap:8px}
+.notes th,.notes td{font-size:12.5px}
+.kind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.k-layout{color:var(--accent)}.k-workflow{color:var(--copy-fg)}.k-data{color:var(--pos)}
+@media (max-width:640px){.prep>button{width:110px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Manage Standing Orders</h1>
+    <p class="note">Mockup with sample data. Try the Prep Options pickers, add an item with a prep option, or press Copy to copy lines from an order.</p>
+  </div>
+
+  <div class="panel">
+    <div class="hdr">
+      <div class="f" style="flex:1 1 220px"><span class="lab">Customer</span><div class="in">HOBOKEN BREAD DIST</div></div>
+      <div class="f"><label class="lab" for="dow">Production Day</label>
+        <select id="dow" class="in"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+      <div class="f"><label class="lab" for="code">Production Time</label>
+        <select id="code" class="in"><option value="AM">AM</option><option value="PM">PM</option></select></div>
+      <div class="f"><span class="lab">Call</span><div class="in" style="width:36px;justify-content:center"><input type="checkbox" aria-label="Call"></div></div>
+      <div class="f"><span class="lab">Assigned to</span><div class="in" style="width:120px;color:var(--text3)">Anyone</div></div>
+      <button class="icon" title="Refresh" aria-label="Refresh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+      <button class="icon new" id="copyBtn" title="Copy from order" aria-label="Copy from order"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button>
+    </div>
+    <div class="hdr" style="padding-top:0">
+      <div class="f" style="flex:1 1 220px"><label class="lab" for="item">Item</label>
+        <select id="item" class="in"></select></div>
+      <div class="f"><span class="lab">Prep Options</span><div class="prep" id="newPrep"></div></div>
+      <div class="f"><label class="lab" for="nq">Quantity</label><input id="nq" class="in" style="width:70px;text-align:right" type="number" min="0" value="12"></div>
+      <button class="btn" id="addBtn">Add</button>
+      <div class="f"><span class="lab">Save To</span><div class="days" id="days"></div></div>
+      <button class="btn pri" id="saveBtn">Save</button>
+    </div>
+  </div>
+
+  <div id="status" class="status" hidden></div>
+
+  <div class="panel tbl">
+    <table>
+      <thead><tr><th style="width:80px">Item No</th><th>Item Description</th><th style="width:170px">Prep Options</th><th class="num" style="width:90px">Qty</th><th style="width:40px"></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="panel tbl">
+    <table class="notes">
+      <thead><tr><th style="width:90px">Kind</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td class="kind k-layout">Layout</td><td>New Prep Options column on the lines, and a Prep Options picker on the item row. Same control as Order Entry: only the options the item allows, the item's defaults filled in for a new line.</td></tr>
+        <tr><td class="kind k-data">Data</td><td>One item can be on a standing order more than once with different prep options (25 rolls Sliced and 25 Wrapped). Today the database allows each item only once per customer, day and time. Saving no longer erases prep options.</td></tr>
+        <tr><td class="kind k-layout">Layout</td><td>Copy button beside Refresh (marked new).</td></tr>
+        <tr><td class="kind k-workflow">Workflow</td><td>Copy from order drawer: this customer's orders for a date (defaults to today) and production time (defaults to the screen's), grouped by order, all lines ticked. Copy adds the ticked lines with their quantity and prep options. Inactive items can't be copied. Prices are never copied; posting prices from the pricing books as it does now.</td></tr>
+        <tr><td class="kind k-workflow">Workflow</td><td>Copied lines are added and marked "copied" until saved; each line keeps its Delete. A copied line with the same item and the same prep options as an existing line updates that line's quantity instead of adding a duplicate.</td></tr>
+        <tr><td class="kind k-workflow">Workflow</td><td>Save To keeps working as today: the selected day is ticked, and the user ticks any other days to save the same lines to.</td></tr>
+        <tr><td class="kind k-workflow">Workflow</td><td>Posting standing orders adds a line only when the order has no line with the same item and the same prep options.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="shade" id="shade" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Copy from order">
+  <div><h2>Copy from order</h2><p class="note">HOBOKEN BREAD DIST · ticked lines are added to the standing order</p></div>
+  <div class="drow">
+    <div class="f"><label class="lab" for="cdate">Production date</label><input id="cdate" class="in" type="date" value="2026-11-29"></div>
+    <div class="f"><label class="lab" for="ccode">Production time</label><select id="ccode" class="in"><option value="AM">AM</option><option value="PM">PM</option><option value="">All</option></select></div>
+  </div>
+  <div class="olist" id="olist"></div>
+  <div class="dfoot"><button class="btn" id="cancelBtn">Cancel</button><button class="btn pri" id="doCopy">Copy</button></div>
+</aside>
+
+<script>
+const PREP={SLICED:'Sliced',WRAPPED:'Wrapped',COVERED:'Covered'};
+const ITEMS={
+  '10128':{name:'FRENCH HERO 6"',allow:['SLICED','WRAPPED'],def:[]},
+  '10131':{name:'FRENCH HERO 10" 3 CUTS',allow:['WRAPPED'],def:[]},
+  '11608':{name:'BRIOCHE HAMBURGER',allow:['SLICED','WRAPPED','COVERED'],def:['SLICED']},
+  '11613':{name:'BRIOCHE SILVER DOLLAR',allow:['SLICED','WRAPPED'],def:[]},
+  '11630':{name:"BRIOCHE LRG PULL 1''",allow:['SLICED','WRAPPED','COVERED'],def:['SLICED']},
+  '12502':{name:'PRETZEL HAMB SESAME',allow:['SLICED'],def:[]},
+  '15200':{name:'N J CIABATTA LOAF',allow:[],def:[]},
+  '15204':{name:'N J CIABATTA SUB',allow:['SLICED'],def:[]}
+};
+let rows=[
+  {no:'10128',prep:[],qty:6},{no:'11608',prep:['SLICED'],qty:12},{no:'11613',prep:[],qty:0},
+  {no:'11630',prep:['SLICED','WRAPPED'],qty:4},{no:'12502',prep:[],qty:0},{no:'15200',prep:[],qty:10},{no:'15204',prep:[],qty:0}
+];
+const ORDERS={
+  '2026-11-29|AM':[{num:'SO-240118',dept:'',lines:[{no:'11608',prep:['SLICED'],qty:25},{no:'11608',prep:['WRAPPED'],qty:25},{no:'10128',prep:['SLICED'],qty:12},{no:'15200',prep:[],qty:6},{no:'13310',name:'CHALLAH BRAID (inactive)',prep:[],qty:2,off:true}]}],
+  '2026-11-29|PM':[{num:'SO-240162',dept:'KITCHEN',lines:[{no:'15204',prep:['SLICED'],qty:8}]}]
+};
+const $=id=>document.getElementById(id);
+const key=(no,prep)=>no+'|'+[...prep].sort().join(',');
+const label=p=>p.length?p.map(x=>PREP[x]).join(', '):'None';
+let openPop=null;
+function prepCtl(host,no,sel,onChange){
+  host.innerHTML='';
+  const allow=(ITEMS[no]||{allow:[]}).allow;
+  const b=document.createElement('button');b.type='button';b.disabled=!allow.length;b.title=label(sel);
+  b.innerHTML='<span>'+label(sel)+'</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>';
+  host.appendChild(b);
+  b.onclick=e=>{e.stopPropagation();if(openPop){openPop.remove();openPop=null;return}
+    const pop=document.createElement('div');pop.className='pop';
+    allow.forEach(o=>{const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.checked=sel.includes(o);
+      c.onchange=()=>{sel=c.checked?[...sel,o]:sel.filter(x=>x!==o);onChange(sel);b.firstChild.textContent=label(sel);b.title=label(sel)};
+      l.append(c,document.createTextNode(PREP[o]));pop.appendChild(l)});
+    pop.onclick=e=>e.stopPropagation();host.appendChild(pop);openPop=pop};
+}
+document.addEventListener('click',()=>{if(openPop){openPop.remove();openPop=null}});
+function msg(t,err){const s=$('status');s.textContent=t;s.className='status'+(err?' err':'');s.hidden=false}
+function render(){
+  const tb=$('rows');tb.innerHTML='';
+  rows.sort((a,b)=>a.no.localeCompare(b.no)||label(a.prep).localeCompare(label(b.prep)));
+  rows.forEach((r,i)=>{
+    const tr=document.createElement('tr');if(r.copied)tr.className='copied';
+    tr.innerHTML='<td class="mono">'+r.no+'</td><td>'+ITEMS[r.no].name+(r.copied?'<span class="tag">copied</span>':'')+'</td><td><div class="prep"></div></td><td class="num"></td><td></td>';
+    prepCtl(tr.querySelector('.prep'),r.no,r.prep,p=>{
+      if(rows.some((x,j)=>j!==i&&key(x.no,x.prep)===key(r.no,p))){msg('That item already has a line with '+label(p)+'. Change that line instead.',true);render();return}
+      r.prep=p});
+    const q=document.createElement('input');q.type='number';q.min=0;q.className='qty';q.value=r.qty;q.setAttribute('aria-label','Quantity');q.onchange=()=>{r.qty=+q.value||0};tr.children[3].appendChild(q);
+    const d=document.createElement('button');d.className='del';d.title='Delete line';d.setAttribute('aria-label','Delete line');
+    d.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+    d.onclick=()=>{rows.splice(i,1);render()};tr.children[4].appendChild(d);tb.appendChild(tr)});
+}
+// item row
+let newPrep=[];
+const itemSel=$('item');
+Object.entries(ITEMS).forEach(([no,it])=>{const o=document.createElement('option');o.value=no;o.textContent=no+'  '+it.name;itemSel.appendChild(o)});
+itemSel.value='11608';
+function resetNewPrep(){newPrep=[...ITEMS[itemSel.value].def];prepCtl($('newPrep'),itemSel.value,newPrep,p=>newPrep=p)}
+itemSel.onchange=resetNewPrep;resetNewPrep();
+$('addBtn').onclick=()=>{const no=itemSel.value,q=+$('nq').value||0;const ex=rows.find(r=>key(r.no,r.prep)===key(no,newPrep));
+  if(ex){ex.qty=q;msg('Updated '+ITEMS[no].name+' ('+label(newPrep)+') to '+q+'.')}else{rows.push({no,prep:[...newPrep],qty:q});msg('Added '+ITEMS[no].name+' ('+label(newPrep)+').')}render()};
+// days
+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach((d,i)=>{const b=document.createElement('button');b.className='day';b.textContent=d;b.setAttribute('aria-pressed',i===0);b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('days').appendChild(b)});
+$('dow').onchange=()=>{[...$('days').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===$('dow').selectedIndex))};
+$('saveBtn').onclick=()=>{const days=[...$('days').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent);
+  rows.forEach(r=>delete r.copied);render();msg('Saved '+rows.length+' lines to '+days.join(', ')+'.')};
+// drawer
+let ticks=new Set();
+function loadOrders(){
+  const list=$('olist');list.innerHTML='';ticks=new Set();
+  const d=$('cdate').value,c=$('ccode').value;
+  const found=(c?[[c,ORDERS[d+'|'+c]||[]]]:['AM','PM'].map(k=>[k,ORDERS[d+'|'+k]||[]])).flatMap(([k,os])=>os.map(o=>({...o,code:k})));
+  if(!found.length){list.innerHTML='<p class="note">No orders for this customer on that date. Try another date.</p>';updCopy();return}
+  found.forEach(o=>{const box=document.createElement('div');box.className='ord';
+    box.innerHTML='<h3><input type="checkbox" checked aria-label="All lines of '+o.num+'"> '+o.num+' <small>'+o.code+(o.dept?' · '+o.dept:'')+'</small></h3>';
+    const all=box.querySelector('input');const boxes=[];
+    o.lines.forEach((l,i)=>{const id=o.num+':'+i;const row=document.createElement('label');row.className='ol'+(l.off?' off':'');
+      const nm=l.name||ITEMS[l.no].name;
+      row.innerHTML='<input type="checkbox"'+(l.off?' disabled':' checked')+'><span class="mono">'+l.no+'</span><span class="nm" title="'+nm+'">'+nm+'</span><span class="pp">'+(l.off?'inactive':label(l.prep))+'</span><span style="text-align:right">'+l.qty+'</span>';
+      const cb=row.querySelector('input');if(!l.off){ticks.add(id);boxes.push(cb);cb.onchange=()=>{cb.checked?ticks.add(id):ticks.delete(id);updCopy()}}
+      cb._line=l;box.appendChild(row)});
+    all.onchange=()=>{boxes.forEach(cb=>{cb.checked=all.checked;cb.onchange()})};
+    list.appendChild(box)});
+  updCopy();
+}
+function updCopy(){const n=ticks.size;$('doCopy').textContent=n?'Copy '+n+' line'+(n===1?'':'s'):'Copy';$('doCopy').disabled=!n}
+function openDrawer(o){$('drawer').hidden=$('shade').hidden=!o;if(o){$('ccode').value=$('code').value;loadOrders();$('cdate').focus()}}
+$('copyBtn').onclick=()=>openDrawer(true);$('cancelBtn').onclick=$('shade').onclick=()=>openDrawer(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('drawer').hidden)openDrawer(false)});
+$('cdate').onchange=loadOrders;$('ccode').onchange=loadOrders;
+$('doCopy').onclick=()=>{let added=0,upd=0;
+  document.querySelectorAll('#olist .ol input:checked').forEach(cb=>{const l=cb._line;const ex=rows.find(r=>key(r.no,r.prep)===key(l.no,l.prep));
+    if(ex){ex.qty=l.qty;ex.copied=true;upd++}else{rows.push({no:l.no,prep:[...l.prep],qty:l.qty,copied:true});added++}});
+  openDrawer(false);render();msg('Copied from the order: '+added+' line'+(added===1?'':'s')+' added'+(upd?', '+upd+' updated':'')+'. Press Save to keep them.')};
+render();
+</script>

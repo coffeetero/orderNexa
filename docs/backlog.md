@@ -287,3 +287,19 @@ Built and merged: Organizer › Calendar, Organizer › Tasks, Inventory › Rec
 - Check the delivery-day vs production-day meaning of legacy route_dow with the owner (decision 1).
 - Before the cloud: run add_routes.sql, the function files in the order listed in the migration header (om_production_run_process.sql and om_report_delivery_get.sql with `-U supabase_admin`), then seed_om_routes.sql. The seed needs the legacy tables, so run it before they are dropped (or at cutover after the legacy reload).
 - Maps research (phased plan, costs, approvals): routes-maps-research.md in the session notes folder.
+
+## 14. Standing orders: inactive-customer purge, item prep defaults, estimates (agreed 2026-11-29, not built)
+
+Suggest from history was built the same day (Manage Standing Orders › Suggest; om_standing_order_suggest).
+
+### Purge for inactive customers
+- When a customer is made inactive: its standing orders, call-up settings (om_standing_order_calls) and standing-order posting log are switched off at once; reactivating the customer within 90 days brings them back.
+- A nightly job deletes them permanently 90 days after the customer was made inactive. Only data that takes space; pricing books and their assignments are kept for historical analysis; orders, invoices, AR, contacts, notes and the audit log are never touched.
+- A health check lists anything still switched on for an inactive customer.
+
+### Item default prep options (90% rule), on hold
+- Proposed: an item's default prep options = an option on 90%+ of its order lines in the last 2 years; allowed options also include any option actually ordered (3 items). On hold: Suggest from history fills standing orders with each customer's prep habits, so item defaults matter only for orders typed by hand.
+
+### Estimate Production (old BPS concept)
+- Its own function, not part of Baker's Report. One saved estimate per day and production code (a new estimate replaces it): from the same weekday last week ± %, or orders so far + %.
+- Report columns as in old BPS: Estimated, Completed, Actual, Delta, at the recipe level. Needs a table (owner approval) and a mockup.

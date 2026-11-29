@@ -1,0 +1,213 @@
+<title>Lookup Codes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Admin › Company Settings › Lookup Codes (Hearth theme). Left: the code categories (from the old BPS codes table). Right: the codes of the category picked —
+   what it is for, single or multiple choice, and its codes (Code, Name, Used by, Active), in the order dropdowns show them.
+   Codes are the stored keys and can't change once used; names, order and Active can. A used code can't be deleted, only
+   made inactive (it stays on the records that have it, but can't be picked again). Data: local fnd_valuesets after loading the old BPS codes table, 2026-11-29. */
+:root{--bg:#f5f3f0;--surface:#fffefc;--side:#ede9e3;--line:#e1dbd3;--line2:#cfc7bc;--text:#1e1915;--text2:#544a41;--text3:#7a6e63;--accent:#a3451c;--accent-fg:#fff;--warn:#8f5a00;--warn-soft:#f6ead2;--info:#2a5fa8;--info-soft:#e3ecf8;--neg:#b3312a;--pos:#2d6e3e;--focus:#a3451c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--warn:#e0aa4a;--warn-soft:#3a2d14;--info:#7fb0ee;--info-soft:#1b2a3d;--neg:#ee8177;--pos:#7cc48c;--focus:#e58d60;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--warn:#e0aa4a;--warn-soft:#3a2d14;--info:#7fb0ee;--info-soft:#1b2a3d;--neg:#ee8177;--pos:#7cc48c;--focus:#e58d60;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:18px;font-weight:600;margin:0}
+.muted{color:var(--text3)}.small{font-size:12px}
+.head{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.head .sp{flex:1}
+.btn{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line2);background:var(--surface);font-weight:500;cursor:pointer;white-space:nowrap;font-size:13px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 2px rgb(0 0 0 / .04);min-width:0}
+.grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.lists{padding:6px 0}
+.lists h3{margin:8px 12px 2px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.li{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 12px;cursor:pointer;font-size:13px}
+.li:hover{background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.li[aria-current="true"]{background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 3px 0 0 var(--accent);font-weight:600}
+.li .n{color:var(--text3);font-weight:400}
+.li.link{color:var(--text3)}
+.li .tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);margin-left:6px}
+.li .tag.fx{color:var(--warn)}
+.ro{font-size:12.5px;padding:8px 12px;background:var(--warn-soft);color:var(--warn);border-bottom:1px solid var(--line)}
+.dh{padding:12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.dh .row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.dh h2{margin:0;font-size:16px;font-weight:600;margin-right:auto}
+.pill{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:600;background:var(--info-soft);color:var(--info)}
+.used{font-size:12.5px;color:var(--text2)}
+.used b{color:var(--text)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.tools input[type=search]{height:30px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);padding:0 8px;width:200px;max-width:100%}
+.tools .sp{flex:1}
+label.cb{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--text2)}
+.scroll{overflow-x:auto;max-height:560px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;z-index:1;background:color-mix(in srgb,var(--side) 50%,var(--surface));text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);padding:7px 10px;white-space:nowrap}
+td{padding:4px 10px;border-top:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right}
+td.c{text-align:center}th.c{text-align:center}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--text2)}
+input.t{height:28px;width:100%;min-width:140px;border:1px solid transparent;border-radius:4px;background:transparent;padding:0 6px}
+input.t:hover{border-color:var(--line2)}input.t:focus{border-color:var(--accent);background:var(--surface)}
+input.t.code{min-width:110px;text-transform:uppercase}
+tr.changed td{background:color-mix(in srgb,var(--warn-soft) 70%,var(--surface))}
+tr.new td{background:color-mix(in srgb,var(--info-soft) 70%,var(--surface))}
+tr.off td:not(:last-child){color:var(--text3)}
+tr.off input.t{color:var(--text3)}
+.mv{border:0;background:none;cursor:pointer;color:var(--text3);padding:2px 4px;border-radius:4px;font-size:12px}
+.mv:hover{color:var(--accent);background:var(--side)}
+.mv:disabled{opacity:.3;cursor:default}
+.del{border:0;background:none;cursor:pointer;color:var(--text3);padding:2px 6px;font-size:12px;border-radius:4px}
+.del:hover{color:var(--neg)}
+.foot{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+.foot .msg{margin-right:auto;font-size:12.5px;color:var(--text2)}
+.status{font-size:13px;padding:8px 12px;border-radius:6px;background:color-mix(in srgb,var(--pos) 12%,var(--surface));color:var(--pos);border:1px solid color-mix(in srgb,var(--pos) 35%,transparent)}
+.status.err{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.notes th,.notes td{font-size:12.5px;vertical-align:top;padding:6px 10px}
+.kind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.k-layout{color:var(--accent)}.k-workflow{color:var(--info)}.k-data{color:var(--pos)}
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <div><h1>Lookup Codes</h1><p class="muted small" style="margin:2px 0 0">The lists people pick from on items, customers and orders. Admin › Company Settings.</p></div>
+  </div>
+  <div id="status" class="status" hidden></div>
+
+  <div class="grid">
+    <nav class="card lists" aria-label="Code categories" id="lists"></nav>
+
+    <section class="card" aria-live="polite">
+      <div class="dh">
+        <div class="row"><h2 id="tname"></h2><span class="pill" id="tkind"></span></div>
+        <div class="used" id="tused"></div>
+      </div>
+      <div class="ro" id="ro" hidden></div>
+      <div class="tools">
+        <input type="search" id="q" placeholder="Search code or name" aria-label="Search codes">
+        <label class="cb"><input type="checkbox" id="showOff"> Show inactive</label>
+        <span class="sp"></span>
+        <button class="btn" id="sortBtn">Sort by name</button>
+        <button class="btn pri" id="addBtn">Add code</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th style="width:56px">Order</th><th style="width:150px">Code</th><th>Name</th><th class="num" style="width:110px">Used by</th><th class="c" style="width:70px">Default</th><th class="c" style="width:70px">Active</th><th style="width:60px"></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="foot"><span class="msg" id="dirty">No changes.</span><button class="btn" id="cancelBtn" disabled>Cancel</button><button class="btn pri" id="saveBtn" disabled>Save</button></div>
+    </section>
+  </div>
+
+  <div class="card scroll" style="max-height:none">
+    <table class="notes">
+      <thead><tr><th style="width:90px">Kind</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td class="kind k-layout">Layout</td><td>New page Admin › Company Settings › Lookup Codes. Left: the code categories, as in the old BPS codes table (loaded from it, with its names and order). Right: the codes of the category picked.</td></tr>
+        <tr><td class="kind k-data">Data</td><td>Categories marked <b>fixed</b> (AR Transaction Types, Billing Types, Billing Periods, Production Periods) drive posting and billing, so they are shown for reference and can't be edited. Categories marked <b>not used</b> came from the old table and no screen reads them yet (Customer Price Codes are replaced by pricing books).</td></tr>
+        <tr><td class="kind k-workflow">Workflow</td><td>Default: the code a new record starts with (one per single-choice category; several for multiple choice, e.g. preparation options).</td></tr>
+        <tr><td class="kind k-layout">Layout</td><td>Each list says what it is for, where it shows up, and whether people pick one code (single choice) or several (multiple choice, like Preparation options).</td></tr>
+        <tr><td class="kind k-workflow">Workflow</td><td>Edit names in place, move codes up or down (the order every dropdown and the Baker's Report use), tick Active, Add code, Sort by name. Changes are kept until Save; Cancel undoes them. Changed rows are tinted, new rows blue.</td></tr>
+        <tr><td class="kind k-data">Data</td><td>The code is what records store, so it can be typed only for a new code and can't change once saved. Names can change at any time; records show the new name.</td></tr>
+        <tr><td class="kind k-data">Data</td><td>Used by counts the active items (or customers) with the code; for Preparation options, the items that allow it. A code in use can't be deleted, only made inactive: records keep it, but it can't be picked again. An unused code can be deleted.</td></tr>
+        <tr><td class="kind k-workflow">Workflow</td><td>Preparation options: a new option (for example Paper wrapped) appears for picking as soon as it is ticked on the items that allow it, in Item Management. Order Entry and Manage Standing Orders show it with no other change.</td></tr>
+        <tr><td class="kind k-data">Data</td><td>Production codes stay in Application Settings › Production codes, because they carry cutoff times and delivery days; the list here links there.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const RAW={ "ADDRTYPE" : {"name" : "Address Type", "vals" : [["ADDRHOME", "Home", false, 0, false], ["ADDRBUS", "Business", false, 0, false], ["ADDRSHIP", "Shipping", false, 0, false], ["ADDRHQ", "Head Quarters", false, 0, false], ["ADDROFFICE", "Office", false, 0, false], ["ADDRVCTN", "Vacation", false, 0, false]]}, "ARTRNTYPE" : {"name" : "AR Transaction Types", "vals" : [["CRE", "Credit", false, 0, false], ["INV", "Invoice", false, 0, false], ["PMT", "Payment", false, 0, false], ["DEB", "Debit", false, 0, false]]}, "BLNGPRD" : {"name" : "Billing Periods", "vals" : [["DAILY", "Daily", false, 0, true], ["WEEKLY", "Weekly", false, 0, false], ["Bi-WEEKLY", "Bi-Weekly", false, 0, false], ["MONTHLY", "Monthly", false, 0, false], ["YEARLY", "YEARLY", false, 0, false]]}, "BLNGTYPE" : {"name" : "Billing Types", "vals" : [["COD", "COD", false, 0, false], ["ACCOUNT", "Account", false, 0, false]]}, "BOXTYPE" : {"name" : "Box Types", "vals" : [["BOX1", "SB PAPER BAG", false, 0, false], ["BOX2", "FLAT BOTTOM", false, 0, false], ["BOX3", "AB12", false, 0, false], ["CAKE BOX", "CAKE BOX 3", false, 0, false], ["BOX5", "HB5", false, 0, false], ["BOX4", "CAKE WHITE", false, 0, false], ["STICKS BOX", "STICK BOX", false, 0, false], ["FLAT BOX", "FLAT BREAD BOX", false, 0, false], ["CBS", "CAKE BOX 6", false, 0, false], ["NUHORIZN#9", "NEW HORIZON # 9", false, 0, false], ["SM CK 3", "SMART CAKE 3", false, 0, false], ["RPBOX", "RP BOX", false, 0, false], ["PIZZA(", "PIZZA 9", false, 0, false], ["AB6", "AB6", false, 0, false], ["TEST", "Test Box CF", false, 0, false], ["BOX #17", "BOX #17", false, 0, false], ["GOURMET", "GOURMET", false, 0, false], ["BUN BOX", "BUN BOX TRAY", false, 0, false]]}, "CUSPRICECD" : {"name" : "Customer Price Codes", "vals" : [["MRS BAKING", "D&R 2026", false, 0, false], ["PENNDEL", "TOMCAT '24", false, 0, false], ["SAMPLES", "SAMPLES", false, 0, false], ["GK NEPTUNE", "GK '22", false, 0, false], ["INTERSTATE", "INTERSTATE 2022", false, 0, false], ["LESCHATEAU", "LESCHATEAUX 2022", false, 0, false], ["SAUGATUCK", "SAUGATUCK 2022", false, 0, false], ["LEVEL8", "PHILLYS 2025", false, 0, false], ["2021", "2022 NYC", false, 0, false], ["AGFOODS", "RAJBOGH 2022", false, 0, false], ["AR&C 22", "AR&C 2022", false, 0, false], ["BELPANE 22", "BELPANE 2022", false, 0, false], ["FEATHERS22", "FEATHER 2022", false, 0, false], ["FIFTHAVE", "FIFTHAVE 2022", false, 0, false], ["HEALTHY", "HEALTHY 2022", false, 0, false], ["HOBOKENDIS", "HOBOKEN DIST 2022", false, 0, false], ["YORK ST 22", "YORK ST. 2022", false, 0, false], ["GK 2025", "GK 2025", false, 0, false], ["SGTCK", "SGTCK 2025", false, 0, false], ["INTRSTT", "INTRSTT 2025", false, 0, false], ["HOBDIST24", "HOB DIST '24", false, 0, false], ["FIFTHAVE24", "FIFTH AVE '24", false, 0, false], ["HEALTHY24", "HEALTHY '24", false, 0, false], ["NYC24", "NYC '24", false, 0, true], ["BELPANE24", "BELPANE '24", false, 0, false], ["AR&C24", "AR&C '24", false, 0, false], ["FS24", "FS '24", false, 0, false], ["YORKST24", "YORK ST '24", false, 0, false], ["RAJBHOG24", "RAJBHOG '24", false, 0, false], ["FOODTRENDS", "FDTREND '24", false, 0, false], ["MRS'24", "MRS '24", false, 0, false], ["PANEDICASA", "PANEDICASA '24", false, 0, false]]}, "CUSTOMERSEGMENT" : {"name" : "Customer Segment", "vals" : [["AGGREGATORS", "Aggregators", false, 5, false], ["CATERERS", "Caterers", false, 2, false], ["CORPORATIONS", "Corporations", false, 1, false], ["HOTELS", "Hotels", false, 1, false], ["RESTAURANTS", "Restaurants", false, 5, false], ["RETAIL", "Retail", false, 6, false], ["OTHER", "Other", false, 0, false]]}, "ITEMCATEGORY" : {"name" : "Item Category", "vals" : [["BREADS", "Breads", false, 279, false], ["ROLLS", "Rolls", false, 275, false], ["BAGUETTES", "Baguettes", false, 67, false], ["FICELLES", "Ficelles", false, 6, false], ["FOCACCIA", "Focaccia", false, 23, false], ["CYLINDER", "Cylinder", false, 12, false], ["PIZZETTA", "Pizzetta", false, 7, false], ["FLAT BREAD", "Flat Bread", false, 20, false], ["STOLLEN", "Alpine Smart", false, 3, false], ["KICKPOP", "RB Bars", false, 0, false], ["SCONES", "Scones", false, 0, false], ["MUFFIN", "Muffin", false, 0, false], ["TWIST", "Twist", false, 4, false], ["CAKES", "RP Toppings", false, 0, false], ["CKIES", "Ckies", false, 0, false], ["RPCAKES", "RP Cakes", false, 0, false], ["HAMBSFT", "HAMBSFT", false, 0, false], ["ICOTHER", "Other", false, 16, false]]}, "ITEMDOUGH" : {"name" : "Item Dough Type", "vals" : [["SWEET5GRN", "Swt5GrainBread", false, 11, false], ["5GRNBRD", "5Grain Bread", false, 19, false], ["PMPBRD", "Pumpernickel Bread", false, 8, false], ["LIGHTRYE", "Light Rye", false, 30, false], ["MRBLPMP", "Marble Pumpernickel", false, 20, false], ["WLNTRYE", "Walnut Rye", false, 4, false], ["PMPRNCKL", "Pumpernickel", false, 25, false], ["SWT5GRNROL", "Swt.5GrnRoll", false, 1, false], ["EUROWHITE", "European White", false, 31, false], ["WHITELRGE", "White Large", false, 0, false], ["WHLWHT", "Whole Wheat", false, 23, false], ["CNTRYKSR", "Country Kaiser", false, 30, false], ["MLTGRAIN", "MultiGrain", false, 2, false], ["PARKER", "Parker", false, 0, false], ["MUFFALETTA", "Muffaletta", false, 0, false], ["SRCNTRY", "Sour Country", false, 60, false], ["FR.CNTRY", "French Country", false, 2, false], ["FRCNTRYRSM", "French Country Rosemary", false, 0, false], ["EUROCNTRY", "European Country", false, 0, false], ["FOC.LT.SR.", "Focaccia", false, 2, false], ["BRIOSCHE", "Brioche", false, 140, false], ["BLKBRIO", "Black Brioche", false, 8, false], ["SEMOLINA", "Semolina", false, 21, false], ["WHTSMOLINA", "White Semolina", false, 0, false], ["FRPETITE", "French Petite", false, 38, false], ["FR.BR.HRTH", "French Bread Hearth", false, 0, false], ["CIAPATA", "Ciappatta", false, 2, false], ["LGHTSOUR", "Light Sour", false, 13, false], ["DRKRYE", "Dark Rye", false, 0, false], ["POTATO", "Potato", false, 21, false], ["PRTZL", "Pretzel", false, 72, false], ["CORNMEAL", "Corn Meal", false, 1, false], ["BSTN BROWN", "Brioche Hilton Hamburger", false, 0, false], ["PUMP/5GRN", "Pump/5grain", false, 3, false], ["RSNPMPR", "Raisin Pumpernickel", false, 1, false], ["SWSSRYE", "Swiss Rye", false, 0, false], ["TSCNYPCKT", "Tuscany Pocket", false, 0, false], ["PIZZA", "Pizza", false, 2, false], ["CNTRYRYE", "Country Rye", false, 0, false], ["IRISHSODA", "Irish Soda", false, 3, false], ["STOLLLEN", "Stollen", false, 0, false], ["CNTRY", "Country", false, 3, false], ["ROTI", "Onion Pocket", false, 0, false], ["WCBURGER", "Fireside", false, 0, false], ["Marble", "Marble Roll", false, 0, false], ["SWEETROLL", "Sweet Pullapart", false, 0, false], ["Biscuit", "Biscuit", false, 0, false], ["POPCORN", "Kickpop Popcorn", false, 0, false], ["HEALTH", "Health Multigrain", false, 0, false], ["CAKE", "RP Cake", false, 3, false], ["MISC.", "Miscellaneous", false, 23, false], ["COOKIE", "Cookie", false, 0, false], ["FLATB", "Flat Bread", false, 16, false], ["BUTBRIO", "Butter Brioche", false, 1, false], ["SCONE", "Scones", false, 0, false], ["FILDOUGH", "W Bran WW", false, 0, false], ["NJ CIABATT", "NJ CIABATTA", false, 40, false], ["PORDOUGH", "Portugese dough", false, 1, false], ["PPASTRY", "Puff Pastry", false, 0, false], ["BARS", "RP Bars", false, 0, false], ["SWEETPOT", "Sweet Potato", false, 0, false], ["MLKBRD", "Milk Bread", false, 15, false], ["ITALIAN", "Rustic", false, 0, false], ["GCIABATT", "Gerold Ciabatta", false, 12, false], ["LTBRIO", "Lite Brioche", false, 3, false], ["PIZZETTAS", "Pizzettas", false, 5, false]]}, "ITEMPACKING" : {"name" : "Item Packing", "vals" : [["SLICING", "Slicing", false, 14, false], ["NONE", "None", false, 129, true], ["REGULAR", "Regular", false, 12, false], ["SPECIAL", "Special", false, 4, false], ["SLICED0", "Not Sliced", false, 46, false], ["SLICED.25", "1/4\" Sliced", false, 38, false], ["SLICED.50", "1/2\" Sliced", false, 71, false], ["SLICED.75", "3/4\" Sliced", false, 31, false], ["SLICED1.0", "1\" Sliced", false, 6, false], ["SLICEDMELB", "Melba 1/4\"", false, 5, false], ["SLDCANAPE", "Canape 1/2\"", false, 14, false], ["SLDMLBACAN", "Melba Canape 1/4\"", false, 13, false]]}, "ITEMPREP" : {"name" : "Item Preparation", "vals" : [["SLICED", "Sliced", false, 18, false], ["WRAPPED", "Wrapped", false, 7, false], ["COVERED", "Covered", false, 13, false]]}, "ITEMSHAPE" : {"name" : "Item Shape", "vals" : [["LRG PLMN", "Large Pullman", false, 65, false], ["SANDWICH", "Sandwich", false, 31, false], ["PLMAN", "Pullman", false, 39, false], ["FREEFORM", "Freeform", false, 21, false], ["OVAL", "Oval", false, 38, false], ["BOULE", "Boule", false, 7, false], ["FOCACCIO", "Focaccio", false, 6, false], ["ROUND", "Round", false, 73, false], ["ROUNDROLL", "RoundRoll", false, 12, false], ["FORTUNASQ", "Fortuna Square", false, 10, false], ["DTCHSQR", "Dutchess Square", false, 0, false], ["PETITE", "Petite", false, 10, false], ["PETITE II", "Petite Double Score", false, 1, false], ["PISTOLETTE", "Pistollette", false, 0, false], ["SLVRDLR", "Silver Dollar", false, 13, false], ["STICKS", "Sticks", false, 8, false], ["HAMBURGER", "Hamburger", false, 66, false], ["BRBLF", "Barbie Loaf", false, 2, false], ["BRBSTK", "Barbie Sticks", false, 9, false], ["BAGUETTE", "Baguette", false, 39, false], ["MINIBAGT", "Mini Baguette", false, 38, false], ["MINIMINI", "Mini-Mini Baguette", false, 0, false], ["FICELLE", "Ficelle", false, 7, false], ["BAGEL", "RP Bars", false, 0, false], ["BUNNY", "Bunny", false, 1, false], ["EPIE", "Epie", false, 1, false], ["CYLINDRICA", "Cylindrical", false, 52, false], ["PULLAPART", "Pullapart", false, 19, false], ["OTHER", "Other", false, 66, false], ["SMP", "Small Mini Pullman", false, 28, false], ["PUCK", "Puck", false, 0, false], ["FLATTRI", "Flat Triangle", false, 6, false], ["HAMBNM", "Hamburger Soft", false, 7, false], ["POPCRNKICK", "Popcornkick", false, 0, false], ["SQUARE", "Square", false, 35, false], ["COOKIES", "Cookies", false, 0, false], ["MINI", "Mini", false, 0, false]]}, "ITEMUNIT" : {"name" : "Item Unit of Sale", "vals" : [["1", "1", false, 0, false], ["1 LB", "1 Lb", false, 0, false], ["1/2 DZ", "1/2 Dz", false, 0, false], ["1/2 LB", "1/2 Lb", false, 0, false], ["14 TRAY", "14 Tray", false, 0, false], ["1LB", "1lb", false, 0, false], ["2DOZ", "2doz", false, 0, false], ["2DZ", "2dz", false, 0, false], ["2LB", "2lb", false, 0, false], ["3DOZ", "3doz", false, 0, false], ["50LB", "50lb", false, 0, false], ["5DOZ", "5doz", false, 0, false], ["5DZ", "5dz", false, 0, false], ["5LB", "5lb", false, 0, false], ["5LBS", "5lbs", false, 0, false], ["6 TRAY", "6 Tray", false, 0, false], ["6 UNITS", "6 Units", false, 0, false], ["8 TRAY", "8 Tray", false, 0, false], ["BAG", "Bag", false, 0, false], ["BAGS", "Bags", false, 0, false], ["BOX", "Box", false, 14, false], ["CS", "Cs", false, 10, false], ["DOZ", "Doz", false, 291, false], ["DOZ.", "Doz.", false, 0, false], ["DZ", "Dz", false, 0, false], ["DZ.", "Dz.", false, 0, false], ["LB", "Lb", false, 13, false], ["LBS", "Lbs", false, 0, false], ["PC", "Pc", false, 0, false], ["PC.", "Pc.", false, 0, false], ["PCS", "Pcs", false, 391, false], ["PCS.", "Pcs.", false, 0, false], ["SAMPLES", "Samples", false, 0, false], ["SET", "Set", false, 0, false], ["SLEEVE 8", "Sleeve 8", false, 0, false], ["TRAY", "Tray", false, 0, false], ["TRAY/24", "Tray/24", false, 0, false], ["UNIT", "Unit", false, 0, false]]}, "PHONECTGRY" : {"name" : "Phone Types", "vals" : [["PHBUSINESS", "Business", false, 0, false], ["PHOME", "Home", false, 0, false], ["PHFAX", "Fax", false, 0, false], ["PHCELL", "Cellular", false, 0, false], ["PHEMAIL", "E-Mail", false, 0, false], ["PHWEBSITE", "Website", false, 0, false], ["PHPAGER", "Pager", false, 0, false], ["PHOFFICE", "Office", false, 0, false], ["PHCOMPANY", "Company", false, 0, false]]}, "PRDCTNPD" : {"name" : "Production Periods", "vals" : [["MON", "Monday", false, 0, true], ["TUE", "Tuesday", false, 0, false], ["WED", "Wednesday", false, 0, false], ["THU", "Thursday", false, 0, false], ["FRI", "Friday", false, 0, false], ["SAT", "Saturday", false, 0, false], ["SUN", "Sunday", false, 0, false]]}, "RPTCTGRY" : {"name" : "Report Categories", "vals" : [["RPTPRDCTN", "Production Reports", false, 0, false], ["RPTSALES", "Sales Report", false, 0, false], ["RPTAR", "AR Reports", false, 0, false], ["RPTCUS", "Customer Reports", false, 0, false], ["RPTITEM", "Item Reports", false, 0, false], ["RPTTRUCK", "Truck Reports", false, 0, false], ["RPTEMP", "Employee Reports", false, 0, false], ["RPTROUTE", "Route Reports", false, 0, false], ["RPTSYS", "System Reports", false, 0, false]]}, "TITLE" : {"name" : "Employee Titles", "vals" : [["CLERK", "Clerk", false, 0, false], ["SALES", "Sales", false, 0, false], ["MANAGER", "Manager", false, 0, false]]}, "TRUCKID" : {"name" : "Truck Ids", "vals" : [["102", "Alpine Bakery", false, 0, false], ["101", "Route 101", false, 0, false]]} };
+const INFO={
+  ITEMCATEGORY:{multi:false,unit:'items',where:'Item Management (Category), item lists and filters, sales by category.'},
+  ITEMUNIT:{multi:false,unit:'items',where:'Item Management (Unit of sale), Order Entry, labels and invoices.'},
+  ITEMDOUGH:{multi:false,unit:'items',where:'Item Management (Dough). The Baker\u2019s Report groups items by dough in this order.'},
+  ITEMSHAPE:{multi:false,unit:'items',where:'Item Management (Shape). The Baker\u2019s Report lists shapes under each dough.'},
+  ITEMPACKING:{multi:false,unit:'items',where:'Item Management (Packing), packing lists.'},
+  ITEMPREP:{multi:true,unit:'items allow it',where:'Item Management (Allowed and Default preparation), Order Entry and Manage Standing Orders lines, packing labels.'},
+  CUSTOMERSEGMENT:{multi:false,unit:'customers',where:'Customer Management (Segment), the Dashboard\u2019s sales by segment.'},
+  ARTRNTYPE:{fixed:true,where:'Posting, statements and aging work from these.'},
+  BLNGTYPE:{fixed:true,where:'Customer Management (Billing type): Account and COD.'},
+  BLNGPRD:{fixed:true,where:'Customer Management (Billing period).'},
+  PRDCTNPD:{fixed:true,where:'The days of the week used by standing orders and production.'},
+  CUSPRICECD:{unused:true,where:'Old BPS price codes. Pricing books replace them; kept for reference.'},
+  ADDRTYPE:{unused:true,where:'Not used yet: contacts use Billing and Shipping ticks on each address.'},
+  PHONECTGRY:{unused:true,where:'Not used yet: contacts already store phone, email and website by type.'},
+  BOXTYPE:{unused:true,where:'Not used yet: for packing and boxes (items still hold the old box fields).'},
+  RPTCTGRY:{unused:true,where:'Not used yet: for the Reports hub categories.'},
+  TITLE:{unused:true,where:'Not used yet: for employees.'},
+  TRUCKID:{unused:true,where:'Not used yet: for Delivery (vehicles).'}
+};
+const ORDER=Object.keys(RAW).sort((a,b)=>RAW[a].name.localeCompare(RAW[b].name));
+const META={};ORDER.forEach(k=>{META[k]=Object.assign({name:RAW[k].name,multi:false,unit:'records'},INFO[k]||{where:'Not used yet.',unused:true})});
+const data={};let saved={};
+ORDER.forEach(k=>{data[k]=RAW[k].vals.map(([code,name,off,used,def])=>({code,name,active:!off,used,def,isNew:false}))});
+const snap=()=>JSON.parse(JSON.stringify(data));saved=snap();
+let cur='ITEMDOUGH',q='',showOff=false;
+const $=id=>document.getElementById(id);
+function msg(t,err){const s=$('status');s.textContent=t;s.className='status'+(err?' err':'');s.hidden=false}
+function isChanged(r,i){const s=saved[cur].find(x=>x.code===r.code);return !s||s.name!==r.name||s.active!==r.active||saved[cur].indexOf(s)!==i}
+function dirtyCount(){let n=0;ORDER.forEach(k=>{const a=JSON.stringify(data[k]),b=JSON.stringify(saved[k]);if(a!==b)n++});return n}
+function renderLists(){
+  const nav=$('lists');nav.innerHTML='';
+  const h=document.createElement('h3');h.textContent='Categories';nav.appendChild(h);
+  ORDER.forEach(k=>{const b=document.createElement('button');b.className='li';b.setAttribute('aria-current',k===cur);
+    const m=META[k],tag=m.fixed?'<span class="tag fx">fixed</span>':m.unused?'<span class="tag">not used</span>':'';
+    b.innerHTML='<span>'+m.name+tag+'</span><span class="n">'+data[k].filter(r=>r.active).length+'</span>';
+    b.onclick=()=>{cur=k;q='';$('q').value='';render()};nav.appendChild(b)});
+  const l=document.createElement('button');l.className='li link';l.innerHTML='<span>Production Codes \u2197</span><span class="n">5</span>';
+  l.onclick=()=>msg('Production codes open in Application Settings \u203a Production codes (they carry cutoff times and delivery days).');nav.appendChild(l);
+}
+function render(){
+  renderLists();
+  const m=META[cur],rows=data[cur];
+  $('tname').textContent=m.name;$('tkind').textContent=m.multi?'Multiple choice':'Single choice';
+  const ro=!!m.fixed;$('ro').hidden=!ro;$('ro').textContent='Fixed by the system: shown for reference, can\u2019t be changed here.';
+  ['addBtn','sortBtn'].forEach(id=>$(id).disabled=ro);
+  const inUse=rows.filter(r=>r.used>0).length;
+  const note=m.unused||m.fixed;
+  $('tused').innerHTML='<b>'+(note?'Note:':'Used on:')+'</b> '+m.where+' <span class="muted">\u00b7 '+rows.filter(r=>r.active).length+' active codes'+(note?'':', '+inUse+' in use')+'.</span>';
+  const tb=$('rows');tb.innerHTML='';
+  const ql=q.trim().toLowerCase();
+  rows.forEach((r,i)=>{
+    if(!showOff&&!r.active&&!r.isNew)return;
+    if(ql&&!(r.code.toLowerCase().includes(ql)||r.name.toLowerCase().includes(ql)))return;
+    const tr=document.createElement('tr');
+    tr.className=(r.isNew?'new':isChanged(r,i)?'changed':'')+(r.active?'':' off');
+    tr.innerHTML='<td><button class="mv" aria-label="Move up"'+(i===0?' disabled':'')+'>▲</button><button class="mv" aria-label="Move down"'+(i===rows.length-1?' disabled':'')+'>▼</button></td>'
+      +'<td></td><td></td><td class="num"></td><td class="c"></td><td class="c"></td><td></td>';
+    const [up,dn]=tr.querySelectorAll('.mv');if(ro){up.disabled=dn.disabled=true}
+    up.onclick=()=>{[rows[i-1],rows[i]]=[rows[i],rows[i-1]];render()};dn.onclick=()=>{[rows[i+1],rows[i]]=[rows[i],rows[i+1]];render()};
+    if(r.isNew){const c=document.createElement('input');c.className='t code';c.value=r.code;c.placeholder='NEW CODE';c.setAttribute('aria-label','Code');
+      c.onchange=()=>{const v=c.value.trim().toUpperCase();if(rows.some((x,j)=>j!==i&&x.code===v)){msg('Code '+v+' is already in this list.',true);c.value=r.code;return}r.code=v;upd()};tr.children[1].appendChild(c)}
+    else tr.children[1].innerHTML='<span class="code">'+r.code+'</span>';
+    const n=document.createElement('input');n.className='t';n.value=r.name;n.disabled=ro;n.setAttribute('aria-label','Name of '+(r.code||'new code'));n.oninput=()=>{r.name=n.value;upd(tr,i)};tr.children[2].appendChild(n);
+    tr.children[3].innerHTML=r.used?r.used+' '+(r.used===1&&!m.multi?m.unit.replace(/s$/,''):m.unit):(m.unused||m.fixed?'':'<span class="muted">\u2014</span>');
+    const dfl=document.createElement('input');dfl.type=m.multi?'checkbox':'radio';dfl.name='dfl';dfl.checked=!!r.def;dfl.disabled=ro;dfl.setAttribute('aria-label','Default');
+    dfl.onchange=()=>{if(!m.multi)rows.forEach(x=>x.def=false);r.def=dfl.checked;render()};tr.children[4].appendChild(dfl);
+    const a=document.createElement('input');a.type='checkbox';a.checked=r.active;a.setAttribute('aria-label','Active');a.disabled=ro;a.onchange=()=>{r.active=a.checked;render()};tr.children[5].appendChild(a);
+    if(ro){}else if(!r.used){const d=document.createElement('button');d.className='del';d.textContent='Delete';d.onclick=()=>{rows.splice(i,1);render()};tr.children[6].appendChild(d)}
+    else tr.children[6].innerHTML='<span class="muted small" title="In use: make it inactive instead">in use</span>';
+    tb.appendChild(tr)});
+  if(!tb.children.length)tb.innerHTML='<tr><td colspan="7" class="muted" style="padding:14px 10px">No codes match.</td></tr>';
+  upd();
+}
+function upd(tr,i){
+  if(tr){tr.classList.toggle('changed',!data[cur][i].isNew&&isChanged(data[cur][i],i))}
+  const n=dirtyCount();$('dirty').textContent=n?'Unsaved changes in '+n+' list'+(n===1?'':'s')+'.':'No changes.';$('saveBtn').disabled=$('cancelBtn').disabled=!n;
+}
+$('q').oninput=e=>{q=e.target.value;render()};
+$('showOff').onchange=e=>{showOff=e.target.checked;render()};
+$('sortBtn').onclick=()=>{data[cur].sort((a,b)=>a.name.localeCompare(b.name));render();msg('Sorted by name. Save to keep the new order.')};
+$('addBtn').onclick=()=>{data[cur].push({code:'',name:'',active:true,used:0,def:false,isNew:true});q='';$('q').value='';render();const ins=$('rows').querySelectorAll('tr.new input.code');ins[ins.length-1]?.focus()};
+$('cancelBtn').onclick=()=>{ORDER.forEach(k=>data[k]=JSON.parse(JSON.stringify(saved[k])));render();msg('Changes undone.')};
+$('saveBtn').onclick=()=>{
+  for(const k of ORDER){const bad=data[k].find(r=>r.isNew&&(!r.code||!r.name.trim()));if(bad){cur=k;render();msg('Each new code needs a code and a name.',true);return}}
+  ORDER.forEach(k=>data[k].forEach(r=>r.isNew=false));saved=snap();render();msg('Lookup codes saved.')};
+render();
+</script>

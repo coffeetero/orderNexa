@@ -8,6 +8,9 @@
 --
 -- p_production_dows: TEXT[]  e.g. '{MON,WED,FRI}'
 -- p_lines:           JSONB   [{item_id, quantity, prep_options}]
+-- The same item may be on it more than once with different prep options
+-- (compared by code, bps.om_prep_key); the same item with the same prep
+-- options twice is refused.
 --
 -- SECURITY DEFINER — bypasses RLS; tenant validated via JWT.
 -- ============================================================
@@ -46,6 +49,11 @@ BEGIN
   FROM fnd_users
   WHERE auth_user_id = auth.uid() AND tenant_id = p_tenant_id
   LIMIT 1;
+
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(p_lines, '[]'::JSONB)) l
+              GROUP BY (l->>'item_id')::BIGINT, bps.om_prep_key(l->'prep_options') HAVING count(*) > 1) THEN
+    RAISE EXCEPTION 'An item is on the standing order twice with the same prep options. Change or delete one of the lines.';
+  END IF;
 
   FOREACH v_dow IN ARRAY p_production_dows LOOP
     DELETE FROM om_standing_orders

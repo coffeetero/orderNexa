@@ -119,7 +119,7 @@ export function TopNav({
 
   const desktopItem = (item: NavItem) => (
     <Fragment key={item.href}>
-    {item.divider && <MenubarSeparator className="mx-2 my-1" />}
+    {item.divider && <MenubarSeparator className="mx-2 my-1 bg-muted-foreground/40" />}
     <MenubarItem
       asChild
       disabled={item.soon}

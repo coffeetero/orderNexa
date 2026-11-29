@@ -3,7 +3,7 @@ import { cell, createWriter, ensure, footerPageNumbers, LETTER, qty, rule, text,
 export interface BakersData {
   runs: {
     production_date: string;
-    production_code: string;
+    production_code: string | null;
     delivery_date: string;
     order_count: number;
     total_quantity: number;
@@ -42,7 +42,7 @@ export async function bakersPdf(data: BakersData, generatedLabel: string): Promi
       w.y = w.size.height - w.margin;
     }
     text(w, "Baker's Report", { size: 18, bold: true }, 24);
-    text(w, `Production ${run.production_date}  -  ${run.production_code}`, { size: 12, bold: true }, 16);
+    text(w, `Production ${run.production_date}  -  ${run.production_code ?? 'No production code'}`, { size: 12, bold: true }, 16);
     text(w, `Delivery ${run.delivery_date}  -  ${run.order_count} orders  -  ${qty(run.total_quantity)} units`, { size: 10, muted: true }, 14);
     if (run.changed_since_print) {
       text(w, `CHANGED SINCE LAST PRINT (${run.last_printed_at ? run.last_printed_at.slice(0, 16).replace('T', ' ') : ''})`, { size: 10, bold: true }, 14);

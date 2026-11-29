@@ -45,10 +45,16 @@ interface CopyOrderSheetProps {
   loadLines: (orderId: number) => Promise<OrderEntryLine[]>;
   /** sources: the orders the checked lines came from, in list order. */
   onCopy: (picks: CopyPick[], sources: OrderHeaderListRow[]) => void;
+  /** Heading (default "Copy order"). */
+  title?: string;
+  /** Open on this date (Orders from: Date) instead of Last <weekday>. */
+  startDate?: string;
+  /** Open on this production code instead of All. */
+  startCode?: string;
 }
 
 /** Order Entry › Copy order: this customer's past orders for one date, grouped by Department/Event; checked lines are added to the current order. */
-export function CopyOrderSheet({ open, onOpenChange, customerName, productionDate, productionCodes, items, loadHeaders, loadLines, onCopy }: CopyOrderSheetProps) {
+export function CopyOrderSheet({ open, onOpenChange, customerName, productionDate, productionCodes, items, loadHeaders, loadLines, onCopy, title = 'Copy order', startDate, startCode }: CopyOrderSheetProps) {
   const [when, setWhen] = useState<When>('week');
   const [date, setDate] = useState('');
   const [code, setCode] = useState('');
@@ -62,10 +68,10 @@ export function CopyOrderSheet({ open, onOpenChange, customerName, productionDat
 
   useEffect(() => {
     if (!open || !productionDate) return;
-    setWhen('week');
-    setDate(addDays(productionDate, -7));
-    setCode('');
-  }, [open, productionDate]);
+    setWhen(startDate ? 'date' : 'week');
+    setDate(startDate ?? addDays(productionDate, -7));
+    setCode(startCode ?? '');
+  }, [open, productionDate, startDate, startCode]);
 
   // The customer's orders for the date with all their lines, grouped by Department/Event; every copyable line starts checked.
   useEffect(() => {
@@ -114,7 +120,7 @@ export function CopyOrderSheet({ open, onOpenChange, customerName, productionDat
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex w-[min(460px,100vw)] max-w-none sm:max-w-none flex-col gap-0 overflow-hidden p-0">
         <SheetHeader className="space-y-1 px-4 pb-3 pt-5 pr-10">
-          <SheetTitle className="text-base">Copy order</SheetTitle>
+          <SheetTitle className="text-base">{title}</SheetTitle>
           <SheetDescription>{customerName} · past orders</SheetDescription>
         </SheetHeader>
 

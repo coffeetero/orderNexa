@@ -44,11 +44,20 @@ CREATE TABLE IF NOT EXISTS om_standing_orders (
     created_at          TIMESTAMPTZ     NOT NULL DEFAULT now(),
     created_by          BIGINT,
     updated_at          TIMESTAMPTZ     NOT NULL DEFAULT now(),
-    updated_by          BIGINT,
-
-    CONSTRAINT uq_om_standing_orders_line
-        UNIQUE (tenant_id, customer_id, production_dow, production_code, item_id)
+    updated_by          BIGINT
 );
+
+-- One line per item and prep options (the same item may appear again with other prep options; migration/standing_orders_prep_options.sql).
+-- om_prep_key: the prep option codes, sorted and joined ('' for none).
+CREATE OR REPLACE FUNCTION bps.om_prep_key(p_prep jsonb) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = bps, public AS $$
+  SELECT COALESCE(string_agg(DISTINCT code, ',' ORDER BY code), '')
+    FROM (SELECT upper(trim(CASE jsonb_typeof(e) WHEN 'object' THEN e->>'value' ELSE e #>> '{}' END)) AS code
+            FROM jsonb_array_elements(CASE jsonb_typeof(p_prep) WHEN 'array' THEN p_prep ELSE '[]'::jsonb END) e) x
+   WHERE code <> ''
+$$;
+CREATE UNIQUE INDEX uq_om_standing_orders_line
+    ON om_standing_orders (tenant_id, customer_id, production_dow, production_code, item_id, bps.om_prep_key(prep_options));
 
 -- Ownership: application tables are owned by bps_owner; runtime access is via grants + RLS.
 ALTER TABLE om_standing_orders OWNER TO bps_owner;
