@@ -11,6 +11,8 @@
 DROP FUNCTION IF EXISTS bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC);
 DROP FUNCTION IF EXISTS bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN);
 -- (p_box_id added 2026-11-29: the box the item is packed in, inv_boxes)
+-- p_category and p_unit_of_sale are codes (2026-11-29): looked up in inv_item_categories / fnd_uom and saved as
+-- category_id / uom_id. A category is required; an unknown or inactive code is refused (an item may keep an inactive one).
 
 CREATE OR REPLACE FUNCTION bps.fnd_items_profile_save(
   p_tenant_id             BIGINT,
@@ -46,8 +48,10 @@ SECURITY INVOKER
 SET search_path = bps, public
 AS $$
 DECLARE
-  v_item_id   BIGINT;
-  v_row_count INT;
+  v_item_id     BIGINT;
+  v_row_count   INT;
+  v_category_id BIGINT;
+  v_uom_id      BIGINT;
 BEGIN
   IF p_tenant_id IS NULL THEN
     RAISE EXCEPTION 'p_tenant_id is required';
@@ -57,11 +61,27 @@ BEGIN
     RAISE EXCEPTION 'Box not found';
   END IF;
 
+  IF NULLIF(btrim(p_category), '') IS NULL THEN
+    RAISE EXCEPTION 'Every item needs a category';
+  END IF;
+  SELECT c.category_id INTO v_category_id FROM inv_item_categories c
+   WHERE c.tenant_id = p_tenant_id AND c.category_code = upper(btrim(p_category))
+     AND (c.is_active OR c.category_id = (SELECT i.category_id FROM fnd_items i WHERE i.item_id = p_item_id AND i.tenant_id = p_tenant_id));
+  IF v_category_id IS NULL THEN
+    RAISE EXCEPTION 'Category % not found', p_category;
+  END IF;
+  SELECT u.uom_id INTO v_uom_id FROM fnd_uom u
+   WHERE u.tenant_id = p_tenant_id AND u.uom_code = upper(btrim(COALESCE(NULLIF(btrim(p_unit_of_sale), ''), 'PCS')))
+     AND (u.is_active OR u.uom_id = (SELECT i.uom_id FROM fnd_items i WHERE i.item_id = p_item_id AND i.tenant_id = p_tenant_id));
+  IF v_uom_id IS NULL THEN
+    RAISE EXCEPTION 'Unit of measure % not found', p_unit_of_sale;
+  END IF;
+
   IF p_item_id IS NULL THEN
     -- ── INSERT ───────────────────────────────────────────────
     INSERT INTO fnd_items (
       tenant_id, item_number, item_name, item_description,
-      category, unit_of_sale,
+      category_id, uom_id,
       item_weight, weight_uom,
       box_qty_per_box, box_capacity_weight, box_capacity_optimal,
       sales_terms_apply, is_active,
@@ -71,7 +91,7 @@ BEGIN
       weight_adjuster, scale_weight, scale_qty, is_compound, box_id
     ) VALUES (
       p_tenant_id, p_item_number, p_item_name, p_item_description,
-      p_category, COALESCE(p_unit_of_sale, 'PCS'),
+      v_category_id, v_uom_id,
       p_item_weight, p_weight_uom,
       p_box_qty_per_box, p_box_capacity_weight, p_box_capacity_optimal,
       COALESCE(p_sales_terms_apply, TRUE), COALESCE(p_is_active, TRUE),
@@ -93,8 +113,8 @@ BEGIN
       item_number          = p_item_number,
       item_name            = p_item_name,
       item_description     = p_item_description,
-      category             = p_category,
-      unit_of_sale         = COALESCE(p_unit_of_sale, 'PCS'),
+      category_id          = v_category_id,
+      uom_id               = v_uom_id,
       item_weight          = p_item_weight,
       weight_uom           = p_weight_uom,
       box_qty_per_box      = p_box_qty_per_box,

@@ -59,9 +59,7 @@ export const tenantNav: NavMenu[] = [
         items: [
           { label: 'Post Orders to Production', href: '/production/process' },
           { label: 'Order Analysis', href: '/production/analysis', soon: true },
-          { label: "Baker's Reports", href: '/production/report' },
-          { label: 'Packing Labels', href: '/production/labels', divider: true },
-          { label: 'Packing Lists', href: '/production/packaging' },
+          { label: 'Production Reports', href: '/production/packaging', divider: true }, // the reports hub: Baker's lists, packing reports and labels (2026-11-29)
           { label: 'Post Orders to AR', href: '/production/post-to-ar', divider: true },
           { label: 'Print Invoices', href: '/production/invoices' }, // end of Production (2026-11-29)
         ],
@@ -226,6 +224,16 @@ export const tenantNav: NavMenu[] = [
           { label: 'Users', href: '/admin/users', area: 'admin.users' },
           { label: 'Phone & Messaging', href: '/admin/channels', area: 'admin.channels' },
           { label: 'Lookup Codes', href: '/admin/lookup-codes', area: 'admin.production' }, // code lists for items, customers, orders (2026-11-29)
+          {
+            label: 'Item Setup', // item categories, units of measure and boxes: their own tables (owner decision 2026-11-29)
+            href: '/admin/item-setup',
+            area: 'admin.production',
+            sections: [
+              { key: 'categories', label: 'Item Categories' },
+              { key: 'uoms', label: 'Units of Measure' },
+              { key: 'boxes', label: 'Boxes' },
+            ],
+          },
         ],
       },
       {

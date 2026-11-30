@@ -32,19 +32,19 @@ BEGIN
   j := fnd_roles_get(200000000002);
   INSERT INTO _t VALUES ('roles list shows both system roles', (SELECT count(*) FROM jsonb_array_elements(j) e WHERE (e->>'is_system')::boolean) = 2);
   v_role := fnd_role_save(200000000002, jsonb_build_object('role_name','zz Baker','role_audience','TENANT','is_active',true,
-     'access', jsonb_build_array(jsonb_build_object('area_key','production.report','can_read',true,'can_write',false),
-                                  jsonb_build_object('area_key','production.labels','can_write',true))));
+     'access', jsonb_build_array(jsonb_build_object('area_key','reports.bakers-list-1','can_read',true,'can_write',false),
+                                  jsonb_build_object('area_key','reports.packing-labels','can_write',true))));
   INSERT INTO _t VALUES ('role created with access rows; a write flag implies read',
      (SELECT count(*) FROM fnd_role_area_access WHERE role_id = v_role) = 2
-     AND (SELECT can_read FROM fnd_role_area_access WHERE role_id = v_role AND area_key = 'production.labels'));
+     AND (SELECT can_read FROM fnd_role_area_access WHERE role_id = v_role AND area_key = 'reports.packing-labels'));
   j := fnd_role_access_get(200000000002, v_role);
   INSERT INTO _t VALUES ('access matrix returns every tenant area with the flags',
      jsonb_array_length(j) = (SELECT count(*) FROM fnd_areas WHERE audience = 'TENANT')
-     AND (SELECT (e->>'can_write')::boolean FROM jsonb_array_elements(j) e WHERE e->>'area_key' = 'production.labels'));
+     AND (SELECT (e->>'can_write')::boolean FROM jsonb_array_elements(j) e WHERE e->>'area_key' = 'reports.packing-labels'));
   INSERT INTO _t VALUES ('a new customer-role matrix lists only customer areas',
      (SELECT bool_and(e->>'area_key' LIKE 'portal.%') FROM jsonb_array_elements(fnd_role_access_get(200000000002, NULL, 'CUSTOMER')) e));
   PERFORM fnd_role_save(200000000002, jsonb_build_object('role_id', v_role, 'role_name','zz Baker 2','is_active',true,
-     'access', jsonb_build_array(jsonb_build_object('area_key','production.report','can_read',true))));
+     'access', jsonb_build_array(jsonb_build_object('area_key','reports.bakers-list-1','can_read',true))));
   INSERT INTO _t VALUES ('saving again replaces the access rows and renames',
      (SELECT count(*) FROM fnd_role_area_access WHERE role_id = v_role) = 1 AND (SELECT role_name FROM fnd_roles WHERE role_id = v_role) = 'zz Baker 2');
   BEGIN PERFORM fnd_role_save(200000000002, jsonb_build_object('role_id', (SELECT role_id FROM fnd_roles WHERE tenant_id = 200000000002 AND is_system LIMIT 1), 'role_name','x')); r := false;

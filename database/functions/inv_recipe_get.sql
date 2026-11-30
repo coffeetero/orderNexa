@@ -30,7 +30,7 @@ BEGIN
                             FROM inv_recipe_versions rv LEFT JOIN fnd_users u ON u.user_id = rv.saved_by
                            WHERE rv.recipe_id = v.recipe_id), '[]'::jsonb),
     'used_by_items', COALESCE((SELECT jsonb_agg(jsonb_build_object('item_id', i.item_id, 'item_number', i.item_number,
-                                    'item_name', i.item_name, 'unit_of_sale', i.unit_of_sale, 'is_active', i.is_active)
+                                    'item_name', i.item_name, 'unit_of_sale', (SELECT u.uom_code FROM fnd_uom u WHERE u.uom_id = i.uom_id), 'is_active', i.is_active)
                                     ORDER BY NOT i.is_active, i.item_number)
                                  FROM fnd_items i
                                 WHERE v.dough_code IS NOT NULL AND i.tenant_id = p_tenant_id

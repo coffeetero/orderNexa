@@ -36,8 +36,8 @@ function Picker() {
     await supabase.auth.refreshSession(); // new token carries the tenant_id claim
     let target = next;
     if (!target) {
-      const { data: profile } = await supabase.from('fnd_users').select('user_type').maybeSingle();
-      target = profile?.user_type === 'TENANCY_USER' ? '/dashboard' : '/';
+      const prof = await fetch('/api/profile').then((r) => r.json()).catch(() => ({}));
+      target = (prof as { data?: { user_type?: string } }).data?.user_type === 'TENANCY_USER' ? '/dashboard' : '/';
     }
     window.location.assign(target); // full load so every server component sees the new token
   }

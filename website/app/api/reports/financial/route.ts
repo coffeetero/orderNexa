@@ -67,8 +67,8 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const fail = (m: string) => NextResponse.json({ error: m }, { status: 400 });
 
-  const { data: tenant } = await supabase.from('fnd_tenants').select('tenant_name').eq('tenant_id', tenantId).maybeSingle();
-  const company = (tenant?.tenant_name as string | undefined) ?? '';
+  const { data: tenants } = await supabase.rpc('fnd_tenants_get');
+  const company = ((Array.isArray(tenants) ? tenants : []) as { tenant_id: number; tenant_name: string }[]).find((t) => t.tenant_id === tenantId)?.tenant_name ?? '';
   const base = REPORT_TYPES[kind];
   const stamp = (kind === 'sales' ? (to as string) : (asOf as string));
 

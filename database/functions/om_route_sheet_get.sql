@@ -22,8 +22,7 @@ BEGIN
   IF p_route_id IS NOT NULL THEN PERFORM bps.om_route_row_check(p_tenant_id, p_route_id); END IF;
   RETURN jsonb_build_object(
     'day_of_week', v_dow, 'production_code', v_code, 'date', p_date,
-    'production_label', COALESCE((SELECT vv.label FROM fnd_valuesets vs JOIN fnd_valueset_values vv ON vv.valueset_id = vs.valueset_id AND vv.tenant_id = vs.tenant_id
-                                   WHERE vs.tenant_id = p_tenant_id AND vs.valueset_code = 'PRODUCTIONCODE' AND vv.value = v_code LIMIT 1), v_code),
+    'production_label', COALESCE((SELECT pc.label FROM om_production_codes pc WHERE pc.tenant_id = p_tenant_id AND pc.production_code = v_code), v_code),
     'routes', COALESCE((
       WITH st AS (
         SELECT s.route_id, s.ship_to_customer_id, s.stop_no, s.window_from, s.window_to, s.driver_notes, false AS is_change

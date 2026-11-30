@@ -61,11 +61,13 @@ BEGIN
                 THEN parent.customer_name
                 ELSE cus.customer_name
             END AS customer_name,
-            -- Departments named ORDER are placeholders; the real department/event is on the old order (ordr.cus_name).
+            -- The department/event is the text typed on the old order (ordr.cus_name), as the old BPS printed it on labels and
+            -- invoices; the department's own name only when the order has none. Many departments are placeholders (ORDER,
+            -- ORDER 3, PO, PO#, 1, SAMPLES, …) whose real text is on each order, e.g. "PO#56472"; for departments with a real
+            -- name the order text matches it (owner decision 2026-11-29).
             CASE
                 WHEN UPPER(TRIM(cus.customer_type)) NOT IN ('DEPARTMENT', 'LOCATION') THEN ''
-                WHEN UPPER(TRIM(cus.customer_name)) = 'ORDER' THEN COALESCE(NULLIF(UPPER(TRIM(o.cus_name)), ''), 'ORDER')
-                ELSE COALESCE(NULLIF(UPPER(TRIM(cus.customer_name)), ''), '')
+                ELSE COALESCE(NULLIF(UPPER(TRIM(o.cus_name)), ''), NULLIF(UPPER(TRIM(cus.customer_name)), ''), '')
             END AS base_department_event,
             cus.customer_number AS department_number,
             o.ordr_prdctn_dt::DATE AS order_date,

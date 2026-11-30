@@ -4,8 +4,8 @@ import { createClient, getSessionUser } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 
 /**
- * GET /api/valuesets?tenant_id=N&code=PRODUCTIONCODE
- * Returns active, enabled valueset values ordered by display_order.
+ * GET /api/valuesets?tenant_id=N&code=ITEMDOUGH (production codes: /api/production-codes)
+ * Returns the list's active codes in display order (fnd_valueset_values_get).
  */
 export async function GET(request: Request) {
   const url      = new URL(request.url);
@@ -19,26 +19,8 @@ export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const supabase = await createClient();
-
-  const { data: vs, error: vsErr } = await supabase
-    .from('fnd_valuesets')
-    .select('valueset_id')
-    .eq('tenant_id', tenantId)
-    .eq('valueset_code', code)
-    .eq('is_active', true)
-    .single();
-
-  if (vsErr || !vs) return NextResponse.json({ data: [] });
-
-  const { data, error } = await supabase
-    .from('fnd_valueset_values')
-    .select('value, label, display_order')
-    .eq('tenant_id', tenantId)
-    .eq('valueset_id', vs.valueset_id)
-    .eq('is_disabled', false)
-    .order('display_order');
-
+  const { data, error } = await (await createClient()).rpc('fnd_valueset_values_get', { p_tenant_id: tenantId, p_codes: [code] });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ data: data ?? [] });
+  const list = ((data ?? {}) as Record<string, { value: string; label: string }[]>)[code.trim().toUpperCase()] ?? [];
+  return NextResponse.json({ data: list.map((v) => ({ value: v.value, label: v.label })) });
 }

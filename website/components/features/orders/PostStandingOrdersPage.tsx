@@ -131,10 +131,10 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
     }
   }, [tenantId]);
 
-  // Load production codes from valueset
+  // Load production codes
   useEffect(() => {
     if (!tenantId) return;
-    fetch(`/api/valuesets?tenant_id=${tenantId}&code=PRODUCTIONCODE`)
+    fetch(`/api/production-codes?tenant_id=${tenantId}`)
       .then(r => r.json())
       .then((j: { data?: { value: string; label: string }[] }) => {
         const codes = j.data ?? [];

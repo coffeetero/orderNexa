@@ -51,9 +51,9 @@ BEGIN
   IF v_to - v_from > 366 THEN RAISE EXCEPTION 'Choose a range of one year or less'; END IF;
 
   WITH shifts AS (
-    SELECT v.value, COALESCE(NULLIF(v.label, ''), v.value) AS label, v.display_order
-      FROM bps.fnd_valuesets s JOIN bps.fnd_valueset_values v ON v.valueset_id = s.valueset_id AND v.tenant_id = s.tenant_id
-     WHERE s.tenant_id = p_tenant_id AND upper(s.valueset_code) = 'PRODUCTIONCODE' AND NOT COALESCE(v.is_disabled, false)
+    SELECT pc.production_code AS value, pc.label, pc.display_order
+      FROM bps.om_production_codes pc
+     WHERE pc.tenant_id = p_tenant_id AND pc.is_active
   ), base AS (
     SELECT o.order_id, o.order_number, o.customer_name, o.department_event, o.production_date, o.production_code, o.amount,
            (SELECT count(*) FROM bps.om_order_lines l WHERE l.tenant_id = p_tenant_id AND l.order_id = o.order_id) AS lines,

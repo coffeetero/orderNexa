@@ -130,7 +130,7 @@ export interface InvoiceLookupResult {
   orders: { order_id: number; order_number: string }[];
 }
 
-/** Production slot code stored in om_orders.production_code. Driven by PRODUCTIONCODE valueset. */
+/** Production slot code stored in om_orders.production_code. Defined in om_production_codes (/api/production-codes). */
 export type ProductionCode = string;
 
 /** Header row from om_orders_get list mode — Enter Orders slot lookup + multi-order picker. */

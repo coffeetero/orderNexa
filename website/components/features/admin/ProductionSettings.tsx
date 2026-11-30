@@ -100,7 +100,7 @@ function CodesEditor({ rows, tenantId, notify }: { rows: CodeRow[]; tenantId: nu
         <h2 className="text-lg font-medium">Production codes</h2>
         <Button size="sm" onClick={save} disabled={busy || incomplete}>Save</Button>
       </div>
-      <p className="mb-2 text-xs text-muted-foreground">The code list itself is the PRODUCTIONCODE value list. Cutoff of 16:00 and 1 day before means 4:00 PM the day before.</p>
+      <p className="mb-2 text-xs text-muted-foreground">Cutoff of 16:00 and 1 day before means 4:00 PM the day before.</p>
       {rows.map((row) => {
         const d = drafts[row.production_code];
         if (!d) return null;

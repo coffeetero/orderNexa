@@ -1,0 +1,168 @@
+<title>Item Setup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Admin › Company Settings › Item Setup (Hearth theme). One screen for the item reference tables that code depends on, each its own
+   table (owner decision 2026-11-29): Categories (inv_item_categories), Units of Measure (fnd_uom), Boxes (inv_boxes). Simple labels stay in Lookup Codes.
+   A code in use can only be made inactive. Data: local Alpine data, 2026-11-29. */
+:root{--bg:#f5f3f0;--surface:#fffefc;--side:#ede9e3;--line:#e1dbd3;--line2:#cfc7bc;--text:#1e1915;--text2:#544a41;--text3:#7a6e63;--accent:#a3451c;--accent-fg:#fff;--warn:#8f5a00;--warn-soft:#f6ead2;--info:#2a5fa8;--info-soft:#e3ecf8;--neg:#b3312a;--pos:#2d6e3e;--focus:#a3451c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--warn:#e0aa4a;--warn-soft:#3a2d14;--info:#7fb0ee;--info-soft:#1b2a3d;--neg:#ee8177;--pos:#7cc48c;--focus:#e58d60;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--warn:#e0aa4a;--warn-soft:#3a2d14;--info:#7fb0ee;--info-soft:#1b2a3d;--neg:#ee8177;--pos:#7cc48c;--focus:#e58d60;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:18px;font-weight:600;margin:0}
+.muted{color:var(--text3)}.small{font-size:12px}
+.btn{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line2);background:var(--surface);font-weight:500;cursor:pointer;white-space:nowrap;font-size:13px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 2px rgb(0 0 0 / .04);min-width:0}
+.wrap{max-width:1360px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:1279px){.layout{grid-template-columns:1fr}.sidebar{display:flex;flex-wrap:wrap;gap:4px;padding:6px}.sidebar h3{width:100%}}
+.sidebar{background:var(--side);border:1px solid var(--line);border-radius:8px;padding:6px 0}
+.sidebar h3{margin:8px 12px 4px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text3)}
+.side{display:flex;justify-content:space-between;width:100%;border:0;background:none;text-align:left;padding:8px 12px;cursor:pointer;font-size:14px;color:var(--text)}
+.side:hover{background:color-mix(in srgb,var(--accent) 6%,var(--side))}
+.side[aria-current="true"]{background:color-mix(in srgb,var(--accent) 14%,var(--side));box-shadow:inset 3px 0 0 var(--accent);font-weight:600}
+.side .n{color:var(--text3);font-weight:400}
+@media (max-width:1279px){.side{width:auto;gap:8px;border-radius:6px}}
+.about{padding:10px 12px;font-size:13px;color:var(--text2);border-bottom:1px solid var(--line)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.tools input[type=search]{height:30px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);padding:0 8px;width:200px;max-width:100%}
+.tools .sp{flex:1}
+.flag{font-size:12.5px;padding:3px 10px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-weight:600}
+label.cb{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--text2)}
+.scroll{overflow-x:auto;max-height:560px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;z-index:1;background:color-mix(in srgb,var(--side) 50%,var(--surface));text-align:center;vertical-align:bottom;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);padding:7px 10px}
+td{padding:4px 10px;border-top:1px solid var(--line);vertical-align:middle}
+td.num{text-align:right}td.c{text-align:center}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--text2)}
+input.t,select.t{height:28px;width:100%;min-width:120px;border:1px solid transparent;border-radius:4px;background:transparent;padding:0 6px}
+input.t:hover,select.t:hover{border-color:var(--line2)}input.t:focus,select.t:focus{border-color:var(--accent);background:var(--surface)}
+input.n{min-width:70px;width:80px;text-align:right}
+select.t{min-width:110px}
+tr.need td{background:color-mix(in srgb,var(--warn-soft) 70%,var(--surface))}
+tr.new td{background:color-mix(in srgb,var(--info-soft) 70%,var(--surface))}
+tr.off td{color:var(--text3)}
+.need-tag{font-size:11px;font-weight:700;color:var(--warn);white-space:nowrap}
+.grip{border:0;background:none;cursor:grab;color:var(--text3);padding:4px 6px;border-radius:4px;font-size:14px;line-height:1;letter-spacing:-2px}
+.grip:hover{color:var(--accent);background:var(--side)}
+tr.dragging td{opacity:.4}
+tr.drop-before td{box-shadow:inset 0 2px 0 var(--accent)}
+tr.drop-after td{box-shadow:inset 0 -2px 0 var(--accent)}
+tr.moved td{background:color-mix(in srgb,var(--warn-soft) 70%,var(--surface))}
+.del{border:0;background:none;cursor:pointer;color:var(--text3);padding:2px 6px;font-size:12px;border-radius:4px}
+.del{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;color:var(--text3)}
+.del:hover:not(:disabled){color:var(--neg);background:var(--side)}
+.del:disabled{opacity:.3;cursor:not-allowed}
+.pagehead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.actions{display:flex;gap:8px;align-items:center;margin-left:auto}
+.actions .msg{font-size:12.5px;color:var(--text2);max-width:360px;text-align:right}
+.foot{padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--text2)}
+.foot:empty{display:none}
+.notes th,.notes td{font-size:12.5px;vertical-align:top;padding:6px 10px;text-align:left}
+.kind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.k-layout{color:var(--accent)}.k-workflow{color:var(--info)}.k-data{color:var(--pos)}
+</style>
+
+<div class="wrap">
+  <div class="pagehead">
+    <div>
+      <div class="small muted">Admin › Company Settings › Item Setup</div>
+      <h1>Item Setup</h1>
+      <div class="small muted">Categories, units of measure and boxes used by Item Management, Order Entry and the production and packing reports.</div>
+    </div>
+    <div class="actions"><span class="msg" id="msg"></span><button class="btn">Cancel</button><button class="btn pri">Save</button></div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Item Setup">
+      <h3>Item Setup</h3>
+      <button class="side" aria-current="true" data-t="cat">Categories<span class="n">20</span></button>
+      <button class="side" aria-current="false" data-t="uom">Units of Measure<span class="n">23</span></button>
+      <button class="side" aria-current="false" data-t="box">Boxes<span class="n">12</span></button>
+    </aside>
+    <div class="card" id="panel"></div>
+  </div>
+
+  <div class="card">
+    <table class="notes">
+      <thead><tr><th style="width:90px">Kind</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td><span class="kind k-layout">Layout</span></td><td>New screen under Admin › Company Settings. The docked sidebar picks the table (Categories, Units of Measure, Boxes), like the report pickers on Baker's and Packing Reports; below 1280px the picker is in the sidebar drawer. Same grid style as Lookup Codes (edit in place). Cancel and Save sit at the top right of the page, on the title row, with "n unsaved changes" beside them; they save every table changed. Order is changed by dragging a row by its ⋮⋮ handle: an accent line shows where it will go, and moved rows are highlighted until saved. From the keyboard: focus the handle and press Alt+↑ / Alt+↓. Item Categories and Item Units leave Lookup Codes.</td></tr>
+        <tr><td><span class="kind k-data">Data</span></td><td><b>Categories</b> become a table: every item must have one. Requires Baking puts its items on the Baker's lists and Item Packing Summary; Requires Packing puts them on the packing reports. New: Non Baked Goods (packing only) and Fees &amp; Charges (neither).</td></tr>
+        <tr><td><span class="kind k-data">Data</span></td><td><b>Units of Measure</b> become a table (fnd_uom): every unit has a base (Piece, Pound or Not counted) and how many base units it holds. Rows marked <span class="need-tag">Needs setting</span> have no count today (Box, Case, Tray…); the Baker's lists count them as 1 until set.</td></tr>
+        <tr><td><span class="kind k-workflow">Workflow</span></td><td>Each row ends with a trash can to delete it, enabled only when no item uses the row; on a row in use it is greyed and its tip says how many items use it (clear Active instead). + Category / + Unit / + Box sits at the right of the toolbar above the grid: it adds a row to the grid, not an entry in the sidebar. Codes are typed only when added.</td></tr>
+        <tr><td><span class="kind k-data">Data</span></td><td><b>Boxes</b> (already a table) get their first screen: name, packing department (blank = not on the Packing Manager's List) and order. Capacity stays on each item.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const CATS=[
+ [10,'BREADS','Breads',1,1,279,443],[20,'ROLLS','Rolls',1,1,275,384],[30,'BAGUETTES','Baguettes',1,1,67,96],[40,'FICELLES','Ficelles',1,1,6,16],
+ [50,'FOCACCIA','Focaccia',1,1,23,45],[60,'CYLINDER','Cylinder',1,1,12,25],[70,'PIZZETTA','Pizzetta',1,1,7,19],[80,'FLAT BREAD','Flat Bread',1,1,20,25],
+ [90,'STOLLEN','Alpine Smart',1,1,3,26],[100,'KICKPOP','RB Bars',1,1,0,30],[110,'SCONES','Scones',1,1,0,0],[120,'MUFFIN','Muffin',1,1,0,3],
+ [130,'TWIST','Twist',1,1,4,8],[140,'CAKES','RP Toppings',1,1,0,5],[150,'CKIES','Ckies',1,1,0,15],[160,'RPCAKES','RP Cakes',1,1,0,7],
+ [170,'HAMBSFT','HAMBSFT',1,1,0,0],[180,'ICOTHER','Other',1,1,16,22],[190,'NONBAKED','Non Baked Goods',0,1,1,1,'new'],[200,'FEES','Fees & Charges',0,0,2,2,'new']];
+const UOM=[
+ [10,'PCS','Pcs','Piece',1,391,699],[20,'6PCS','6 Pcs','Piece',6,0,1],[30,'1/2DOZ','1/2 Doz','Piece',6,0,1],[40,'DOZ','Doz','Piece',12,281,376],
+ [50,'2DOZ','2 Doz','Piece',24,5,6],[60,'3DOZ','3 Doz','Piece',36,1,1],[70,'5DOZ','5 Doz','Piece',60,4,4],
+ [80,'1/2LB','1/2 Lb','Pound',0.5,0,1],[90,'LB','Lb','Pound',1,7,18],[100,'2LB','2 Lb','Pound',2,0,2],[110,'5LB','5 Lb','Pound',5,5,8],[120,'50LB','50 Lb','Pound',50,1,1],
+ [130,'TRAY','Tray','',null,0,32],[140,'6TRAY','6 Tray','',null,0,1],[150,'8TRAY','8 Tray','',null,0,2],[160,'14TRAY','14 Tray','',null,0,1],[170,'24TRAY','24 Tray','',null,0,1],
+ [180,'BAG','Bag','',null,0,2],[190,'BOX','Box','',null,14,18],[200,'CS','Case','',null,10,11],[210,'SAMPLE','Sample','',null,1,2],[220,'SET','Set','',null,0,1],[230,'8SLEEVE','8 Sleeve','',null,0,1]];
+const BOX=[
+ [10,'Flat-bottomed Paper bag','None',58,95],[20,'Shopping Paper Bag','None',28,49],[30,'Small Paper Bag','None',107,205],[40,'Cake 2.5','None',13,60],[50,'Cake 4.5','None',29,77],
+ [60,'Cake Box 3','',7,7],[70,'Cake Box 6','',5,5],[80,'AB6','',321,519],[90,'AB12','',21,24],[100,'Pizza 6','',34,36],[110,'Pizza 9','',89,96],[120,'New Horizon','',0,0]];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mv=()=>`<button class="grip" aria-label="Drag to reorder, or Alt+Up / Alt+Down" title="Drag to reorder (Alt+↑ / Alt+↓)">⋮⋮</button>`;
+const DATA={cat:CATS,uom:UOM,box:BOX};let cur='cat';const moved=new Set();
+const BIN='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+const del=(used)=>used?`<button class="del" disabled title="In use on ${used} item${used>1?'s':''}: clear Active instead" aria-label="Delete (in use)">${BIN}</button>`:`<button class="del" title="Delete (not used on any item)" aria-label="Delete">${BIN}</button>`;
+const ck=(v,l)=>`<input type="checkbox" ${v?'checked':''} aria-label="${l}">`;
+const used=(a,t)=>`<td class="num">${a}</td><td class="num muted">${t}</td>`;
+function tools(ph,extra='',add='Row'){return `<div class="tools"><input type="search" placeholder="${ph}">${extra}<label class="cb"><input type="checkbox"> Show inactive</label><span class="sp"></span><button class="btn">+ ${add}</button></div>`}
+function foot(msg){return `<div class="foot">${msg}</div>`}
+const P={
+ cat:()=>`<div class="about">Every item must have a category. <b>Requires Baking</b>: its items are on the Baker's lists and the Item Packing Summary. <b>Requires Packing</b>: its items are on the packing reports.</div>
+  ${tools('Search categories','','Category')}
+  <div class="scroll"><table><thead><tr><th></th><th>Code</th><th>Name</th><th>Requires<br>Baking</th><th>Requires<br>Packing</th><th>Active<br>items</th><th>All<br>items</th><th>Active</th><th></th></tr></thead><tbody>
+  ${CATS.map(r=>`<tr class="${r[7]||''}"><td>${mv()}</td><td class="code">${esc(r[1])}</td><td><input class="t" value="${esc(r[2])}"></td><td class="c">${ck(r[3],'Requires baking')}</td><td class="c">${ck(r[4],'Requires packing')}</td>${used(r[5],r[6])}<td class="c">${ck(1,'Active')}</td><td>${del(r[6])}</td></tr>`).join('')}
+  </tbody></table></div>${foot('2 new categories (Non Baked Goods, Fees &amp; Charges) hold the items that had none.')}`,
+ uom:()=>{const need=UOM.filter(r=>!r[3]&&r[5]).length;return `<div class="about">How each unit counts. <b>Base</b> is what the unit is made of; <b>Holds</b> is how many: 5 Doz holds 60 pieces, 5 Lb holds 5 pounds. The Baker's lists show pieces for units based on Piece.</div>
+  ${tools('Search units of measure',`<span class="flag">${need} in use need setting</span>`,'Unit')}
+  <div class="scroll"><table><thead><tr><th></th><th>Code</th><th>Name</th><th>Base</th><th>Holds</th><th>Active<br>items</th><th>All<br>items</th><th>Active</th><th></th></tr></thead><tbody>
+  ${UOM.map(r=>`<tr class="${r[3]?'':'need'}"><td>${mv()}</td><td class="code">${esc(r[1])}</td><td><input class="t" value="${esc(r[2])}"></td>
+   <td><select class="t"><option ${r[3]?'':'selected'} value="">${r[3]?'':'Needs setting'}</option><option ${r[3]=='Piece'?'selected':''}>Piece</option><option ${r[3]=='Pound'?'selected':''}>Pound</option><option>Not counted</option></select></td>
+   <td class="num"><input class="t n" value="${r[4]??''}" ${r[3]?'':'placeholder="?"'}></td>${used(r[5],r[6])}<td class="c">${ck(1,'Active')}</td><td>${del(r[6])}</td></tr>`).join('')}
+  </tbody></table></div>${foot('Box, Case and Sample are on active items and have no count yet.')}`},
+ box:()=>`<div class="about">The boxes items are packed in. A box with a <b>packing department</b> is on the Packing Manager's List; blank means it isn't. How many items fit is set on each item (Item Management › Details).</div>
+  ${tools('Search boxes','','Box')}
+  <div class="scroll"><table><thead><tr><th></th><th>Name</th><th>Packing<br>department</th><th>Active<br>items</th><th>All<br>items</th><th>Active</th><th></th></tr></thead><tbody>
+  ${BOX.map(r=>`<tr><td>${mv()}</td><td><input class="t" value="${esc(r[1])}"></td><td><input class="t" value="${esc(r[2])}" placeholder="—"></td>${used(r[3],r[4])}<td class="c">${ck(1,'Active')}</td><td>${del(r[4])}</td></tr>`).join('')}
+  </tbody></table></div>${foot('')}`};
+const show=t=>{cur=t;document.querySelectorAll('.side').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));document.getElementById('panel').innerHTML=P[t]();wire();};
+function moveRow(from,to){const a=DATA[cur];const [r]=a.splice(from,1);a.splice(to,0,r);moved.add(r);show(cur);
+  document.getElementById('msg').textContent=`${moved.size} unsaved change${moved.size>1?'s':''}`;
+  const g=document.querySelectorAll('#panel tbody tr')[to]?.querySelector('.grip');g&&g.focus();}
+function wire(){
+  const rows=[...document.querySelectorAll('#panel tbody tr')];let src=null;
+  const clear=()=>rows.forEach(r=>r.classList.remove('drop-before','drop-after'));
+  rows.forEach((tr,i)=>{
+    if(moved.has(DATA[cur][i]))tr.classList.add('moved');
+    const g=tr.querySelector('.grip');
+    g.addEventListener('mousedown',()=>tr.draggable=true);
+    tr.addEventListener('dragstart',e=>{src=i;tr.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));});
+    tr.addEventListener('dragend',()=>{tr.draggable=false;tr.classList.remove('dragging');clear();});
+    tr.addEventListener('dragover',e=>{if(src===null)return;e.preventDefault();clear();const b=tr.getBoundingClientRect();tr.classList.add(e.clientY<b.top+b.height/2?'drop-before':'drop-after');});
+    tr.addEventListener('drop',e=>{e.preventDefault();if(src===null)return;let to=tr.classList.contains('drop-after')?i+1:i;if(src<to)to--;clear();const s=src;src=null;if(s!==to)moveRow(s,to);});
+    g.addEventListener('keydown',e=>{if(!e.altKey)return;if(e.key==='ArrowUp'&&i>0){e.preventDefault();moveRow(i,i-1);}if(e.key==='ArrowDown'&&i<rows.length-1){e.preventDefault();moveRow(i,i+1);}});
+  });
+}
+document.querySelectorAll('.side').forEach(b=>b.onclick=()=>show(b.dataset.t));
+show('cat');
+</script>

@@ -106,7 +106,7 @@ export function CreditEntry({ tenantId }: { tenantId: number }) {
     call<CustomerOption[]>(`/api/customers?tenant_id=${tenantId}&hierarchy=true&active=true`)
       .then((c) => setCustomers(c.filter((x) => (x.customer_type ?? '').trim().toUpperCase() === 'ACCOUNT')))
       .catch((e: Error) => setError(e.message));
-    call<{ value: string; label: string }[]>(`/api/valuesets?tenant_id=${tenantId}&code=PRODUCTIONCODE`)
+    call<{ value: string; label: string }[]>(`/api/production-codes?tenant_id=${tenantId}`)
       .then((c) => { setCodes(c ?? []); if (c?.length) setCode(c[0].value); })
       .catch(() => {});
   }, [tenantId]);

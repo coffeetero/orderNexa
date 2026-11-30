@@ -127,6 +127,9 @@ export function LookupCodesAdmin({ tenantId }: { tenantId: number }) {
             <Link href="/admin/production?section=codes" className="flex w-full items-center justify-between px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted">
               <span>Production Codes</span><ExternalLink className="h-3.5 w-3.5" />
             </Link>
+            <Link href="/admin/item-setup" className="flex w-full items-center justify-between px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted">
+              <span>Item Categories, Units of Measure</span><ExternalLink className="h-3.5 w-3.5" />
+            </Link>
           </nav>
         </Card>
 

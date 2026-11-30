@@ -2,8 +2,11 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff, toInt } from '@/lib/api/nav';
 import { bakersPdf, type BakersData } from '@/lib/pdf/bakers';
+import { itemPackingPdf, type ItemPackingData } from '@/lib/pdf/item-packing';
+import { packingManagerPdf, type PackingManagerData } from '@/lib/pdf/packing-manager';
+import { categoryPackingPdf, type CategoryPackingData } from '@/lib/pdf/category-packing';
+import { boxLabelsPdf, isLabelStock, type BoxLabelsData } from '@/lib/pdf/box-labels';
 import { deliveryPdf, type DeliveryData } from '@/lib/pdf/delivery';
-import { labelsPdf, type LabelsData } from '@/lib/pdf/labels';
 import { packagingPdf, type PackagingData } from '@/lib/pdf/packaging';
 import { invoicesPdf, type InvoicesData } from '@/lib/pdf/invoices';
 
@@ -21,7 +24,7 @@ function pdfResponse(bytes: Uint8Array, filename: string): Response {
 const fail = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
 
 /**
- * POST /api/reports/run { report: 'bakers'|'labels'|'packaging'|'invoices'|'delivery', tenant_id, from, to, production_code?, customer_ids? }
+ * POST /api/reports/run { report: 'bakers'|'box_labels'|'packaging'|'invoices'|'delivery'|…, tenant_id, from, to, production_code?, customer_ids? }
  * → application/pdf. The data and every total come from the database functions (om_report_*); this route only draws them.
  * Labels, Packaging and Invoices need customer_ids. Invoices prints the invoices, drafts marked DRAFT (ar_invoices_print_get), and records the print.
  * Printing records the print time on the runs; Packaging also numbers the invoices.
@@ -35,12 +38,12 @@ export async function POST(request: Request) {
   }
   const report = typeof body.report === 'string' ? body.report : '';
   const tenantId = toInt(body.tenant_id);
-  if (!['bakers', 'labels', 'packaging', 'invoices', 'delivery'].includes(report) || tenantId === null || !isDate(body.from) || !isDate(body.to)) {
+  if (!['bakers', 'packaging', 'invoices', 'delivery', 'item_packing', 'packing_manager', 'category_packing', 'box_labels'].includes(report) || tenantId === null || !isDate(body.from) || !isDate(body.to)) {
     return fail('report, tenant_id, from and to (YYYY-MM-DD) are required');
   }
   const code = typeof body.production_code === 'string' && body.production_code.trim() !== '' ? body.production_code : null;
   const ids = Array.isArray(body.customer_ids) ? body.customer_ids.map(toInt).filter((n): n is number => n !== null) : [];
-  if ((report === 'labels' || report === 'packaging' || report === 'invoices') && ids.length === 0) return fail('Select at least one customer');
+  if ((report === 'box_labels' || report === 'packaging' || report === 'invoices') && ids.length === 0) return fail('Select at least one customer');
 
   const auth = await requireStaff();
   if (!auth.ok) return auth.response;
@@ -60,14 +63,44 @@ export async function POST(request: Request) {
     await supabase.rpc('om_production_runs_mark_printed', { ...args, p_report: 'BAKER' });
     return pdfResponse(bytes, name);
   }
-  if (report === 'labels') {
-    const { data, error } = await supabase.rpc('om_report_labels_get', { ...args, p_customer_ids: ids });
+  if (report === 'item_packing') {
+    const { data, error } = await supabase.rpc('om_report_item_packing_get', args);
     if (error) return fail(error.message);
-    const d = data as LabelsData;
-    if (!d.labels.length) return fail('No order lines found for the selected customers.');
-    const bytes = await labelsPdf(d);
-    await supabase.rpc('om_production_runs_mark_printed', { ...args, p_report: 'LABELS' });
+    const d = data as ItemPackingData;
+    if (!d.cards.length) return fail('No orders found for these dates.');
+    return pdfResponse(await itemPackingPdf(d), name);
+  }
+  if (report === 'packing_manager') {
+    const { data, error } = await supabase.rpc('om_report_packing_manager_get', args);
+    if (error) return fail(error.message);
+    const d = data as PackingManagerData;
+    if (!d.groups.length) return fail('No bags or boxes to prepare for these dates.');
+    return pdfResponse(await packingManagerPdf(d), name);
+  }
+  if (report === 'box_labels') {
+    // label ranges per customer: { "<customer_id>": [first, last] } (to reprint some labels)
+    const ranges: Record<string, [number, number]> = {};
+    if (body.ranges && typeof body.ranges === 'object') {
+      for (const [k, v] of Object.entries(body.ranges as Record<string, unknown>)) {
+        const id = toInt(k);
+        if (id !== null && Array.isArray(v)) ranges[String(id)] = [toInt(v[0]) ?? 1, toInt(v[1]) ?? 9999];
+      }
+    }
+    const { data, error } = await supabase.rpc('om_report_box_labels_get', { ...args, p_customer_ids: ids, p_ranges: Object.keys(ranges).length ? ranges : null });
+    if (error) return fail(error.message);
+    const d = data as BoxLabelsData;
+    if (!d.labels.length) return fail('No labels for the selected customers and label numbers.');
+    const stock = typeof body.label_stock === 'string' && isLabelStock(body.label_stock) ? body.label_stock : 'AVERY_5160';
+    const bytes = await boxLabelsPdf(d, stock);
+    await supabase.rpc('om_production_runs_mark_printed', { ...args, p_report: 'LABELS' });   // Packing Labels print stamp
     return pdfResponse(bytes, name);
+  }
+  if (report === 'category_packing') {
+    const { data, error } = await supabase.rpc('om_report_category_packing_get', args);
+    if (error) return fail(error.message);
+    const d = data as CategoryPackingData;
+    if (!d.customers.length) return fail('No orders found for these dates.');
+    return pdfResponse(await categoryPackingPdf(d), name);
   }
   if (report === 'packaging') {
     const { data, error } = await supabase.rpc('om_report_packaging_issue', { ...args, p_customer_ids: ids });

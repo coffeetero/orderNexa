@@ -3,8 +3,7 @@ import { createClient, getSessionUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
-const VALUESET_CODES = ['ITEMCATEGORY', 'ITEMDOUGH', 'ITEMSHAPE', 'ITEMPACKING', 'ITEMUNIT'] as const;
-type ValuesetCode = typeof VALUESET_CODES[number];
+const VALUESET_CODES = ['ITEMDOUGH', 'ITEMSHAPE', 'ITEMPACKING'] as const;
 type LookupOption = { value: string; label: string };
 
 function parseInteger(value: unknown): number | null {
@@ -66,67 +65,47 @@ export async function GET(request: Request) {
   // ── List mode: slim list + valueset lookups + prep options ───────────────
   const inactiveOnly = url.searchParams.get('inactive_only') === 'true';
 
+  // Every read goes through a database function: the item list, the lookup lists (Lookup Codes) and the item setup tables
+  // (categories, units of measure, boxes; inactive ones are listed so an item keeps showing its own).
   const [
     { data: items, error: itemError },
-    { data: vsRows, error: vsError },
+    { data: lists, error: listError },
+    { data: setup, error: setupError },
   ] = await Promise.all([
     supabase.rpc('fnd_items_profile_get', { p_tenant_id: tenantId, p_inactive_only: inactiveOnly }),
-    supabase
-      .from('fnd_valuesets')
-      .select('valueset_id, valueset_code')
-      .eq('tenant_id', tenantId)
-      .in('valueset_code', [...VALUESET_CODES, 'ITEMPREP']),
+    supabase.rpc('fnd_valueset_values_get', { p_tenant_id: tenantId, p_codes: [...VALUESET_CODES, 'ITEMPREP'] }),
+    supabase.rpc('inv_item_setup_get', { p_tenant_id: tenantId }),
   ]);
-
   if (itemError) return NextResponse.json({ error: `itemError: ${itemError.message}` }, { status: 400 });
-  if (vsError) return NextResponse.json({ error: `vsError: ${vsError.message}` }, { status: 400 });
+  if (listError) return NextResponse.json({ error: `listError: ${listError.message}` }, { status: 400 });
+  if (setupError) return NextResponse.json({ error: `setupError: ${setupError.message}` }, { status: 400 });
 
-  // Resolve valueset values for all 5 lookup dropdowns in one query
-  const lookups: Record<ValuesetCode, LookupOption[]> = {
-    ITEMCATEGORY: [], ITEMDOUGH: [], ITEMSHAPE: [], ITEMPACKING: [], ITEMUNIT: [],
+  type ListValue = { value: string; label: string; is_default: boolean };
+  const values = (lists ?? {}) as Record<string, ListValue[]>;
+  const pick = (code: string): LookupOption[] => (values[code] ?? []).map((v) => ({ value: v.value, label: v.label }));
+  // Preparation options in their Lookup Codes order (is_default = allowed on new items)
+  const prepValues = (values.ITEMPREP ?? []).map((v) => ({ value: v.value, label: v.label, is_default: v.is_default === true }));
+
+  type SetupRows = {
+    categories: { category_code: string; category_name: string; is_active: boolean }[];
+    uoms: { uom_code: string; uom_name: string; is_active: boolean }[];
+    boxes: { box_id: number; box_name: string; box_code: string | null; is_active: boolean }[];
   };
-  const vsIdToCode = new Map<number, ValuesetCode | 'ITEMPREP'>();
-  for (const vs of (vsRows ?? [])) {
-    if (VALUESET_CODES.includes(vs.valueset_code as ValuesetCode) || vs.valueset_code === 'ITEMPREP') {
-      vsIdToCode.set(vs.valueset_id as number, vs.valueset_code as ValuesetCode | 'ITEMPREP');
-    }
-  }
-  // Preparation options: the active ITEMPREP codes in their Lookup Codes order (is_default = allowed on new items)
-  const prepValues: (LookupOption & { is_default: boolean })[] = [];
-  if (vsIdToCode.size > 0) {
-    const { data: vvRows, error: vvError } = await supabase
-      .from('fnd_valueset_values')
-      .select('valueset_id, value, label, is_default')
-      .eq('tenant_id', tenantId)
-      .in('valueset_id', Array.from(vsIdToCode.keys()))
-      .eq('is_disabled', false)
-      .order('display_order');
-    if (vvError) return NextResponse.json({ error: `vvError: ${vvError.message}` }, { status: 400 });
-    for (const row of (vvRows ?? [])) {
-      const code = vsIdToCode.get(row.valueset_id as number);
-      if (code === 'ITEMPREP') prepValues.push({ value: row.value as string, label: row.label as string, is_default: row.is_default === true });
-      else if (code) lookups[code].push({ value: row.value as string, label: row.label as string });
-    }
-  }
-
-  // Boxes (inv_boxes) for the Details tab's Box picker; inactive ones included so an item keeps showing its box
-  const { data: boxRows, error: boxError } = await supabase
-    .from('inv_boxes')
-    .select('box_id, box_name, box_code, is_active')
-    .eq('tenant_id', tenantId)
-    .order('sort_order')
-    .order('box_name');
-  if (boxError) return NextResponse.json({ error: `boxError: ${boxError.message}` }, { status: 400 });
+  const s = (setup ?? { categories: [], uoms: [], boxes: [] }) as SetupRows;
+  const mark = (label: string, active: boolean) => (active ? label : `${label} (inactive)`);
+  const categories: LookupOption[] = s.categories.map((r) => ({ value: r.category_code, label: mark(r.category_name, r.is_active) }));
+  const units: LookupOption[] = s.uoms.map((r) => ({ value: r.uom_code, label: mark(r.uom_name, r.is_active) }));
+  const boxRows = s.boxes.map((b) => ({ box_id: b.box_id, box_name: b.box_name, box_code: b.box_code, is_active: b.is_active }));
 
   return NextResponse.json({
     data: items ?? [],
-    boxes: boxRows ?? [],
+    boxes: boxRows,
     prepValues,
-    categories: lookups.ITEMCATEGORY,
-    doughTypes: lookups.ITEMDOUGH,
-    shapes: lookups.ITEMSHAPE,
-    packings: lookups.ITEMPACKING,
-    units: lookups.ITEMUNIT,
+    categories,
+    doughTypes: pick('ITEMDOUGH'),
+    shapes: pick('ITEMSHAPE'),
+    packings: pick('ITEMPACKING'),
+    units,
   });
 }
 

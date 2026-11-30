@@ -5,7 +5,7 @@ import { requireStaff, toInt } from '@/lib/api/nav';
 export const dynamic = 'force-dynamic';
 
 /**
- * GET  /api/admin/production-codes?tenant_id=<n> → every PRODUCTIONCODE value with its cutoff settings
+ * GET  /api/admin/production-codes?tenant_id=<n> → every production code (om_production_codes) with its name, order and cutoff settings
  * POST /api/admin/production-codes { tenant_id, production_code, cutoff_time 'HH:MM', cutoff_days_before, delivery_days_after, is_active }
  * Staff only (the database also enforces it).
  */

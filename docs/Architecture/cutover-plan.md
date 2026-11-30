@@ -7,6 +7,7 @@ Target go-live: end of January 2027, on a Saturday. The cloud project used for U
 1. **Datapump**: extract the old BPS (SQL Anywhere) into the local legacy staging tables.
 2. **Conversion**: `database/migration/seed_all.py`, ending with `after_seed.sql`.
    - Lookup codes are not reseeded: they are setup, kept in Admin › Lookup Codes.
+   - Item categories, units of measure and boxes are setup too (Admin › Item Setup). The item seed only adds a code the old data uses that the tables don't have yet; an item with no category goes to Fees & Charges (name has FEE) or Non Baked Goods, and old blank item rows are skipped.
 3. **Local UAT holds everything**: data and setup (users, roles, Application Settings, Lookup Codes, health checks). Users are set up in local.
 4. **Copy all data to the cloud**, in this order:
    1. Check the cloud has every migration and function the repository has (`database/cloud-applied.log`).
@@ -15,6 +16,22 @@ Target go-live: end of January 2027, on a Saturday. The cloud project used for U
    4. Reset the ID sequence (`fnd_entity_id_seq`) and the company number sequences (order numbers, gapless invoice numbers) to follow the copied data.
    5. Logins: Alpine's people already have accounts in the cloud's Supabase Auth before the final UAT. The copy links each `fnd_users` row to the cloud account with the same email; local login IDs are never copied.
    6. Things outside the tables, each its own step: Storage files, scheduled jobs (`pg_cron`, nightly health checks), secrets and Vercel environment variables.
+
+## Item setup tables (2026-11-29): order for the cloud
+
+Item categories, units of measure and production code names moved out of the lookup codes into their own tables. Apply in this order, after `fix_item_units.sql` and `add_inv_boxes.sql` / `add_inv_boxes_packing_department.sql`:
+
+1. `migration/add_inv_item_categories.sql` (inv_item_categories, fnd_items.category_id; drops fnd_items.category and the ITEMCATEGORY list)
+2. `migration/add_fnd_uom.sql` (fnd_uom, fnd_items.uom_id; drops fnd_items.unit_of_sale and the ITEMUNIT list)
+3. `migration/production_codes_own_labels.sql` (om_production_codes.label / display_order; drops the PRODUCTIONCODE list)
+4. Functions, at once: ar_invoices_print_get, fnd_items_profile_get, fnd_items_profile_save, fnd_lookup_codes, fnd_pricebook_detail_get, inv_item_nutrition_get, inv_item_nutrition_list_get, inv_item_setup, inv_recipe_get, om_customer_routes_get, om_items_get_v2, om_orders_manage_get, om_production_codes_get, om_production_codes_save, om_report_bakers_get, om_report_category_packing_get, om_report_defaults_get, om_report_item_packing_get, om_report_labels_get, om_report_packing_manager_get, om_route_sheet_get, om_routes_get.
+5. The website deploy that goes with them (it reads /api/production-codes and the new item setup tables).
+
+Steps 1 to 4 must go together: between them, the old functions read columns that no longer exist.
+
+Report catalog (same round, after the above): `migration/add_fnd_reports.sql` (fnd_reports, one access area per report; roles with the old production.report / packaging / labels areas get the new ones, then the old areas are removed), then functions fnd_reports_get, om_report_bakers_get, om_report_labels_get, om_report_packaging_issue, om_report_item_packing_get, om_report_packing_manager_get, om_report_category_packing_get, om_report_box_labels_get (now with label ranges; checks reports.packing-labels), om_report_label_customers_get (each checks its report's area).
+
+API → function clean-up (same round): new functions fnd_valueset_values_get, om_standing_order_codes_get, fnd_user_name_get, fnd_user_access_get, fnd_user_profile (get / save), fnd_customer_by_slug_get, ar_customer_payments_get, and inv_item_setup (now returns box_code); load them before the website deploy that calls them. Roles other than Company Administrator only see reports the old areas gave them.
 
 ## Final cutover
 

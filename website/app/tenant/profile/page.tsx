@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { createClient } from '@/lib/supabase/client';
 import { ChangeEmail } from '@/components/features/profile/ChangeEmail';
 
 interface UserPreferences {
@@ -42,27 +41,19 @@ function browserPreferences(): UserPreferences {
 
 export default function TenantProfilePage() {
   const [preferences, setPreferences] = useState<UserPreferences>(fallbackPreferences);
-  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);   // the user's profile was found
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    const supabase = createClient();
     const defaults = browserPreferences();
     setPreferences(defaults);
 
-    supabase.auth.getUser().then(async ({ data }) => {
-      const userId = data.user?.id ?? null;
-      setAuthUserId(userId);
-      if (!userId) return;
-
-      const { data: profile } = await supabase
-        .from('fnd_users')
-        .select('time_zone, language, number_format, currency_format, date_format, time_format')
-        .eq('auth_user_id', userId)
-        .maybeSingle();
-
-      if (profile) {
+    fetch('/api/profile')
+      .then((r) => r.json())
+      .then(({ data: profile }: { data?: Partial<UserPreferences> | null }) => {
+        if (!profile) return;
+        setLoaded(true);
         setPreferences({
           time_zone: profile.time_zone || defaults.time_zone,
           language: profile.language || defaults.language,
@@ -71,8 +62,8 @@ export default function TenantProfilePage() {
           date_format: profile.date_format || defaults.date_format,
           time_format: profile.time_format || defaults.time_format,
         });
-      }
-    });
+      })
+      .catch(() => {});
   }, []);
 
   const setField = useCallback(
@@ -83,26 +74,23 @@ export default function TenantProfilePage() {
   );
 
   const handleSave = useCallback(async () => {
-    if (!authUserId) {
+    if (!loaded) {
       setStatusMessage({ text: 'User session was not found.', type: 'error' });
       return;
     }
 
     setIsSaving(true);
     setStatusMessage(null);
-    const supabase = createClient();
-    const { error } = await supabase
-      .from('fnd_users')
-      .update(preferences)
-      .eq('auth_user_id', authUserId);
+    const res = await fetch('/api/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(preferences) });
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
 
     setIsSaving(false);
-    if (error) {
-      setStatusMessage({ text: error.message, type: 'error' });
+    if (!res.ok || json.error) {
+      setStatusMessage({ text: json.error ?? 'Could not save the preferences.', type: 'error' });
       return;
     }
     setStatusMessage({ text: 'Profile preferences saved.', type: 'success' });
-  }, [authUserId, preferences]);
+  }, [loaded, preferences]);
 
   return (
     <div className="space-y-4">

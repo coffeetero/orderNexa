@@ -64,7 +64,7 @@ BEGIN
     LOOP
         WITH ln AS (
             SELECT l.line_number, l.source_type, l.quantity, l.unit_price, l.amount, l.item_description,
-                   i.item_number, i.item_name, i.unit_of_sale, o.order_id, o.department_event, o.snapshot_data, oc.customer_number AS order_cus_no,
+                   i.item_number, i.item_name, (SELECT u.uom_name FROM fnd_uom u WHERE u.uom_id = i.uom_id) AS unit_name, o.order_id, o.department_event, o.snapshot_data, oc.customer_number AS order_cus_no,
                    upper(btrim(oc.customer_type)) AS order_cus_type
               FROM ar_transaction_lines l
               LEFT JOIN om_shipment_lines sl ON sl.shipment_line_id = l.shipment_line_id
@@ -82,7 +82,7 @@ BEGIN
                    jsonb_agg(jsonb_build_object(
                        'item_number', bps.fnd_customer_number_format(v_ten.item_number_mask, ln.item_number),
                        'description', COALESCE(ln.item_name, ln.item_description), 'quantity', ln.quantity,
-                       'unit', initcap(ln.unit_of_sale), 'unit_price', ln.unit_price, 'amount', ln.amount) ORDER BY ln.line_number)
+                       'unit', ln.unit_name, 'unit_price', ln.unit_price, 'amount', ln.amount) ORDER BY ln.line_number)
                      AS lines
               FROM ln
              -- delivery charges print in the footer only
@@ -93,9 +93,8 @@ BEGIN
                  'ar_transaction_id', v_inv.ar_transaction_id, 'document_number', v_inv.document_number, 'status', v_inv.status,
                  'production_date', v_inv.production_date, 'weekday', trim(to_char(v_inv.production_date, 'Day')),
                  'production_code', v_inv.production_code,
-                 'production_code_label', COALESCE((SELECT vv.label FROM fnd_valueset_values vv JOIN fnd_valuesets vs ON vs.valueset_id = vv.valueset_id
-                                                     WHERE vs.valueset_code = 'PRODUCTIONCODE' AND vv.tenant_id = p_tenant_id AND vv.value = v_inv.production_code
-                                                     LIMIT 1), v_inv.production_code),
+                 'production_code_label', COALESCE((SELECT pc.label FROM om_production_codes pc
+                                                     WHERE pc.tenant_id = p_tenant_id AND pc.production_code = v_inv.production_code), v_inv.production_code),
                  'account_type', initcap(c.customer_type), 'customer_name', c.customer_name,
                  'customer_number', bps.fnd_customer_number_format(v_ten.customer_number_mask, c.customer_number),
                  'address_lines', COALESCE((SELECT jsonb_agg(a) FROM regexp_split_to_table(btrim(COALESCE((

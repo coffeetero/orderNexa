@@ -1,5 +1,5 @@
 -- ============================================================
--- SQL tests for compound item expansion in production reports (om_run_item_quantities, Baker's Report).
+-- SQL tests for compound item expansion in production reports (om_production_item_quantities, Baker's Report).
 -- One transaction, ROLLED BACK; local DB only:
 --   docker exec -i supabase_db_bps-local psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -q < database/tests/compound_expansion_test.sql
 -- ============================================================
@@ -13,10 +13,10 @@ DO $$
 DECLARE acc bigint; s1 bigint; s2 bigint; bk bigint; empty_bk bigint;
 BEGIN
   INSERT INTO fnd_customers (tenant_id, customer_name, customer_type, is_active) VALUES (200000000002, 'zz Expansion Account', 'ACCOUNT', true) RETURNING customer_id INTO acc;
-  INSERT INTO fnd_items (tenant_id, item_number, item_name, category, unit_of_sale) VALUES (200000000002, 'zz-S1', 'zz Small Breads', 'ZZCAT', 'PCS') RETURNING item_id INTO s1;
-  INSERT INTO fnd_items (tenant_id, item_number, item_name, category, unit_of_sale) VALUES (200000000002, 'zz-S2', 'zz Small Baguettes', 'ZZCAT', 'PCS') RETURNING item_id INTO s2;
-  INSERT INTO fnd_items (tenant_id, item_number, item_name, category, unit_of_sale, is_compound) VALUES (200000000002, 'zz-BK', 'zz Gift Basket', 'ZZBASKET', 'PCS', true) RETURNING item_id INTO bk;
-  INSERT INTO fnd_items (tenant_id, item_number, item_name, category, unit_of_sale, is_compound) VALUES (200000000002, 'zz-EMPTY', 'zz Empty Basket', 'ZZBASKET', 'PCS', true) RETURNING item_id INTO empty_bk;
+  INSERT INTO fnd_items (tenant_id, item_number, item_name, category_id, uom_id) VALUES (200000000002, 'zz-S1', 'zz Small Breads', (SELECT category_id FROM inv_item_categories WHERE tenant_id = 200000000002 AND category_code = 'BREADS'), (SELECT uom_id FROM fnd_uom WHERE tenant_id = 200000000002 AND uom_code = 'PCS')) RETURNING item_id INTO s1;
+  INSERT INTO fnd_items (tenant_id, item_number, item_name, category_id, uom_id) VALUES (200000000002, 'zz-S2', 'zz Small Baguettes', (SELECT category_id FROM inv_item_categories WHERE tenant_id = 200000000002 AND category_code = 'BREADS'), (SELECT uom_id FROM fnd_uom WHERE tenant_id = 200000000002 AND uom_code = 'PCS')) RETURNING item_id INTO s2;
+  INSERT INTO fnd_items (tenant_id, item_number, item_name, category_id, uom_id, is_compound) VALUES (200000000002, 'zz-BK', 'zz Gift Basket', (SELECT category_id FROM inv_item_categories WHERE tenant_id = 200000000002 AND category_code = 'BREADS'), (SELECT uom_id FROM fnd_uom WHERE tenant_id = 200000000002 AND uom_code = 'PCS'), true) RETURNING item_id INTO bk;
+  INSERT INTO fnd_items (tenant_id, item_number, item_name, category_id, uom_id, is_compound) VALUES (200000000002, 'zz-EMPTY', 'zz Empty Basket', (SELECT category_id FROM inv_item_categories WHERE tenant_id = 200000000002 AND category_code = 'BREADS'), (SELECT uom_id FROM fnd_uom WHERE tenant_id = 200000000002 AND uom_code = 'PCS'), true) RETURNING item_id INTO empty_bk;
   INSERT INTO fnd_item_bom (tenant_id, parent_item_id, item_id, quantity) VALUES (200000000002, bk, s1, 2), (200000000002, bk, s2, 3);
   INSERT INTO _id VALUES ('acc', acc), ('s1', s1), ('s2', s2), ('bk', bk), ('ebk', empty_bk);
 END $$;

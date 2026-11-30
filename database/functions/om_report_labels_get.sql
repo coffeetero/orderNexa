@@ -18,6 +18,9 @@ BEGIN
     IF NOT bps.fnd_is_tenant_staff(p_tenant_id) THEN
         RAISE EXCEPTION 'Only tenant staff can run reports';
     END IF;
+    IF NOT bps.fnd_has_access('reports.packing-labels', 'R') THEN   -- the report's own access area (fnd_reports, Admin › Company Roles)
+        RAISE EXCEPTION 'Your role does not allow this report';
+    END IF;
     IF p_from IS NULL OR p_to IS NULL OR p_to < p_from THEN
         RAISE EXCEPTION 'A valid from date and to date are required';
     END IF;
@@ -37,7 +40,7 @@ BEGIN
                    'item_number',      i.item_number,
                    'item_name',        COALESCE(NULLIF(TRIM(ol.item_description), ''), i.item_name),
                    'quantity',         ol.quantity,
-                   'unit_of_sale',     i.unit_of_sale,
+                   'unit_of_sale',     (SELECT u.uom_code FROM fnd_uom u WHERE u.uom_id = i.uom_id),
                    'prep_options',     COALESCE((SELECT string_agg(COALESCE(e ->> 'label', e #>> '{}'), ', ')
                                                    FROM jsonb_array_elements(COALESCE(ol.prep_options, '[]'::jsonb)) e), '')
                ) ORDER BY COALESCE(o.customer_name, c.customer_name), o.production_date, o.department_event, o.order_number, ol.order_line_id)

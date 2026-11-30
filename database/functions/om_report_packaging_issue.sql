@@ -21,6 +21,9 @@ BEGIN
     IF NOT bps.fnd_is_tenant_staff(p_tenant_id) THEN
         RAISE EXCEPTION 'Only tenant staff can print invoices';
     END IF;
+    IF NOT bps.fnd_has_access('reports.packing-list', 'R') THEN   -- the report's own access area (fnd_reports, Admin › Company Roles)
+        RAISE EXCEPTION 'Your role does not allow this report';
+    END IF;
     IF p_from IS NULL OR p_to IS NULL OR p_to < p_from THEN
         RAISE EXCEPTION 'A valid from date and to date are required';
     END IF;

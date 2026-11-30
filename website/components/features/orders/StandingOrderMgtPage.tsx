@@ -156,10 +156,10 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
     });
   }, []);
 
-  // Load production codes from valueset on mount
+  // Load production codes on mount
   useEffect(() => {
     if (!tenantId) return;
-    fetch(`/api/valuesets?tenant_id=${tenantId}&code=PRODUCTIONCODE`)
+    fetch(`/api/production-codes?tenant_id=${tenantId}`)
       .then(r => r.json())
       .then((j: { data?: { value: string; label: string }[] }) => {
         const codes = j.data ?? [];

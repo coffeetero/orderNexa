@@ -55,7 +55,7 @@ export const PAGE_RECENTS: Record<string, { type: RecordType; title: string }[]>
   '/purchasing/vendors': [], // and the vendor list
   '/purchasing/items': [],
   '/production/health-checks': [], // the Health Checks list sits in the sidebar instead
-  '/production/report': [], // the Baker's report picker (List #1, #2) sits in the sidebar instead (2026-11-29)
+  '/production/packaging': [], // the Production Reports picker sits in the sidebar instead (2026-11-29)
 };
 
 export function recentListsFor(page: string | null | undefined, module: string | null | undefined) {

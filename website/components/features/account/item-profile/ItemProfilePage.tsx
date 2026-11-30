@@ -674,7 +674,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                   <legend className="m-0 px-1 text-xs font-semibold text-muted-foreground">Classification</legend>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 -mt-2">
                     <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Category</Label>
+                      <Label className="text-xs font-semibold text-muted-foreground">Category *</Label>
                       <Select disabled={isFormDisabled} value={draft.category || ''} onValueChange={(v) => set('category', v)}>
                         <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
                         <SelectContent>{categories.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>

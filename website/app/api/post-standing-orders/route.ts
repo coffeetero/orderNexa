@@ -31,13 +31,8 @@ export async function GET(request: Request) {
   const supabase = await createClient();
 
   // Available production codes for this tenant
-  const { data: codesData } = await supabase
-    .from('om_standing_orders')
-    .select('production_code')
-    .eq('tenant_id', tenantId)
-    .eq('is_active', true);
-
-  const availableCodes = Array.from(new Set((codesData ?? []).map((r: { production_code: string }) => r.production_code))).sort();
+  const { data: codesData } = await supabase.rpc('om_standing_order_codes_get', { p_tenant_id: tenantId });
+  const availableCodes = (Array.isArray(codesData) ? codesData : []) as string[];
 
   const productionCodes = codesParam
     ? codesParam.split(',').map(c => c.trim()).filter(Boolean)

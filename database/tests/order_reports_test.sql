@@ -80,6 +80,18 @@ BEGIN
       (om_report_bakers_get(200000000002, DATE '2032-03-20', DATE '2032-03-20', 'MORNING')->>'quantity')::numeric = 6);
   INSERT INTO _t VALUES ('bakers: empty range gives no doughs', jsonb_array_length(om_report_bakers_get(200000000002, DATE '2032-04-01', DATE '2032-04-02', NULL)->'doughs') = 0);
 
+  -- Item Category Packing by Customer
+  r := om_report_category_packing_get(200000000002, DATE '2032-03-10', DATE '2032-03-10', 'MORNING');
+  INSERT INTO _t VALUES ('category packing: one section per customer with orders (account, 2 sites)', jsonb_array_length(r->'customers') = 3);
+  INSERT INTO _t VALUES ('category packing: an item ordered twice is one line with the total (2 + 1)',
+      (SELECT jsonb_array_length(c->'lines') = 1 AND (c->'lines'->0->>'quantity')::numeric = 3 FROM jsonb_array_elements(r->'customers') c WHERE c->>'customer_name' = 'RPT ACCOUNT'));
+  INSERT INTO _t VALUES ('category packing: a department''s order is counted with its site (4 + 1)',
+      (SELECT (c->'lines'->0->>'quantity')::numeric = 5 FROM jsonb_array_elements(r->'customers') c WHERE c->>'customer_name' = 'RPT SITE INVOICED'));
+  UPDATE inv_item_categories SET requires_packing = false
+   WHERE category_id = (SELECT category_id FROM fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608);
+  INSERT INTO _t VALUES ('category packing: items whose category does not require packing are left out',
+      jsonb_array_length(om_report_category_packing_get(200000000002, DATE '2032-03-10', DATE '2032-03-10', 'MORNING')->'customers') = 0);
+
   -- labels
   r := om_report_labels_get(200000000002, DATE '2032-03-10', DATE '2032-03-10', 'MORNING', ARRAY[a]);
   INSERT INTO _t VALUES ('labels: one per order line of the selected customer (2)', jsonb_array_length(r->'labels') = 2);
@@ -177,6 +189,8 @@ BEGIN
   INSERT INTO _t VALUES ('a customer user cannot run the delivery report', d);
   BEGIN PERFORM om_report_customers_get(200000000002, DATE '2032-03-10', DATE '2032-03-10', NULL, 'ORDER'); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('a customer user cannot list report customers', d);
+  BEGIN PERFORM om_report_category_packing_get(200000000002, DATE '2032-03-10', DATE '2032-03-10', NULL); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
+  INSERT INTO _t VALUES ('a customer user cannot run Item Category Packing by Customer', d);
 END $$;
 
 RESET ROLE;

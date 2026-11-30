@@ -17,11 +17,11 @@ BEGIN
   PERFORM set_config('request.jwt.claims', jsonb_build_object('app_metadata', jsonb_build_object('tenant_id', 200000000002, 'allowed_tenant_ids', jsonb_build_array(200000000002), 'app_user_id', 200000174045))::text, true);
   SET LOCAL ROLE authenticated;
 
-  a := (fnd_items_profile_save(200000000002, NULL, 'zz-A', 'zz Small Breads'))->>'item_id';
-  b := (fnd_items_profile_save(200000000002, NULL, 'zz-B', 'zz Small Baguettes'))->>'item_id';
-  c := (fnd_items_profile_save(200000000002, NULL, 'zz-C', 'zz Butter'))->>'item_id';
-  basket := (fnd_items_profile_save(200000000002, NULL, 'zz-X', 'zz Xmas Gift Basket', p_is_compound => true))->>'item_id';
-  d := (fnd_items_profile_save(200000000002, NULL, 'zz-D', 'zz Other Compound', p_is_compound => true))->>'item_id';
+  a := (fnd_items_profile_save(200000000002, NULL, 'zz-A', 'zz Small Breads', p_category => 'BREADS'))->>'item_id';
+  b := (fnd_items_profile_save(200000000002, NULL, 'zz-B', 'zz Small Baguettes', p_category => 'BREADS'))->>'item_id';
+  c := (fnd_items_profile_save(200000000002, NULL, 'zz-C', 'zz Butter', p_category => 'BREADS'))->>'item_id';
+  basket := (fnd_items_profile_save(200000000002, NULL, 'zz-X', 'zz Xmas Gift Basket', p_is_compound => true, p_category => 'BREADS'))->>'item_id';
+  d := (fnd_items_profile_save(200000000002, NULL, 'zz-D', 'zz Other Compound', p_is_compound => true, p_category => 'BREADS'))->>'item_id';
 
   j := fnd_items_profile_get(200000000002, false, basket);
   INSERT INTO _t VALUES ('the item detail carries is_compound', (j ->> 'is_compound')::boolean);
@@ -43,9 +43,9 @@ BEGIN
   INSERT INTO _t VALUES ('a zero quantity is refused', r);
   INSERT INTO _t VALUES ('a refused save changes nothing', jsonb_array_length(fnd_item_components_get(200000000002, basket)) = 3);
 
-  BEGIN PERFORM fnd_items_profile_save(200000000002, basket, 'zz-X', 'zz Xmas Gift Basket', p_is_compound => false); r := false; EXCEPTION WHEN OTHERS THEN r := true; END;
+  BEGIN PERFORM fnd_items_profile_save(200000000002, basket, 'zz-X', 'zz Xmas Gift Basket', p_is_compound => false, p_category => 'BREADS'); r := false; EXCEPTION WHEN OTHERS THEN r := true; END;
   INSERT INTO _t VALUES ('turning off Compound item is refused while components exist', r);
-  BEGIN PERFORM fnd_items_profile_save(200000000002, a, 'zz-A', 'zz Small Breads', p_is_compound => true); r := false; EXCEPTION WHEN OTHERS THEN r := true; END;
+  BEGIN PERFORM fnd_items_profile_save(200000000002, a, 'zz-A', 'zz Small Breads', p_is_compound => true, p_category => 'BREADS'); r := false; EXCEPTION WHEN OTHERS THEN r := true; END;
   INSERT INTO _t VALUES ('a component cannot be made compound', r);
 
   PERFORM fnd_item_components_set(200000000002, basket, jsonb_build_array(jsonb_build_object('item_id', a, 'quantity', 4)));
@@ -53,7 +53,7 @@ BEGIN
   INSERT INTO _t VALUES ('saving a shorter list removes the others and updates quantities', jsonb_array_length(j) = 1 AND ((j -> 0) ->> 'quantity')::numeric = 4);
 
   PERFORM fnd_item_components_set(200000000002, basket, '[]'::jsonb);
-  PERFORM fnd_items_profile_save(200000000002, basket, 'zz-X', 'zz Xmas Gift Basket', p_is_compound => false);
+  PERFORM fnd_items_profile_save(200000000002, basket, 'zz-X', 'zz Xmas Gift Basket', p_is_compound => false, p_category => 'BREADS');
   INSERT INTO _t VALUES ('Compound item can be turned off once the components are gone', NOT (fnd_items_profile_get(200000000002, false, basket) ->> 'is_compound')::boolean);
   RESET ROLE;
 

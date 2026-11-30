@@ -35,9 +35,9 @@ export async function POST(request: Request) {
   const upd = await svc.auth.admin.updateUserById(change.uid, { email: change.to, email_confirm: true });
   if (upd.error) return NextResponse.json({ error: 'The email could not be changed. Try again, or ask your administrator.' }, { status: 500 });
 
-  const me = await svc.from('fnd_users').select('user_name').eq('auth_user_id', change.uid).limit(1).maybeSingle();
+  const me = await svc.rpc('fnd_user_name_get', { p_auth_user_id: change.uid });
   const notice = await sendEmail(emailChangedNotice(
-    { to: change.from, userName: me.data?.user_name ?? null, tenantName: 'OrderNexa', sender: OUR_SENDER, fallbackAddress: defaultFromAddress() },
+    { to: change.from, userName: (me.data as string | null) ?? null, tenantName: 'OrderNexa', sender: OUR_SENDER, fallbackAddress: defaultFromAddress() },
     change.to, `${linkOrigin(request, null)}/login`));
   if (!notice.sent) console.error('[email-change] notice to the old address was not sent:', notice.error);
   return NextResponse.json({ data: { email: change.to } });

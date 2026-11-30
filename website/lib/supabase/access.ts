@@ -13,60 +13,12 @@ export type UserAccess = {
  * Resolves who the signed-in auth user is inside BPS.
  *
  * `fnd_users` has no account_slug column: a customer user's slug lives on the
- * customer they are linked to (fnd_user_customers -> fnd_customers.account_slug).
- * This is the same path the login page uses.
+ * customer they are linked to (fnd_user_customers -> fnd_customers.account_slug); fnd_user_access_get resolves it.
  */
 export async function getUserAccess(authUserId: string): Promise<UserAccess> {
-  const supabase = await createClient();
-
-  const { data: profile, error: profileError } = await supabase
-    .from('fnd_users')
-    .select('user_id, user_type, user_name')
-    .eq('auth_user_id', authUserId)
-    .maybeSingle();
-
-  if (profileError) {
-    console.warn('[access] fnd_users lookup failed:', profileError.message);
-  }
-  if (!profile) {
-    return { userId: null, userType: null, userName: null, accountSlug: null };
-  }
-
-  const base = {
-    userId: (profile.user_id as number | null) ?? null,
-    userType: (profile.user_type as string | null) ?? null,
-    userName: (profile.user_name as string | null) ?? null,
-  };
-
-  if (base.userType !== 'CUSTOMER_USER') {
-    return { ...base, accountSlug: null };
-  }
-
-  const { data: link, error: linkError } = await supabase
-    .from('fnd_user_customers')
-    .select('customer_id')
-    .eq('user_id', profile.user_id)
-    .eq('is_active', true)
-    .order('customer_id')
-    .limit(1)
-    .maybeSingle();
-
-  if (linkError) {
-    console.warn('[access] fnd_user_customers lookup failed:', linkError.message);
-  }
-  if (!link?.customer_id) {
-    return { ...base, accountSlug: null };
-  }
-
-  const { data: customer, error: customerError } = await supabase
-    .from('fnd_customers')
-    .select('account_slug')
-    .eq('customer_id', link.customer_id)
-    .maybeSingle();
-
-  if (customerError) {
-    console.warn('[access] fnd_customers lookup failed:', customerError.message);
-  }
-
-  return { ...base, accountSlug: (customer?.account_slug as string | null) ?? null };
+  // fnd_user_access_get works from the session's own sign-in (auth.uid()); authUserId is kept for callers and logging.
+  const { data, error } = await (await createClient()).rpc('fnd_user_access_get');
+  if (error) console.warn('[access] fnd_user_access_get failed for', authUserId, error.message);
+  const a = (data ?? {}) as { user_id?: number | null; user_type?: string | null; user_name?: string | null; account_slug?: string | null };
+  return { userId: a.user_id ?? null, userType: a.user_type ?? null, userName: a.user_name ?? null, accountSlug: a.account_slug ?? null };
 }

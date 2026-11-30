@@ -20,10 +20,8 @@ DECLARE
 BEGIN
   SELECT COALESCE(jsonb_agg(jsonb_build_object('code', x.production_code, 'label', x.label) ORDER BY x.ord, x.production_code), '[]'::jsonb)
     INTO v_codes
-    FROM (SELECT pc.production_code, COALESCE(vv.label, pc.production_code) AS label, COALESCE(vv.display_order, 1000000) AS ord
+    FROM (SELECT pc.production_code, pc.label, pc.display_order AS ord
             FROM om_production_codes pc
-            LEFT JOIN fnd_valuesets vs ON vs.tenant_id = pc.tenant_id AND vs.valueset_code = 'PRODUCTIONCODE'
-            LEFT JOIN fnd_valueset_values vv ON vv.valueset_id = vs.valueset_id AND vv.tenant_id = pc.tenant_id AND vv.value = pc.production_code
            WHERE pc.tenant_id = p_tenant_id AND (pc.is_active OR pc.production_code = v_code)) x;
   IF v_code IS NULL THEN
     v_code := v_codes->0->>'code';

@@ -12,7 +12,11 @@
 --
 -- unit_of_sale: bps.fnd_unit_from_legacy tidies spelling but keeps pack sizes (owner decision 2026-11-29):
 --   Doz, Doz., Dz -> DOZ; 5Doz, 5doz, 5Dz -> 5DOZ; Pcs., Pc, Unit, blank -> PCS; 1 Lb -> LB; 5Lb -> 5LB; 8 Tray -> 8TRAY.
---   The Unit of Sale codes (Lookup Codes) hold their names and pieces per unit; they are setup, not reseeded here.
+--   Units of measure (fnd_uom) and item categories (inv_item_categories) are setup kept in Admin › Item Setup, not reseeded
+--   here (2026-11-29). Each item gets category_id and uom_id by code: an old code the tables don't have yet is added (a unit
+--   added this way has no count yet; a category gets baking and packing); an item with no category goes to Fees & Charges
+--   when its name has FEE, otherwise Non Baked Goods.
+--   Old items with neither a number nor a description (blank rows) are skipped.
 -- ============================================================
 
 DO $$
@@ -74,7 +78,7 @@ BEGIN
             ELSE item_no
         END                                                                 AS item_number,
         COALESCE(NULLIF(TRIM(item_desc), ''), 'Item #' || item_no)         AS item_name,
-        item_ctgry                                                          AS category,
+        upper(NULLIF(TRIM(item_ctgry), ''))                                 AS category_code,
         item_weight                                                         AS item_weight,
         'LB'::TEXT                                                          AS weight_uom,
         box_id::INT                                                         AS legacy_box_id,
@@ -87,7 +91,8 @@ BEGIN
         (item_active       = 'Y')                                           AS is_active,
         -- spelling tidied, pack sizes kept (5Doz -> 5DOZ, Dz. -> DOZ): database/functions/fnd_unit_from_legacy.sql
         bps.fnd_unit_from_legacy(item_unit)                                 AS unit_of_sale
-    FROM item;
+    FROM item
+    WHERE NULLIF(TRIM(item_no), '') IS NOT NULL OR NULLIF(TRIM(item_desc), '') IS NOT NULL;
 
     GET DIAGNOSTICS v_staged = ROW_COUNT;
     RAISE NOTICE 'Staging: % rows from legacy item', v_staged;
@@ -99,10 +104,25 @@ BEGIN
     END IF;
 
     -- --------------------------------------------------------
-    -- 3. Insert fnd_items
+    -- 3. Categories and units the setup tables don't have yet
+    -- --------------------------------------------------------
+    UPDATE tmp_items SET category_code = CASE WHEN item_name ~* 'FEE' THEN 'FEES' ELSE 'NONBAKED' END WHERE category_code IS NULL;
+    INSERT INTO inv_item_categories (tenant_id, category_code, category_name, sort_order, requires_baking, requires_packing)
+    SELECT DISTINCT v_tenant_id, t.category_code,
+           CASE t.category_code WHEN 'FEES' THEN 'Fees & Charges' WHEN 'NONBAKED' THEN 'Non Baked Goods' ELSE initcap(t.category_code) END,
+           900, t.category_code NOT IN ('FEES', 'NONBAKED'), t.category_code <> 'FEES'
+      FROM tmp_items t
+    ON CONFLICT (tenant_id, category_code) DO NOTHING;
+    INSERT INTO fnd_uom (tenant_id, uom_code, uom_name, sort_order)
+    SELECT DISTINCT v_tenant_id, t.unit_of_sale, bps.fnd_unit_label(t.unit_of_sale), 900
+      FROM tmp_items t
+    ON CONFLICT (tenant_id, uom_code) DO NOTHING;
+
+    -- --------------------------------------------------------
+    -- 4. Insert fnd_items
     -- --------------------------------------------------------
     INSERT INTO fnd_items (
-        tenant_id, legacy_id, item_number, item_name, category, unit_of_sale,
+        tenant_id, legacy_id, item_number, item_name, category_id, uom_id,
         item_weight, weight_uom, legacy_box_id, box_qty_per_box,
         box_capacity_volume, box_capacity_weight, box_capacity_optimal,
         preorder_days, sales_terms_apply, is_active,
@@ -111,14 +131,16 @@ BEGIN
         allowed_prep_options, default_prep_options
     )
     SELECT
-        v_tenant_id, t.legacy_id, t.item_number, t.item_name, t.category, t.unit_of_sale,
+        v_tenant_id, t.legacy_id, t.item_number, t.item_name, c.category_id, u.uom_id,
         t.item_weight, t.weight_uom, t.legacy_box_id, t.box_qty_per_box,
         t.box_capacity_volume, t.box_capacity_weight, t.box_capacity_optimal,
         t.preorder_days, t.sales_terms_apply, t.is_active,
         t.dough_type, t.shape, t.packing, t.machine_setting, t.sheeter_setting,
         t.weight_adjuster, t.scale_weight, t.scale_qty,
         t.allowed_prep_options, t.default_prep_options
-    FROM tmp_items t;
+    FROM tmp_items t
+    JOIN inv_item_categories c ON c.tenant_id = v_tenant_id AND c.category_code = t.category_code
+    JOIN fnd_uom u ON u.tenant_id = v_tenant_id AND u.uom_code = t.unit_of_sale;
 
     GET DIAGNOSTICS v_inserted = ROW_COUNT;
 
@@ -136,8 +158,8 @@ END $$;
 -- QA: unit normalisation summary
 -- ============================================================
 SELECT
-    unit_of_sale        AS normalised_unit,
+    u.uom_code          AS normalised_unit,
     COUNT(*)            AS item_count
-FROM fnd_items
-GROUP BY unit_of_sale
+FROM fnd_items i JOIN fnd_uom u ON u.uom_id = i.uom_id
+GROUP BY u.uom_code
 ORDER BY item_count DESC;

@@ -397,10 +397,10 @@ export function OrderEntryForm({
     [tenantId, draft.customer_id, draft.customer_name, loadOrderClean, mapOrderToDraft, showStatusMessage],
   );
 
-  // ── Load PRODUCTIONCODE valueset, default draft.production_code ───────────
+  // ── Load production codes (om_production_codes), default draft.production_code ───────────
   useEffect(() => {
     if (tenantId === null) return;
-    fetch(`/api/valuesets?tenant_id=${tenantId}&code=PRODUCTIONCODE`)
+    fetch(`/api/production-codes?tenant_id=${tenantId}`)
       .then((r) => r.json())
       .then(({ data }: { data?: { value: string; label: string }[] }) => {
         const codes = data ?? [];

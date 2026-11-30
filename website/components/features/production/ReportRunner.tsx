@@ -9,8 +9,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { LABEL_STOCK_NAMES, isLabelStock, type LabelStock } from '@/lib/label-stocks';
 
-export type ReportKind = 'bakers' | 'labels' | 'packaging' | 'invoices' | 'delivery';
+export type ReportKind = 'bakers' | 'packaging' | 'invoices' | 'delivery' | 'item_packing' | 'packing_manager' | 'category_packing' | 'box_labels';
 
 interface Defaults {
   from_date: string;
@@ -21,7 +22,11 @@ interface CustomerRow {
   customer_id: number;
   customer_name: string;
   customer_number: string | null;
-  document_count: number;
+  document_count?: number;
+  // Packing Labels list (customer basis LABELS)
+  route_name?: string | null;
+  stop_no?: number | null;
+  label_count?: number;
 }
 
 interface Props {
@@ -30,22 +35,55 @@ interface Props {
   title: string;
   description: string;
   /** When set, the user first lists customers and ticks the ones to include (none are ticked by default). */
-  customerBasis?: 'ORDER' | 'INVOICE' | 'PRINT';
+  customerBasis?: 'ORDER' | 'INVOICE' | 'PRINT' | 'LABELS';
   customerColumnLabel?: string;
-  /** Versions of the report, picked in the sidebar (Baker's Production List #1, #2); sent to the report as `list`. */
-  variants?: { value: number; label: string; description: string }[];
+  /** A reports hub: the reports come from the report catalog (fnd_reports, only those the user's roles allow) and are picked
+   *  in the sidebar, grouped, with a filter. Each report names its own report kind, list and customer list. */
+  hub?: 'PRODUCTION';
+  /** Report code to open first (?report= on the page, for quick buttons). */
+  initialReport?: string;
+  /** Use the full page width with small margins so the PDF preview is as large as possible (Packing Reports, owner request 2026-11-29). */
+  fullWidth?: boolean;
 }
 
-export function ReportRunner({ tenantId, report, title, description, customerBasis, customerColumnLabel, variants }: Props) {
+/** A report input from the catalog (fnd_report_parameters); type is one of the kinds this screen draws. */
+interface ReportParam {
+  key: string; type: 'DATE_RANGE' | 'PRODUCTION_CODE' | 'CUSTOMER_LIST' | 'LABEL_STOCK'; label: string; required: boolean;
+  default_from: string | null; default_to: string | null; customer_basis: 'ORDER' | 'INVOICE' | 'LABELS' | null; list_label: string | null;
+  default_value?: string | null;
+}
+interface CatalogReport {
+  report_code: string; report_name: string; description: string | null; group_name: string;
+  run_kind: ReportKind | null; run_list: number | null; parameters: ReportParam[];
+}
+interface Variant { value: string; label: string; description: string; group: string; report: ReportKind; list?: number; params: ReportParam[] }
+
+export function ReportRunner({ tenantId, report: pageReport, title, description, customerBasis: pageBasis, customerColumnLabel: pageColumnLabel, hub, initialReport, fullWidth = false }: Props) {
   const { sidebarSlot } = useNav();
-  const [variant, setVariant] = useState<number | null>(variants?.[0]?.value ?? null);
+  const [variants, setVariants] = useState<Variant[] | null>(null);
+  const [variant, setVariant] = useState<string | null>(null);
+  const [filter, setFilter] = useState('');
   const picked = variants?.find((v) => v.value === variant);
+  const report = picked?.report ?? pageReport;
+  // A hub report's inputs come from its parameters; other pages always show dates and production code.
+  const paramOf = (t: ReportParam['type']) => picked?.params.find((p) => p.type === t);
+  const customerParam = paramOf('CUSTOMER_LIST');
+  const showDates = !hub || Boolean(paramOf('DATE_RANGE'));
+  const showCode = !hub || Boolean(paramOf('PRODUCTION_CODE'));
+  const datesRequired = !hub || Boolean(paramOf('DATE_RANGE')?.required);
+  const customerBasis = hub ? (customerParam?.customer_basis ?? undefined) : pageBasis;
+  const customerColumnLabel = hub ? (customerParam?.list_label ?? undefined) : pageColumnLabel;
+  const stockParam = paramOf('LABEL_STOCK');
+  const isLabels = customerBasis === 'LABELS';
   const [codes, setCodes] = useState<Defaults['production_codes']>([]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [code, setCode] = useState('');
   const [customers, setCustomers] = useState<CustomerRow[] | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  // Packing Labels: label numbers to print per customer (First / Last, default 1 and 9999) and the label stock
+  const [ranges, setRanges] = useState<Record<number, { first: string; last: string }>>({});
+  const [stock, setStock] = useState<LabelStock>('AVERY_5160');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
@@ -63,12 +101,36 @@ export function ReportRunner({ tenantId, report, title, description, customerBas
       .catch((e: Error) => setError(e.message));
   }, [tenantId]);
 
+  useEffect(() => {
+    if (!hub) return;
+    fetch(`/api/reports/catalog?tenant_id=${tenantId}&hub=${hub}`)
+      .then((r) => r.json())
+      .then((json: { data?: CatalogReport[]; error?: string }) => {
+        if (json.error) throw new Error(json.error);
+        const list: Variant[] = (json.data ?? []).filter((r) => r.run_kind).map((r) => ({
+          value: r.report_code, label: r.report_name, description: r.description ?? '', group: r.group_name, report: r.run_kind as ReportKind,
+          list: r.run_list ?? undefined, params: r.parameters ?? [],
+        }));
+        setVariants(list);
+        const first = list.find((v) => v.value === initialReport) ?? list[0];
+        setVariant(first?.value ?? null);
+        const sd = first?.params.find((p) => p.type === 'LABEL_STOCK')?.default_value;
+        if (sd && isLabelStock(sd)) setStock(sd);
+        // the first report's default dates (worked out in the database) when the dates are still empty
+        const d = first?.params.find((p) => p.type === 'DATE_RANGE');
+        if (d?.default_from) setFrom((f) => f || d.default_from!);
+        if (d?.default_to) setTo((t) => t || d.default_to!);
+      })
+      .catch((e: Error) => setError(e.message));
+  }, [tenantId, hub, initialReport]);
+
   useEffect(() => () => { if (lastUrl.current) URL.revokeObjectURL(lastUrl.current); }, []);
 
   const resetSelection = useCallback(() => {
     setCustomers(null);
     setSelected(new Set());
-  }, []);
+    setRanges({});
+  }, [setRanges]);
 
   const findCustomers = async () => {
     setBusy(true);
@@ -97,7 +159,9 @@ export function ReportRunner({ tenantId, report, title, description, customerBas
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           report, tenant_id: tenantId, from, to, production_code: code || null, customer_ids: Array.from(selected),
-          list: variant ?? undefined,
+          list: picked?.list,
+          ...(stockParam ? { label_stock: stock } : {}),
+          ...(isLabels ? { ranges: Object.fromEntries(Array.from(selected).map((id) => [id, [Number(ranges[id]?.first || 1), Number(ranges[id]?.last || 9999)]])) } : {}),
         }),
       });
       if (!res.ok) {
@@ -108,7 +172,7 @@ export function ReportRunner({ tenantId, report, title, description, customerBas
       if (lastUrl.current) URL.revokeObjectURL(lastUrl.current);
       lastUrl.current = url;
       setPdfUrl(url);
-      // The Packaging List numbers invoices when printed, so the list of customers is now stale.
+      // Printing the Packing List stamps the invoices as printed, so reload the customer list before the next run.
       if (report === 'packaging') resetSelection();
     } catch (e) {
       setError((e as Error).message);
@@ -129,42 +193,66 @@ export function ReportRunner({ tenantId, report, title, description, customerBas
     });
 
   const needsList = customerBasis !== undefined;
-  const canFind = !busy && Boolean(from && to);
-  const canRun = !busy && Boolean(from && to) && (!needsList || selected.size > 0);
+  const ready = !hub || Boolean(picked);   // a hub runs only a report from its catalog
+  const datesOk = !datesRequired || Boolean(from && to);
+  const canFind = ready && !busy && datesOk;
+  const canRun = ready && !busy && datesOk && (!needsList || selected.size > 0);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-2 sm:p-3">
+    <div className={fullWidth ? 'space-y-3 p-2' : 'mx-auto max-w-5xl space-y-6 p-2 sm:p-3'}>
       <div>
         <h1 className="text-2xl font-semibold">{picked?.label ?? title}</h1>
         <p className="text-sm text-muted-foreground">{picked?.description ?? description}</p>
       </div>
-      {variants && sidebarSlot && createPortal(
-        <section aria-label="Reports" className="pt-1">
-          <h2 className="px-2 pb-1 text-[13.5px] font-bold uppercase tracking-wider text-muted-foreground">Reports</h2>
-          {variants.map((v) => (
-            <button key={v.value} type="button" aria-pressed={variant === v.value}
-              onClick={() => { setVariant(v.value); setPdfUrl(null); setError(null); }}
-              className={cn('flex w-full items-center rounded-sm px-2 py-[5.5px] text-left text-sm leading-5 hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                variant === v.value && 'bg-accent font-semibold text-accent-foreground hover:bg-accent')}>
-              {v.label}
-            </button>
-          ))}
+      {hub && variants && sidebarSlot && createPortal(
+        <section aria-label="Reports" className="space-y-2 pt-1">
+          <h2 className="px-2 text-[13.5px] font-bold uppercase tracking-wider text-muted-foreground">Reports</h2>
+          <Input type="search" aria-label="Filter reports" placeholder="Filter reports" className="h-8" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          {Array.from(new Set(variants.map((v) => v.group))).map((g) => {
+            const f = filter.trim().toLowerCase();
+            const items = variants.filter((v) => v.group === g && (!f || v.label.toLowerCase().includes(f) || g.toLowerCase().includes(f)));
+            if (items.length === 0) return null;
+            return (
+              <div key={g}>
+                <h3 className="px-2 pb-0.5 text-xs font-semibold text-muted-foreground">{g}</h3>
+                {items.map((v) => (
+                  <button key={v.value} type="button" aria-pressed={variant === v.value}
+                    onClick={() => {
+                      setVariant(v.value); setPdfUrl(null); setError(null); resetSelection();
+                      const sd = v.params.find((p) => p.type === 'LABEL_STOCK')?.default_value;
+                      if (sd && isLabelStock(sd)) setStock(sd);
+                    }}
+                    className={cn('flex w-full items-center rounded-sm px-2 py-[5.5px] text-left text-sm leading-5 hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      variant === v.value && 'bg-accent font-semibold text-accent-foreground hover:bg-accent')}>
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
         </section>,
         sidebarSlot,
       )}
+      {hub && variants && variants.length === 0 && (
+        <p className="rounded-md border px-3 py-2 text-sm text-muted-foreground">Your role doesn&apos;t include any of these reports. Ask your administrator to tick them in Admin › Company Roles.</p>
+      )}
 
       <Card><CardContent className="pt-6">
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[10rem_10rem_12rem_auto]">
-          <div>
-            <Label className="text-xs">From production date</Label>
-            <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); resetSelection(); }} />
-          </div>
-          <div>
-            <Label className="text-xs">To production date</Label>
-            <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); resetSelection(); }} />
-          </div>
-          <div>
-            <Label className="text-xs">Production code</Label>
+        <div className={cn('grid grid-cols-1 items-end gap-3', stockParam ? 'sm:grid-cols-[10rem_10rem_12rem_17rem_auto]' : 'sm:grid-cols-[10rem_10rem_12rem_auto]')}>
+          {showDates && (
+            <>
+              <div>
+                <Label className="text-xs">From production date</Label>
+                <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); resetSelection(); }} />
+              </div>
+              <div>
+                <Label className="text-xs">To production date</Label>
+                <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); resetSelection(); }} />
+              </div>
+            </>
+          )}
+          {showCode && <div>
+            <Label className="text-xs">{paramOf('PRODUCTION_CODE')?.label ?? 'Production code'}</Label>
             <select
               className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
               value={code}
@@ -173,7 +261,14 @@ export function ReportRunner({ tenantId, report, title, description, customerBas
               <option value="">All codes</option>
               {codes.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
-          </div>
+          </div>}
+          {stockParam && <div>
+            <Label className="text-xs">{stockParam.label}</Label>
+            <select aria-label={stockParam.label} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              value={stock} onChange={(e) => { if (isLabelStock(e.target.value)) setStock(e.target.value); }}>
+              {(Object.keys(LABEL_STOCK_NAMES) as LabelStock[]).map((k) => <option key={k} value={k}>{LABEL_STOCK_NAMES[k]}</option>)}
+            </select>
+          </div>}
           {needsList ? (
             <Button variant="outline" onClick={findCustomers} disabled={!canFind}>Find customers</Button>
           ) : (
@@ -191,7 +286,9 @@ export function ReportRunner({ tenantId, report, title, description, customerBas
                 ? 'No invoices for these dates. Post the orders to production first (Production > Post Orders to Production).'
                 : customerBasis === 'PRINT'
                   ? 'No issued invoices for these dates. Draft invoices get their numbers when the Packaging List is printed.'
-                  : 'No orders for these dates.'}
+                  : customerBasis === 'LABELS'
+                    ? 'No labels for these dates: no orders with packed items.'
+                    : 'No orders for these dates.'}
             </p>
           ) : (
             <>
@@ -206,6 +303,39 @@ export function ReportRunner({ tenantId, report, title, description, customerBas
                 </label>
                 <Button onClick={run} disabled={!canRun}>{busy ? 'Working…' : 'Run'}</Button>
               </div>
+              {isLabels ? (
+                <table className="w-full text-sm">
+                  <thead className="text-xs text-muted-foreground">
+                    <tr className="border-b">
+                      <th className="px-2 py-1 align-bottom">Customer No</th><th className="px-2 py-1 align-bottom">Customer Name</th>
+                      <th className="px-2 py-1 align-bottom">Route Name</th><th className="w-16 px-2 py-1 align-bottom">Stop</th>
+                      <th className="w-20 px-2 py-1 align-bottom">{customerColumnLabel ?? 'Labels'}</th><th className="w-16 px-2 py-1 align-bottom">Print</th>
+                      <th className="w-24 px-2 py-1 align-bottom">First Label</th><th className="w-24 px-2 py-1 align-bottom">Last Label</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {customers.map((c) => {
+                      const r = ranges[c.customer_id] ?? { first: '1', last: '9999' };
+                      const setR = (part: 'first' | 'last', v: string) =>
+                        setRanges((p) => ({ ...p, [c.customer_id]: { ...r, [part]: v.replace(/[^0-9]/g, '') } }));
+                      return (
+                        <tr key={c.customer_id} className="border-b hover:bg-muted/40">
+                          <td className="px-2 py-1 tabular-nums text-muted-foreground">{c.customer_number ?? ''}</td>
+                          <td className="px-2 py-1">{c.customer_name}</td>
+                          <td className="px-2 py-1">{c.route_name ?? 'No route'}</td>
+                          <td className="px-2 py-1 text-right tabular-nums">{c.stop_no ?? ''}</td>
+                          <td className="px-2 py-1 text-right tabular-nums">{c.label_count ?? 0}</td>
+                          <td className="px-2 py-1 text-center">
+                            <Checkbox aria-label={`Print labels for ${c.customer_name}`} checked={selected.has(c.customer_id)} onCheckedChange={(v) => toggleOne(c.customer_id, v === true)} />
+                          </td>
+                          <td className="px-2 py-1"><Input aria-label={`First label for ${c.customer_name}`} inputMode="numeric" className="h-8 text-right tabular-nums" value={r.first} onChange={(e) => setR('first', e.target.value)} /></td>
+                          <td className="px-2 py-1"><Input aria-label={`Last label for ${c.customer_name}`} inputMode="numeric" className="h-8 text-right tabular-nums" value={r.last} onChange={(e) => setR('last', e.target.value)} /></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (<>
               <div className="grid grid-cols-[2rem_1fr_6rem_6rem] gap-2 border-b pb-1 text-xs font-medium text-muted-foreground">
                 <span /><span>Customer</span><span>Number</span><span className="text-right">{customerColumnLabel ?? 'Orders'}</span>
               </div>
@@ -217,18 +347,19 @@ export function ReportRunner({ tenantId, report, title, description, customerBas
                   <span className="text-right tabular-nums">{c.document_count}</span>
                 </label>
               ))}
+              </>)}
             </>
           )}
         </CardContent></Card>
       )}
 
       {pdfUrl && (
-        <Card><CardContent className="pt-6">
+        <Card><CardContent className={fullWidth ? 'p-2' : 'pt-6'}>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-lg font-medium">Report</h2>
             <a className="text-sm underline" href={pdfUrl} target="_blank" rel="noreferrer">Open in new tab</a>
           </div>
-          <iframe title={`${title} PDF`} src={pdfUrl} className="h-[75vh] w-full rounded border" />
+          <iframe title={`${title} PDF`} src={fullWidth ? `${pdfUrl}#view=FitH&navpanes=0` : pdfUrl} className={cn('w-full rounded border', fullWidth ? 'h-[calc(100vh-11rem)] min-h-[32rem]' : 'h-[75vh]')} />
         </CardContent></Card>
       )}
     </div>

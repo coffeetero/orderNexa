@@ -73,7 +73,7 @@ BEGIN
   INSERT INTO _t VALUES ('process run counts only the hand order and reports 2 waiting for approval', (p ->> 'orders')::int = 1 AND (p ->> 'orders_waiting_approval')::int = 2);
   INSERT INTO _t VALUES ('the invoice holds only the hand order', (SELECT count(DISTINCT (l.snapshot_data ->> 'order_id')) FROM ar_transaction_lines l JOIN ar_transactions x USING (ar_transaction_id)
      WHERE x.production_run_id = (p ->> 'production_run_id')::bigint) = 1);
-  INSERT INTO _t VALUES ('baker''s quantities leave imported orders out', (SELECT count(DISTINCT q.order_id) FROM om_run_item_quantities(t, (p ->> 'production_run_id')::bigint) q) = 1);
+  INSERT INTO _t VALUES ('baker''s quantities leave imported orders out', (SELECT count(DISTINCT q.order_id) FROM om_production_item_quantities(t, DATE '2033-03-07', 'MORNING') q) = 1);
   INSERT INTO _t VALUES ('runs list shows the waiting orders', EXISTS (SELECT 1 FROM jsonb_array_elements(bps.om_production_runs_get(t, DATE '2033-03-07', DATE '2033-03-07')) x
      WHERE (x ->> 'orders_waiting_approval')::int = 2 AND (x ->> 'order_count')::int = 1));
 

@@ -36,15 +36,14 @@ BEGIN
          ORDER BY s.day_of_week, s.production_code, up.depth
       )
       SELECT jsonb_agg(jsonb_build_object(
-               'day_of_week', p.day_of_week, 'production_code', p.production_code, 'production_label', COALESCE(vv.label, p.production_code),
+               'day_of_week', p.day_of_week, 'production_code', p.production_code, 'production_label', COALESCE(pcl.label, p.production_code),
                'route_code', r.route_code, 'route_name', r.route_name, 'route_active', r.is_active, 'stop_no', p.stop_no,
                'inherited_from', CASE WHEN p.depth > 0 THEN p.customer_name END)
-             ORDER BY COALESCE(vv.display_order, 1000000), p.production_code,
+             ORDER BY COALESCE(pcl.display_order, 1000000), p.production_code,
                       array_position(ARRAY['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], p.day_of_week))
         FROM pick p
         JOIN om_routes r ON r.route_id = p.route_id
-        LEFT JOIN fnd_valuesets vs ON vs.tenant_id = p_tenant_id AND vs.valueset_code = 'PRODUCTIONCODE'
-        LEFT JOIN fnd_valueset_values vv ON vv.valueset_id = vs.valueset_id AND vv.tenant_id = p_tenant_id AND vv.value = p.production_code), '[]'::jsonb),
+        LEFT JOIN om_production_codes pcl ON pcl.tenant_id = p_tenant_id AND pcl.production_code = p.production_code), '[]'::jsonb),
     'changes', COALESCE((
       SELECT jsonb_agg(jsonb_build_object('exception_date', e.exception_date, 'production_code', e.production_code,
                                           'kind', CASE WHEN e.route_id IS NULL THEN 'SKIP' ELSE 'ROUTE' END,

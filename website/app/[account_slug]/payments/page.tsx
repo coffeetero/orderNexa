@@ -19,14 +19,18 @@ const methodLabels: Record<string, string> = {
   cheque: 'Cheque',
 };
 
-export default async function AccountPaymentsPage() {
-  const supabase = await createClient();
+type Payment = { ar_payment_id: number; payment_number: string | null; payment_date: string; amount: number; payment_method: string | null; reference_number: string | null };
 
-  const { data: myPayments, error } = await supabase
-    .from('ar_payments')
-    .select('*')
-    .eq('customer_id', 200000000103)
-    .order('payment_date', { ascending: false });
+export default async function AccountPaymentsPage(props: { params: Promise<{ account_slug: string }> }) {
+  const { account_slug } = await props.params;
+  const supabase = await createClient();
+  // the customer behind this portal address, then its payments (row security keeps a customer user to their own account)
+  const { data: customer } = await supabase.rpc('fnd_customer_by_slug_get', { p_slug: account_slug });
+  const customerId = (customer as { customer_id: number } | null)?.customer_id ?? null;
+  const { data, error } = customerId === null
+    ? { data: [], error: null }
+    : await supabase.rpc('ar_customer_payments_get', { p_customer_id: customerId });
+  const myPayments = (data ?? []) as Payment[];
 
   if (error) {
     console.error(error);
@@ -110,7 +114,7 @@ export default async function AccountPaymentsPage() {
               <TableBody>
                 {myPayments?.map((payment) => (
                   <TableRow
-                    key={payment.ar_paymentid}
+                    key={payment.ar_payment_id}
                     className="border-b border-border/40 hover:bg-muted/20 transition-colors"
                   >
                     <TableCell className="font-mono text-xs text-muted-foreground">
@@ -118,11 +122,11 @@ export default async function AccountPaymentsPage() {
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary" className="text-xs">
-                        {methodLabels[payment.payment_method] ?? payment.payment_method}
+                        {(payment.payment_method && methodLabels[payment.payment_method]) ?? payment.payment_method}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <span className="font-mono text-xs text-muted-foreground">{payment.reference}</span>
+                      <span className="font-mono text-xs text-muted-foreground">{payment.reference_number}</span>
                     </TableCell>
                     <TableCell>
                       <span className="text-xs text-muted-foreground">
@@ -135,7 +139,7 @@ export default async function AccountPaymentsPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <span className="text-sm font-semibold text-success tabular-nums">
-                        ${payment.amount.toFixed(2)}
+                        ${Number(payment.amount).toFixed(2)}
                       </span>
                     </TableCell>
                   </TableRow>

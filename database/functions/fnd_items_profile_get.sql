@@ -48,7 +48,7 @@ BEGIN
                 'item_name',   i.item_name,
                 'is_active',   i.is_active,
                 'is_compound', i.is_compound,
-                'category',    i.category,
+                'category',    (SELECT c.category_code FROM inv_item_categories c WHERE c.category_id = i.category_id),
                 -- priced = on at least one active pricing book line
                 'is_priced',   i.item_id IN (SELECT pi.item_id FROM fnd_pricebook_items pi WHERE pi.tenant_id = p_tenant_id AND pi.is_active),
                 -- stale = never ordered, or not ordered within the company's unused years (fnd_tenants.pricebook_unused_years)
@@ -75,8 +75,8 @@ BEGIN
         'item_name',            i.item_name,
         'item_description',     i.item_description,
         -- Classification
-        'category',             i.category,
-        'unit_of_sale',         i.unit_of_sale,
+        'category',             (SELECT c.category_code FROM inv_item_categories c WHERE c.category_id = i.category_id),
+        'unit_of_sale',         (SELECT u.uom_code FROM fnd_uom u WHERE u.uom_id = i.uom_id),
         -- Weight
         'item_weight',          i.item_weight,
         'weight_uom',           i.weight_uom,

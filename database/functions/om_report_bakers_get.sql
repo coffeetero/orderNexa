@@ -9,10 +9,11 @@
 --     components (counted under the components' doughs); the compound items themselves are not listed.
 --   - Dough and shape names and order come from Admin › Lookup Codes (ITEMDOUGH, ITEMSHAPE); items with no dough or shape come
 --     last; the same shape at several weights is listed lightest first, as the old report did. Production times are named and
---     ordered by PRODUCTIONCODE.
---   - weight = quantity x the item's weight (item_weight, in its weight unit); unit = the item's unit of sale name (ITEMUNIT).
---   - pieces = quantity x pieces per unit (ITEMUNIT extra data "pieces": Pcs 1, Doz 12, 5 Doz 60); NULL for units that are not
---     counts (Lb, Tray…). A group's pieces are given only when every item in it has them.
+--     ordered by om_production_codes.
+--   - weight = quantity x the item's weight (item_weight, in its weight unit); unit = the item's unit of sale name (fnd_uom).
+--   - pieces = quantity x pieces per unit (fnd_uom.base_qty for units counted in pieces: Pcs 1, Doz 12, 5 Doz 60); NULL for
+--     units that are not counted in pieces (Lb, or not set yet: Tray, Box…). A group's pieces are given only when every item in
+--     it has them.
 --   - last_printed_at / changed_since_print: from the production runs in the range (Baker's Report print stamps), when any.
 --   - date_label ('Friday, 10.30.26' or 'Monday, 11.23.26 - Wednesday, 11.25.26') and printed_label (now, company time zone).
 -- Staff only; does not stamp prints (see om_production_runs_mark_printed).
@@ -42,6 +43,9 @@ BEGIN
     IF NOT bps.fnd_is_tenant_staff(p_tenant_id) THEN
         RAISE EXCEPTION 'Only tenant staff can run reports';
     END IF;
+    IF NOT bps.fnd_has_access('reports.bakers-list-' || CASE WHEN p_list = 2 THEN 2 ELSE 1 END, 'R') THEN   -- the report's own access area (fnd_reports, Admin › Company Roles)
+        RAISE EXCEPTION 'Your role does not allow this report';
+    END IF;
     IF p_from IS NULL OR p_to IS NULL OR p_to < p_from THEN
         RAISE EXCEPTION 'A valid from date and to date are required';
     END IF;
@@ -61,20 +65,20 @@ BEGIN
     ), q AS (
         SELECT CASE WHEN v_by_time THEN s.production_code END AS pc, x.item_id, x.quantity
           FROM slots s CROSS JOIN LATERAL bps.om_production_item_quantities(p_tenant_id, s.production_date, s.production_code) x
-    ), lk AS (        -- lookup codes: dough, shape, unit, production time
-        SELECT s.valueset_code AS list, upper(v.value) AS code, v.label, v.display_order, (v.metadata->>'pieces')::numeric AS pieces
+    ), lk AS (        -- lookup codes: dough, shape
+        SELECT s.valueset_code AS list, upper(v.value) AS code, v.label, v.display_order
           FROM fnd_valueset_values v JOIN fnd_valuesets s ON s.valueset_id = v.valueset_id
-         WHERE s.tenant_id = p_tenant_id AND s.valueset_code IN ('ITEMDOUGH', 'ITEMSHAPE', 'ITEMUNIT', 'PRODUCTIONCODE')
+         WHERE s.tenant_id = p_tenant_id AND s.valueset_code IN ('ITEMDOUGH', 'ITEMSHAPE')
     ), it AS (        -- one row per production time (List #2) and item: quantity, pieces, weight
         SELECT q.pc, i.item_id, i.item_number, COALESCE(i.item_name, i.item_description) AS item_name,
                NULLIF(btrim(i.machine_setting), '') AS machine_setting,
                NULLIF(upper(btrim(i.dough_type)), '') AS dough_code, NULLIF(upper(btrim(i.shape)), '') AS shape_code,
                COALESCE(i.item_weight, 0) AS unit_weight, COALESCE(NULLIF(btrim(i.weight_uom), ''), 'LB') AS weight_uom,
-               COALESCE(u.label, i.unit_of_sale) AS unit, COALESCE(u.pieces, bps.fnd_unit_pieces(i.unit_of_sale)) AS unit_pieces,
+               u.uom_name AS unit, CASE WHEN u.base_unit = 'PIECE' THEN trim_scale(u.base_qty) END AS unit_pieces,
                SUM(q.quantity) AS quantity, SUM(q.quantity) * COALESCE(i.item_weight, 0) AS weight
           FROM q JOIN fnd_items i ON i.item_id = q.item_id
-          LEFT JOIN lk u ON u.list = 'ITEMUNIT' AND u.code = upper(i.unit_of_sale)
-         GROUP BY q.pc, i.item_id, u.label, u.pieces
+          JOIN fnd_uom u ON u.uom_id = i.uom_id
+         GROUP BY q.pc, i.item_id, u.uom_id
         HAVING SUM(q.quantity) <> 0
     ), sh AS (        -- one row per dough, time, shape and unit weight
         SELECT it.dough_code, it.pc, it.shape_code, it.unit_weight, min(it.weight_uom) AS weight_uom,
@@ -99,7 +103,7 @@ BEGIN
                          'quantity', tm.quantity, 'pieces', trim_scale(tm.pieces), 'weight', round(tm.weight, 2), 'shapes', tm.shapes)
                          ORDER BY p.display_order NULLS LAST, tm.pc NULLS LAST) AS times,
                (array_agg(tm.shapes))[1] AS first_shapes, count(*) AS n_times
-          FROM tm LEFT JOIN lk p ON p.list = 'PRODUCTIONCODE' AND p.code = tm.pc
+          FROM tm LEFT JOIN om_production_codes p ON p.tenant_id = p_tenant_id AND p.production_code = tm.pc
          GROUP BY tm.dough_code
     )
     SELECT jsonb_build_object(

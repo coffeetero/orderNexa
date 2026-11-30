@@ -2,8 +2,9 @@ import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { bakersPdf } from '../bakers';
 import { deliveryPdf } from '../delivery';
-import { labelsPdf } from '../labels';
 import { packagingPdf } from '../packaging';
+import { categoryPackingPdf } from '../category-packing';
+import { boxLabelsPdf } from '../box-labels';
 import { clean } from '../kit';
 
 const isPdf = (bytes: Uint8Array) => new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-';
@@ -24,19 +25,6 @@ describe('pdf reports', () => {
     expect(isPdf(bytes)).toBe(true);
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(3);
-  });
-
-  it('labels: one 4x2 inch page per label', async () => {
-    const label = {
-      production_date: '2026-11-23', production_code: 'MORNING', delivery_date: '2026-11-24', customer_name: 'Chase Corp',
-      department_event: 'BOARD ROOM', order_number: '1000-0001', po_number: 'PO-9', item_number: 'B1', item_name: 'Baguette ’Tradition’',
-      quantity: 12, unit_of_sale: 'EA', prep_options: 'Sliced, Bagged',
-    };
-    const bytes = await labelsPdf({ labels: [label, { ...label, department_event: 'CHASE CORP' }, label] });
-    const doc = await PDFDocument.load(bytes);
-    expect(doc.getPageCount()).toBe(3);
-    const { width, height } = doc.getPage(0).getSize();
-    expect([width, height]).toEqual([288, 144]);
   });
 
   it('packaging: an invoice prints once per copy, with its number', async () => {
@@ -61,5 +49,32 @@ describe('pdf reports', () => {
       ],
     }, 'test');
     expect(isPdf(bytes)).toBe(true);
+  });
+
+  it('category packing: one page per customer, a long list continues on a new page', async () => {
+    const lines = (n: number) => Array.from({ length: n }, (_, k) => ({ item_number: String(10100 + k), item_name: `Item ${k}`, quantity: k + 1 }));
+    const base = { production_date: '2026-10-30', date_label: 'Fri, 10.30.26', production_code: 'MORNING', time_name: 'AM', customer_number: '15700', stop_no: 1 };
+    const bytes = await categoryPackingPdf({
+      from: '2026-10-30', to: '2026-10-30', production_code: 'MORNING', printed_label: 'Sunday, 11.29.26 4:28 PM',
+      customers: [{ ...base, customer_name: 'Bel Pane', lines: lines(3) }, { ...base, customer_name: 'Featherstone', lines: lines(40) }],
+    });
+    expect(isPdf(bytes)).toBe(true);
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(3);
+  });
+
+  it('packing labels: 30 per Avery 5160 sheet by default; a fifth item continues; dot-matrix prints one label per page', async () => {
+    const line = (n: number) => ({ item_number: String(10100 + n), item_name: `Item ${n}`, quantity: 1, unit: 'Doz', prep: n === 1 ? 'C' : null });
+    const base = { production_date: '2026-11-23', production_code: 'MORNING', date_label: 'Nov 23(AM)', customer_name: 'Fifth Ave', department: 'BK F-3859',
+      order_number: 'SO-1', box_name: 'AB6', box_count: 2, route_name: 'Alpine Bakery', stop_no: 12 };
+    const bytes = await boxLabelsPdf({ printed_label: 'x', labels: [
+      { ...base, box_no: 1, lines: [1, 2, 3, 4, 5].map(line) },
+      { ...base, box_no: 2, lines: [line(6)] },
+    ] });
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getPageCount()).toBe(1);
+    expect(doc.getPage(0).getSize()).toEqual({ width: 612, height: 792 });
+    const dot = await PDFDocument.load(await boxLabelsPdf({ printed_label: 'x', labels: [{ ...base, box_no: 1, lines: [1, 2, 3, 4, 5].map(line) }] }, 'DOT_MATRIX_3_5'));
+    expect(dot.getPageCount()).toBe(2);
+    expect(dot.getPage(0).getSize()).toEqual({ width: 252, height: 67.5 });
   });
 });

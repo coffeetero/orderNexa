@@ -14,7 +14,7 @@ BEGIN
   PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
   IF NOT bps.fnd_has_access('inventory.labels', 'R') THEN RAISE EXCEPTION 'You do not have access to nutrition labels'; END IF;
   RETURN (SELECT COALESCE(jsonb_agg(jsonb_build_object(
-             'item_id', i.item_id, 'item_number', COALESCE(i.item_number, ''), 'item_name', i.item_name, 'category', i.category,
+             'item_id', i.item_id, 'item_number', COALESCE(i.item_number, ''), 'item_name', i.item_name, 'category', (SELECT c.category_code FROM inv_item_categories c WHERE c.category_id = i.category_id),
              'is_active', i.is_active, 'status', COALESCE(n.status, 'NONE'), 'updated_at', n.updated_at, 'approved_at', n.approved_at)
            ORDER BY i.item_number NULLS LAST, i.item_name), '[]'::jsonb)
             FROM fnd_items i

@@ -7,15 +7,14 @@
 --   fnd_lookup_codes_get(tenant, code)    one list's codes in order, with usage
 --   fnd_lookup_codes_save(tenant, code, codes, deleted)  names, order, default, active; new codes; deletes of unused codes
 -- Rules: a code is the stored key, so it is typed only when added and never changes; a code in use can't be deleted, only
--- made inactive; FIXED lists (they drive posting and billing) can't be changed here; production codes stay in
--- Application Settings. Reading needs any access (as the valueset tables); saving needs Application Settings write access.
+-- made inactive; FIXED lists (they drive posting and billing) can't be changed here. Lookup codes are only simple labels
+-- (owner rule 2026-11-29): item categories and units of measure have their own tables (Admin › Item Setup) and production
+-- codes theirs (om_production_codes, Application Settings). Reading needs any access (as the valueset tables); saving needs Application Settings write access.
 -- ============================================================
 CREATE OR REPLACE FUNCTION bps.fnd_lookup_list_info(p_code text)
 RETURNS TABLE (kind text, multi boolean, used_on text, used_unit text)
 LANGUAGE sql IMMUTABLE SET search_path = bps, public AS $$
   SELECT v.kind, v.multi, v.used_on, v.used_unit FROM (VALUES
-    ('ITEMCATEGORY',    'USED',     false, 'Item Management (Category), item lists and filters, sales by category.', 'items'),
-    ('ITEMUNIT',        'USED',     false, 'Item Management (Unit of sale), Order Entry, labels and invoices.', 'items'),
     ('ITEMDOUGH',       'USED',     false, 'Item Management (Dough). The Baker''s Report groups items by dough in this order.', 'items'),
     ('ITEMSHAPE',       'USED',     false, 'Item Management (Shape). The Baker''s Report lists shapes under each dough.', 'items'),
     ('ITEMPACKING',     'USED',     false, 'Item Management (Packing), packing lists.', 'items'),
@@ -26,8 +25,7 @@ LANGUAGE sql IMMUTABLE SET search_path = bps, public AS $$
   ) v(code, kind, multi, used_on, used_unit) WHERE v.code = upper(p_code)
   UNION ALL
   SELECT 'NOT_USED', false, 'Not used yet.', NULL::text
-   WHERE upper(p_code) NOT IN ('ITEMCATEGORY','ITEMUNIT','ITEMDOUGH','ITEMSHAPE','ITEMPACKING','ITEMPREP','CUSTOMERSEGMENT',
-                               'BLNGTYPE','BLNGPRD')
+   WHERE upper(p_code) NOT IN ('ITEMDOUGH','ITEMSHAPE','ITEMPACKING','ITEMPREP','CUSTOMERSEGMENT','BLNGTYPE','BLNGPRD')
 $$;
 
 -- SECURITY DEFINER: counts items and customers for any user who may read the lists (tenant checked).
@@ -38,8 +36,6 @@ BEGIN
   PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
   RETURN QUERY
   SELECT v.value, (CASE upper(p_code)
-      WHEN 'ITEMCATEGORY' THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.category) = upper(v.value))
-      WHEN 'ITEMUNIT'     THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.unit_of_sale) = upper(v.value))
       WHEN 'ITEMDOUGH'    THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.dough_type) = upper(v.value))
       WHEN 'ITEMSHAPE'    THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.shape) = upper(v.value))
       WHEN 'ITEMPACKING'  THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.packing) = upper(v.value))
@@ -62,7 +58,7 @@ BEGIN
              'active_codes', (SELECT count(*) FROM fnd_valueset_values v WHERE v.valueset_id = s.valueset_id AND NOT v.is_disabled))
              ORDER BY s.valueset_name)
       FROM fnd_valuesets s CROSS JOIN LATERAL bps.fnd_lookup_list_info(s.valueset_code) li
-     WHERE s.tenant_id = p_tenant_id AND s.is_active AND s.valueset_code <> 'PRODUCTIONCODE'), '[]'::jsonb);
+     WHERE s.tenant_id = p_tenant_id AND s.is_active), '[]'::jsonb);
 END $$;
 
 CREATE OR REPLACE FUNCTION bps.fnd_lookup_codes_get(p_tenant_id bigint, p_code text) RETURNS jsonb

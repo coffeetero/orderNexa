@@ -33,11 +33,11 @@ export async function POST(request: Request) {
   if (free.error) return NextResponse.json({ error: 'The address could not be checked. Try again.' }, { status: 500 });
   if (free.data !== true) return NextResponse.json({ error: 'Another user already signs in with that address.' }, { status: 409 });
 
-  const me = await svc.from('fnd_users').select('user_name').eq('auth_user_id', user.id).limit(1).maybeSingle();
+  const me = await svc.rpc('fnd_user_name_get', { p_auth_user_id: user.id });
   const token = makeEmailChangeToken({ uid: user.id, from: user.email, to: next }, emailChangeSecret());
   const link = `${linkOrigin(request, null)}/auth/confirm-email?token=${encodeURIComponent(token)}`;
   const result = await sendEmail(emailChangeEmail(
-    { to: next, userName: me.data?.user_name ?? null, tenantName: 'OrderNexa', sender: OUR_SENDER, fallbackAddress: defaultFromAddress() }, link));
+    { to: next, userName: (me.data as string | null) ?? null, tenantName: 'OrderNexa', sender: OUR_SENDER, fallbackAddress: defaultFromAddress() }, link));
   if (!result.sent && process.env.NODE_ENV === 'production') {
     return NextResponse.json({ error: 'The confirmation email could not be sent. Try again later.' }, { status: 502 });
   }

@@ -2,8 +2,6 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf
 
 /** Letter, in points. */
 export const LETTER = { width: 612, height: 792 } as const;
-/** 4" x 2" label, in points. */
-export const LABEL = { width: 288, height: 144 } as const;
 
 const INK = rgb(0.1, 0.1, 0.1);
 const MUTED = rgb(0.4, 0.4, 0.4);

@@ -42,11 +42,8 @@ export default async function AccountSlugLayout({
     }
   }
 
-  const { data: customer, error: customerError } = await supabase
-    .from('fnd_customers')
-    .select('customer_id, customer_name')
-    .eq('account_slug', account_slug)
-    .maybeSingle();
+  const { data: customerData, error: customerError } = await supabase.rpc('fnd_customer_by_slug_get', { p_slug: account_slug });
+  const customer = customerData as { customer_id: number; customer_name: string } | null;
 
   if (customerError || !customer) {
     notFound();

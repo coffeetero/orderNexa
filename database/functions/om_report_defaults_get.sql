@@ -14,10 +14,9 @@ AS $function$
         'from_date', ((now() AT TIME ZONE COALESCE(bps.fnd_tenant_time_zone(p_tenant_id), 'UTC'))::date + 1),
         'to_date',   ((now() AT TIME ZONE COALESCE(bps.fnd_tenant_time_zone(p_tenant_id), 'UTC'))::date + 1),
         'production_codes', COALESCE((
-            SELECT jsonb_agg(jsonb_build_object('value', UPPER(v.value), 'label', v.label) ORDER BY v.display_order, v.value)
-              FROM fnd_valuesets s
-              JOIN fnd_valueset_values v ON v.valueset_id = s.valueset_id
-             WHERE s.tenant_id = p_tenant_id AND s.valueset_code = 'PRODUCTIONCODE'
+            SELECT jsonb_agg(jsonb_build_object('value', pc.production_code, 'label', pc.label) ORDER BY pc.display_order, pc.production_code)
+              FROM om_production_codes pc
+             WHERE pc.tenant_id = p_tenant_id
         ), '[]'::jsonb)
     );
 $function$;

@@ -12,11 +12,8 @@ const TYPES = ['STATEMENT', 'INVOICE'];
 export default async function AccountDocumentsPage(props: { params: Promise<{ account_slug: string }> }) {
   const params = await props.params;
   const tenantId = await getCurrentTenantId();
-  const { data: customer } = await (await createClient())
-    .from('fnd_customers')
-    .select('customer_id')
-    .eq('account_slug', params.account_slug)
-    .maybeSingle();
+  const { data } = await (await createClient()).rpc('fnd_customer_by_slug_get', { p_slug: params.account_slug });
+  const customer = data as { customer_id: number } | null;
   if (tenantId === null || !customer) notFound();
   return (
     <div className="space-y-2">
