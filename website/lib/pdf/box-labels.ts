@@ -102,10 +102,10 @@ export async function boxLabelsPdf(data: BoxLabelsData, stock: LabelStock = 'AVE
       p.drawText(fit(font, `${it.prep ?? ''}(${it.unit ?? ''})`, 6.5 * k, x + W - unitX - 2), { x: unitX, y, size: 6.5 * k, font, color: INK });
     });
 
-    // bottom line: bag type | bag # / total | date | route | stop, widths as approved on the 1" label
+    // bottom line: bag type | bag # / total | date | route over stop (one cell), widths as approved on the 1" label
     const by = top - H + 4;
     const fullW = W - 4;
-    const parts = [46, 32, 42, 39, 26];
+    const parts = [70, 32, 42, 41];
     const total = parts.reduce((a, b) => a + b, 0);
     let cx = x + 2;
     const cells = parts.map((w) => { const c = [cx, (w / total) * fullW] as const; cx += c[1]; return c; });
@@ -115,11 +115,15 @@ export async function boxLabelsPdf(data: BoxLabelsData, stock: LabelStock = 'AVE
       const t = fit(f, s, size, cw - 3);
       p.drawText(t, { x: cxx + (cw - f.widthOfTextAtSize(t, size)) / 2, y: by + (footH - size * 0.72) / 2, size, font: f, color: INK });
     };
-    put(l.box_name ?? '', 0, 6 * k, bold);
+    put(l.box_name ?? '', 0, 7.5 * k, bold);
     put(`${l.box_no}/${l.box_count}`, 1, 10 * k, bold);
     put(l.date_label.replace('(', ' ('), 2, 6 * k, bold);
-    put(l.route_name ?? '', 3, 4.5 * k, font);
-    put(l.stop_no == null ? '' : String(l.stop_no), 4, 12 * k, bold);
+    // route (small) at the top of the last cell, the stop under it
+    const [rx, rw] = cells[3];
+    const route = fit(font, l.route_name ?? '', 4.5 * k, rw - 3);
+    p.drawText(route, { x: rx + (rw - font.widthOfTextAtSize(route, 4.5 * k)) / 2, y: by + footH - 1 - 4.5 * k * 0.8, size: 4.5 * k, font, color: INK });
+    const stop = l.stop_no == null ? '' : String(l.stop_no);
+    p.drawText(stop, { x: rx + (rw - bold.widthOfTextAtSize(stop, 9 * k)) / 2, y: by + 1.5, size: 9 * k, font: bold, color: INK });
   });
   if (pieces.length === 0) {
     const pg = S.sheet ? doc.addPage([LETTER.width, LETTER.height]) : doc.addPage([W, H]);
