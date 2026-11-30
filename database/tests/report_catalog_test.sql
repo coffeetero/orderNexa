@@ -13,9 +13,9 @@ GRANT ALL ON _t TO PUBLIC;
 DO $$
 DECLARE u bigint; r bigint;
 BEGIN
-  INSERT INTO _t VALUES ('seven seeded production reports, each with its own area',
-      (SELECT count(*) FROM fnd_reports WHERE tenant_id IS NULL AND hub = 'PRODUCTION' AND kind = 'SYSTEM') = 7
-      AND (SELECT count(DISTINCT area_key) FROM fnd_reports WHERE tenant_id IS NULL) = 7);
+  INSERT INTO _t VALUES ('eight seeded production reports, each with its own area',
+      (SELECT count(*) FROM fnd_reports WHERE tenant_id IS NULL AND hub = 'PRODUCTION' AND kind = 'SYSTEM') = 8
+      AND (SELECT count(DISTINCT area_key) FROM fnd_reports WHERE tenant_id IS NULL) = 8);
   INSERT INTO _t VALUES ('the old report areas are gone', NOT EXISTS (SELECT 1 FROM fnd_areas WHERE area_key IN ('production.report', 'production.packaging', 'production.labels')));
   INSERT INTO fnd_users (tenant_id, auth_user_id, user_name, user_type) VALUES (200000000002, gen_random_uuid(), 'zz packer', 'TENANCY_USER') RETURNING user_id INTO u;
   INSERT INTO fnd_user_tenants (tenant_id, user_id) VALUES (200000000002, u);
@@ -34,8 +34,9 @@ DO $$
 DECLARE r jsonb; d boolean;
 BEGIN
   r := fnd_reports_get(200000000002, 'PRODUCTION');
-  INSERT INTO _t VALUES ('the administrator sees all seven, Baker''s lists first',
-      jsonb_array_length(r) = 7 AND r -> 0 ->> 'report_code' = 'bakers-list-1' AND r -> 0 ->> 'group_name' = 'Baker''s');
+  INSERT INTO _t VALUES ('the administrator sees all eight, Baker''s lists first, Invoicing last',
+      jsonb_array_length(r) = 8 AND r -> 0 ->> 'report_code' = 'bakers-list-1' AND r -> 0 ->> 'group_name' = 'Baker''s'
+      AND r -> 7 ->> 'report_code' = 'print-invoices' AND r -> 7 ->> 'group_name' = 'Invoicing');
   BEGIN UPDATE fnd_reports SET report_name = 'zz' WHERE report_code = 'bakers-list-1' AND tenant_id IS NULL; d := NOT FOUND; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('a seeded report can''t be changed', d);
   INSERT INTO _t VALUES ('every report takes production dates (required, tomorrow by default) and an optional production code',
@@ -43,11 +44,11 @@ BEGIN
                                  AND (p ->> 'default_from')::date = (now() AT TIME ZONE COALESCE(fnd_tenant_time_zone(200000000002), 'UTC'))::date + 1)
                     AND EXISTS (SELECT 1 FROM jsonb_array_elements(x -> 'parameters') p WHERE p ->> 'type' = 'PRODUCTION_CODE' AND NOT (p ->> 'required')::boolean))
          FROM jsonb_array_elements(r) x));
-  INSERT INTO _t VALUES ('the Packing List picks customers by invoices, Packing Labels by labels with a label stock (5160 by default), the others pick none',
+  INSERT INTO _t VALUES ('the Packing List picks customers by invoices, Packing Labels by labels with a label stock (5160 by default), Print Invoices by issued invoices, the others pick none',
       (SELECT p ->> 'customer_basis' FROM jsonb_array_elements(r) x, jsonb_array_elements(x -> 'parameters') p WHERE x ->> 'report_code' = 'packing-list' AND p ->> 'type' = 'CUSTOMER_LIST') = 'INVOICE'
       AND (SELECT p ->> 'customer_basis' FROM jsonb_array_elements(r) x, jsonb_array_elements(x -> 'parameters') p WHERE x ->> 'report_code' = 'packing-labels' AND p ->> 'type' = 'CUSTOMER_LIST') = 'LABELS'
       AND (SELECT p ->> 'default_value' FROM jsonb_array_elements(r) x, jsonb_array_elements(x -> 'parameters') p WHERE x ->> 'report_code' = 'packing-labels' AND p ->> 'type' = 'LABEL_STOCK') = 'AVERY_5160'
-      AND (SELECT count(*) FROM jsonb_array_elements(r) x, jsonb_array_elements(x -> 'parameters') p WHERE p ->> 'type' = 'CUSTOMER_LIST') = 2);
+      AND (SELECT count(*) FROM jsonb_array_elements(r) x, jsonb_array_elements(x -> 'parameters') p WHERE p ->> 'type' = 'CUSTOMER_LIST') = 3);
   BEGIN UPDATE fnd_report_parameters SET is_required = false WHERE param_key = 'dates'; d := NOT FOUND; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('a seeded report''s inputs can''t be changed', d);
   -- Packing Labels (bag labels) on the loaded Nov 23 orders (old BPS labels: Fifth Ave 26 boxes, York Street 8)
@@ -68,6 +69,8 @@ BEGIN
            FROM jsonb_array_elements(om_report_box_labels_get(200000000002, DATE '2026-11-23', DATE '2026-11-23', 'MORNING',
                   (SELECT array_agg(customer_id) FROM fnd_customers WHERE tenant_id = 200000000002 AND customer_name = 'FIFTH AVE FOODS'),
                   (SELECT jsonb_build_object(customer_id::text, jsonb_build_array(5, 12)) FROM fnd_customers WHERE tenant_id = 200000000002 AND customer_name = 'FIFTH AVE FOODS')) -> 'labels') x));
+    INSERT INTO _t VALUES ('packing list: old dates list the issued invoices (Nov 23 AM: 8 customers)',
+        jsonb_array_length(om_report_customers_get(200000000002, DATE '2026-11-23', DATE '2026-11-23', 'MORNING', 'INVOICE')) = 8);
     INSERT INTO _t VALUES ('packing labels: the customer list has route, stop and label counts (Fifth Ave 26, York 8)',
         (SELECT (c ->> 'label_count')::int FROM jsonb_array_elements(om_report_label_customers_get(200000000002, DATE '2026-11-23', DATE '2026-11-23', 'MORNING')) c WHERE c ->> 'customer_name' = 'FIFTH AVE FOODS') = 26
         AND (SELECT (c ->> 'label_count')::int FROM jsonb_array_elements(om_report_label_customers_get(200000000002, DATE '2026-11-23', DATE '2026-11-23', 'MORNING')) c WHERE c ->> 'customer_name' = 'YORK STREET CATERERS') = 8

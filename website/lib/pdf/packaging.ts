@@ -1,3 +1,4 @@
+import { degrees, rgb } from 'pdf-lib';
 import { cell, createWriter, ensure, footerPageNumbers, LETTER, money, newPage, qty, rule, text, wrap, type Writer } from './kit';
 
 export interface PackagingData {
@@ -23,7 +24,23 @@ export interface PackagingData {
 
 const X = { qty: 40, desc: 90, priceRight: 480, amountRight: 572 };
 
+/** A big pale "DRAFT" across the page, behind the text: the invoice has no number yet (not posted to AR). */
+function draftWatermark(w: Writer): void {
+  const size = 150;
+  const word = 'DRAFT';
+  const width = w.bold.widthOfTextAtSize(word, size);
+  const { width: pw, height: ph } = w.size;
+  const a = Math.PI / 4;   // 45 degrees, bottom-left to top-right, centred on the page
+  w.page.drawText(word, {
+    x: pw / 2 - (width / 2) * Math.cos(a) + (size * 0.35) * Math.sin(a),
+    y: ph / 2 - (width / 2) * Math.sin(a) - (size * 0.35) * Math.cos(a),
+    size, font: w.bold, color: rgb(0.86, 0.86, 0.86), rotate: degrees(45),
+  });
+}
+
 function invoiceHeader(w: Writer, inv: PackagingData['invoices'][number], copy: number, copies: number): void {
+  // Drafts (an early batch printed before Post Orders to AR) carry DRAFT on every page so nobody takes them as final (owner request 2026-11-29)
+  if (!inv.document_number) draftWatermark(w);
   text(w, 'INVOICE / PACKING LIST', { size: 16, bold: true }, 20);
   const top = w.y;
   cell(w, inv.document_number ?? 'DRAFT', X.qty, top, { size: 14, bold: true });

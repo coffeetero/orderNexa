@@ -139,7 +139,7 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
           </div>
           {/* Chrome's viewer: fit the page to the window width (about 125% on a 1920 screen) with the thumbnail pane closed,
               which FitH needs; Safari ignores these. */}
-          <iframe ref={(el) => { frame.current = el; setFrameEl(el); }} src={`${result.url}#view=FitH&navpanes=0`} title={result.title} className="w-full rounded-md border"
+          <iframe ref={(el) => { frame.current = el; setFrameEl(el); }} src={`${result.url}#view=Fit&navpanes=0`} title={result.title} className="w-full rounded-md border"
             style={{ height: frameHeight ?? '70vh' }} />
         </CardContent></Card>
   );
@@ -169,12 +169,12 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
         <div className="flex flex-wrap items-end gap-4">
           {kind === 'sales' ? (
             <>
-              <div><Label htmlFor="from" className="text-xs">From</Label><Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-              <div><Label htmlFor="to" className="text-xs">To</Label><Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+              <div><Label htmlFor="from" className="text-xs">From</Label><Input id="from" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setResult(null); }} /></div>
+              <div><Label htmlFor="to" className="text-xs">To</Label><Input id="to" type="date" value={to} onChange={(e) => { setTo(e.target.value); setResult(null); }} /></div>
             </>
           ) : (
             <>
-              <div><Label htmlFor="asof" className="text-xs">As of date</Label><Input id="asof" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} /></div>
+              <div><Label htmlFor="asof" className="text-xs">As of date</Label><Input id="asof" type="date" value={asOf} onChange={(e) => { setAsOf(e.target.value); setResult(null); }} /></div>
               {kind === 'statements' && (
                 <label className="flex h-10 items-center gap-2 text-sm">
                   <input type="checkbox" checked={includeCredits} onChange={(e) => setIncludeCredits(e.target.checked)} className="h-4 w-4 rounded border-input" />
@@ -189,7 +189,7 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
               <div><Label htmlFor="hz" className="text-xs">Weeks to project</Label><Input id="hz" type="number" min={1} max={52} value={horizon} onChange={(e) => setHorizon(e.target.value)} className="w-28" /></div>
             </>
           )}
-          <Button onClick={() => run(false)} disabled={busy || none} className="ml-auto gap-1.5"><Play className="h-4 w-4" />{busy ? 'Running…' : 'Run'}</Button>
+          <Button onClick={() => run(false)} disabled={busy || none} className="ml-auto gap-1.5"><Play className="h-4 w-4" />{busy ? 'Working…' : 'Preview'}</Button>
         </div>
         {needsInvoices && <p className="text-xs text-muted-foreground">Only active customers with an invoice {kind === 'sales' ? 'in this period' : 'on or before the as-of date'} are listed.</p>}
         {accounts === null ? <p className="text-sm text-muted-foreground">Loading customers…</p>
@@ -204,9 +204,9 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
           <div className="flex items-end gap-2 px-1">
             <div className="min-w-0 flex-1">
               <Label htmlFor="asof" className="text-xs">As of date</Label>
-              <Input id="asof" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} className="h-8 text-xs" />
+              <Input id="asof" type="date" value={asOf} onChange={(e) => { setAsOf(e.target.value); setResult(null); }} className="h-8 text-xs" />
             </div>
-            <Button size="sm" onClick={() => run(false)} disabled={busy || none} className="h-8 gap-1.5"><Play className="h-4 w-4" />{busy ? 'Running…' : 'Run'}</Button>
+            <Button size="sm" onClick={() => run(false)} disabled={busy || none} className="h-8 gap-1.5"><Play className="h-4 w-4" />{busy ? 'Working…' : 'Preview'}</Button>
           </div>
           {message && <p role="status" className={`px-1 text-xs ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
           {accounts === null ? <p className="px-2 text-xs text-muted-foreground">Loading customers…</p>
@@ -227,7 +227,7 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
               : <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">Click a customer name to see its open items.</p>}
           </TabsContent>
           <TabsContent value="pdf" forceMount className="data-[state=inactive]:hidden">
-            {resultCard || <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">Tick customers and click Run to make the report.</p>}
+            {resultCard || <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">Tick customers and click Preview to make the report.</p>}
           </TabsContent>
         </Tabs>
       ) : resultCard}

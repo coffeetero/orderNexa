@@ -29,9 +29,14 @@ DECLARE
     v_inv   record;
     v_list  jsonb := '[]'::jsonb;
     v_one   jsonb;
+    v_bill  bigint;
+    v_ship  bigint;
 BEGIN
     IF NOT bps.fnd_is_tenant_staff(p_tenant_id) THEN
         RAISE EXCEPTION 'Only tenant staff can print invoices';
+    END IF;
+    IF NOT bps.fnd_has_access('reports.print-invoices', 'R') THEN   -- the report's own access area (fnd_reports, Admin › Company Roles)
+        RAISE EXCEPTION 'Your role does not allow this report';
     END IF;
     IF p_from IS NULL OR p_to IS NULL OR p_to < p_from THEN
         RAISE EXCEPTION 'A valid from date and to date are required';
@@ -52,7 +57,8 @@ BEGIN
                 SELECT min(o.production_date) AS production_date, min(o.production_code) AS production_code
                   FROM ar_transaction_lines l
                   LEFT JOIN om_shipment_lines sl ON sl.shipment_line_id = l.shipment_line_id
-                  JOIN om_orders o ON o.order_id = COALESCE(l.order_id, sl.order_id)
+                  -- CASE, not COALESCE: under RLS Postgres won't use the order index through a COALESCE (it scanned every order)
+                  JOIN om_orders o ON o.order_id = CASE WHEN l.order_id IS NOT NULL THEN l.order_id ELSE sl.order_id END
                  WHERE l.ar_transaction_id = t.ar_transaction_id) os ON t.production_run_id IS NULL
          WHERE t.tenant_id = p_tenant_id AND t.transaction_type = 'INV' AND t.status <> 'CANCELLED'
            AND t.customer_id = ANY (p_customer_ids)
@@ -62,13 +68,16 @@ BEGIN
            AND (v_code IS NULL OR COALESCE(r.production_code, os.production_code) = v_code)
          ORDER BY 6, 7, t.document_number
     LOOP
+        -- the addresses picked first: compared inside the query, the pick ran once per contact point under RLS (1 s each)
+        v_bill := bps.fnd_customer_address_pick(p_tenant_id, v_inv.customer_id, 'BILL');
+        v_ship := bps.fnd_customer_address_pick(p_tenant_id, v_inv.customer_id, 'SHIP');
         WITH ln AS (
             SELECT l.line_number, l.source_type, l.quantity, l.unit_price, l.amount, l.item_description,
                    i.item_number, i.item_name, (SELECT u.uom_name FROM fnd_uom u WHERE u.uom_id = i.uom_id) AS unit_name, o.order_id, o.department_event, o.snapshot_data, oc.customer_number AS order_cus_no,
                    upper(btrim(oc.customer_type)) AS order_cus_type
               FROM ar_transaction_lines l
               LEFT JOIN om_shipment_lines sl ON sl.shipment_line_id = l.shipment_line_id
-              LEFT JOIN om_orders o ON o.order_id = COALESCE(l.order_id, sl.order_id)
+              LEFT JOIN om_orders o ON o.order_id = CASE WHEN l.order_id IS NOT NULL THEN l.order_id ELSE sl.order_id END   -- CASE: see above
               LEFT JOIN fnd_customers oc ON oc.customer_id = o.customer_id
               LEFT JOIN fnd_items i ON i.item_id = l.item_id
              WHERE l.ar_transaction_id = v_inv.ar_transaction_id
@@ -99,10 +108,10 @@ BEGIN
                  'customer_number', bps.fnd_customer_number_format(v_ten.customer_number_mask, c.customer_number),
                  'address_lines', COALESCE((SELECT jsonb_agg(a) FROM regexp_split_to_table(btrim(COALESCE((
                        SELECT cp.value FROM fnd_contact_points cp
-                        WHERE cp.contact_point_id = bps.fnd_customer_address_pick(p_tenant_id, c.customer_id, 'BILL')), '')), '\s*\n\s*') a WHERE a <> ''), '[]'::jsonb),
+                        WHERE cp.contact_point_id = v_bill), '')), '\s*\n\s*') a WHERE a <> ''), '[]'::jsonb),
                  -- the Shipping address's delivery instructions, printed at the bottom (the invoice travels as the bill of lading)
                  'delivery_instructions', (SELECT cp.instructions FROM fnd_contact_points cp
-                                            WHERE cp.contact_point_id = bps.fnd_customer_address_pick(p_tenant_id, c.customer_id, 'SHIP')),
+                                            WHERE cp.contact_point_id = v_ship),
                  -- a PHONE contact point; migrated customers have their phone only as "Phone1: ..." in the Legacy Data note
                  'phone', (SELECT COALESCE(CASE WHEN cp.type = 'PHONE' THEN cp.value END,
                                            btrim(substring(cp.value FROM 'Phone1:\s*([^\n]+)')))

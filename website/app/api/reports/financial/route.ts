@@ -117,7 +117,7 @@ export async function POST(request: Request) {
     title = spec.title;
     const names = (data.accounts as { customer_name: string }[]).map((a) => a.customer_name);
     pieces.push({
-      customerId: customerIds.length === 1 ? customerIds[0] : null, title, fileName: `${base.title.toLowerCase().replace(/\s+/g, '-')}-${stamp}.pdf`, bytes: combined,
+      customerId: customerIds.length === 1 ? customerIds[0] : null, title, fileName: `${base.title} - ${stamp}.pdf`, bytes: combined,
       parameters: { kind, as_of: asOf ?? null, from: from ?? null, to: to ?? null, lookback_weeks: body?.lookback_weeks ?? null, horizon_weeks: body?.horizon_weeks ?? null, customer_ids: customerIds, customer_names: names },
     });
   }
@@ -137,5 +137,7 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json({ data: { title, file_name: pieces[0]?.fileName ?? 'report.pdf', pdf_base64: toB64(combined), saved_ids: savedIds } });
+  // download name "<report> - <date>.pdf" (owner request 2026-11-29); one customer's statement keeps its own name
+  const fileName = kind === 'statements' && pieces.length === 1 ? pieces[0].fileName : `${base.title} - ${stamp}.pdf`;
+  return NextResponse.json({ data: { title, file_name: fileName, pdf_base64: toB64(combined), saved_ids: savedIds } });
 }

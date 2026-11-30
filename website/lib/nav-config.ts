@@ -61,7 +61,6 @@ export const tenantNav: NavMenu[] = [
           { label: 'Order Analysis', href: '/production/analysis', soon: true },
           { label: 'Production Reports', href: '/production/packaging', divider: true }, // the reports hub: Baker's lists, packing reports and labels (2026-11-29)
           { label: 'Post Orders to AR', href: '/production/post-to-ar', divider: true },
-          { label: 'Print Invoices', href: '/production/invoices' }, // end of Production (2026-11-29)
         ],
       },
       {

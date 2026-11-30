@@ -65,7 +65,8 @@ INSERT INTO bps.fnd_areas (area_key, module, area_name, audience, display_order)
   ('reports.item-packing-summary', 'Production Reports', 'Item Packing Summary',               'TENANT', 213),
   ('reports.packing-manager',      'Production Reports', 'Packing Manager''s List',            'TENANT', 214),
   ('reports.category-packing',     'Production Reports', 'Item Category Packing by Customer',  'TENANT', 215),
-  ('reports.packing-labels',       'Production Reports', 'Packing Labels',                     'TENANT', 216)
+  ('reports.packing-labels',       'Production Reports', 'Packing Labels',                     'TENANT', 216),
+  ('reports.print-invoices',       'Production Reports', 'Print Invoices',                     'TENANT', 217)
 ON CONFLICT (area_key) DO UPDATE SET module = EXCLUDED.module, area_name = EXCLUDED.area_name, display_order = EXCLUDED.display_order;
 
 INSERT INTO bps.fnd_reports (tenant_id, report_code, report_name, description, group_name, group_order, sort_order, kind,
@@ -77,7 +78,7 @@ INSERT INTO bps.fnd_reports (tenant_id, report_code, report_name, description, g
    'By dough, then production time (AM, PM…), then shape and weight, with each item''s machine setting. Printing records the print time, so a later change to an order is flagged.',
    'Baker''s', 10, 20, 'SYSTEM', 'bakers', 2, 'reports.bakers-list-2'),
   (NULL, 'packing-list', 'Packing List',
-   'The invoice that goes in the bag, with orders grouped by department or event. A draft prints without a number; Post Orders to AR gives invoices their numbers. Printing only records that the list was printed.',
+   'The invoice that goes in the bag, with orders grouped by department or event. Drafts from Post Orders to Production print without a number (Post Orders to AR numbers them); issued invoices, including the old system''s, print with theirs. Printing only records that the list was printed.',
    'Packing', 20, 10, 'SYSTEM', 'packaging', NULL, 'reports.packing-list'),
   (NULL, 'item-packing-summary', 'Item Packing Summary',
    'One card per item and production time: recipes (1 lb of dough each), full trays and items left, from the items sold, with Scooper and Mixer sign-off lines. Only items whose category requires baking.',
@@ -90,7 +91,10 @@ INSERT INTO bps.fnd_reports (tenant_id, report_code, report_name, description, g
    'Packing', 20, 40, 'SYSTEM', 'category_packing', NULL, 'reports.category-packing'),
   (NULL, 'packing-labels', 'Packing Labels',
    'One label per bag or box (the old BPS labels): the department or event and customer, the items in it (more continue on a "…" label), the bag type, its number for the customer (3/26), the date and time, the route and the stop. Items are split into bags by each item''s capacity; what is left of several items going into the same bag type shares a bag while it fits. Pick the label stock, the customers, and which labels to print (First / Last, to reprint some). Print at actual size (100%).',
-   'Labels', 30, 10, 'SYSTEM', 'box_labels', NULL, 'reports.packing-labels')
+   'Labels', 30, 10, 'SYSTEM', 'box_labels', NULL, 'reports.packing-labels'),
+  (NULL, 'print-invoices', 'Print Invoices',
+   'The customers'' invoices for these production dates, in the old BPS invoice layout, grouped by department or event. Issued invoices only (old and new); printing changes nothing.',
+   'Invoicing', 40, 10, 'SYSTEM', 'invoices', NULL, 'reports.print-invoices')
 ON CONFLICT (COALESCE(tenant_id, 0), report_code) DO UPDATE SET
   report_name = EXCLUDED.report_name, description = EXCLUDED.description, group_name = EXCLUDED.group_name,
   group_order = EXCLUDED.group_order, sort_order = EXCLUDED.sort_order, run_kind = EXCLUDED.run_kind, run_list = EXCLUDED.run_list,
@@ -106,12 +110,14 @@ CREATE TABLE IF NOT EXISTS bps.fnd_report_parameters (
   label           text   NOT NULL CONSTRAINT chk_fnd_report_parameters_label CHECK (btrim(label) <> '' AND length(label) <= 60),
   is_required     boolean NOT NULL DEFAULT false,
   default_rule    text   CONSTRAINT chk_fnd_report_parameters_default CHECK (default_rule IN ('TOMORROW', 'TODAY', 'ALL')),
-  customer_basis  text   CONSTRAINT chk_fnd_report_parameters_basis CHECK (customer_basis IN ('ORDER', 'INVOICE', 'LABELS')),
+  customer_basis  text   CONSTRAINT chk_fnd_report_parameters_basis CHECK (customer_basis IN ('ORDER', 'INVOICE', 'PRINT', 'LABELS')),
   list_label      text,
   default_value   text,
   CONSTRAINT uq_fnd_report_parameters UNIQUE (report_id, param_key),
   CONSTRAINT chk_fnd_report_parameters_customers CHECK ((param_type = 'CUSTOMER_LIST') = (customer_basis IS NOT NULL))
 );
+ALTER TABLE bps.fnd_report_parameters DROP CONSTRAINT IF EXISTS chk_fnd_report_parameters_basis;
+ALTER TABLE bps.fnd_report_parameters ADD CONSTRAINT chk_fnd_report_parameters_basis CHECK (customer_basis IN ('ORDER', 'INVOICE', 'PRINT', 'LABELS'));
 COMMENT ON TABLE bps.fnd_report_parameters IS 'Each report''s inputs, in order. param_type is one of the input kinds the Production Reports screen draws.';
 COMMENT ON COLUMN bps.fnd_report_parameters.default_rule IS 'TOMORROW / TODAY for dates, ALL for a production code (no code picked).';
 COMMENT ON COLUMN bps.fnd_report_parameters.customer_basis IS 'CUSTOMER_LIST only: list customers by their orders (ORDER), invoices (INVOICE), or with their label counts, route and stop (LABELS).';
@@ -139,7 +145,8 @@ SELECT r.report_id, p.ord, p.k, p.t, p.l, p.req, p.def, p.basis, p.lst, p.dv
     (NULL,       20, 'production_code', 'PRODUCTION_CODE', 'Production code',  false, 'ALL',      NULL,       NULL,       NULL),
     ('packing-list',   30, 'customers',   'CUSTOMER_LIST', 'Customers',        true,  NULL,       'INVOICE',  'Invoices', NULL),
     ('packing-labels', 25, 'label_stock', 'LABEL_STOCK',   'Label stock',      true,  NULL,       NULL,       NULL,       'AVERY_5160'),
-    ('packing-labels', 30, 'customers',   'CUSTOMER_LIST', 'Customers',        true,  NULL,       'LABELS',   'Labels',   NULL)
+    ('packing-labels', 30, 'customers',   'CUSTOMER_LIST', 'Customers',        true,  NULL,       'LABELS',   'Labels',   NULL),
+    ('print-invoices', 30, 'customers',   'CUSTOMER_LIST', 'Customers',        true,  NULL,       'PRINT',    'Invoices', NULL)
   ) p(code, ord, k, t, l, req, def, basis, lst, dv) ON p.code IS NULL OR p.code = r.report_code
  WHERE r.tenant_id IS NULL
 ON CONFLICT (report_id, param_key) DO UPDATE SET sort_order = EXCLUDED.sort_order, param_type = EXCLUDED.param_type, label = EXCLUDED.label,

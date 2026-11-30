@@ -1,3 +1,4 @@
+import { PDFDocument } from 'pdf-lib';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff, toInt } from '@/lib/api/nav';
@@ -15,8 +16,12 @@ export const runtime = 'nodejs';
 
 const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
-function pdfResponse(bytes: Uint8Array, filename: string): Response {
-  return new Response(new Uint8Array(bytes), {
+/** Sends the PDF with its file name, and sets the PDF's title to the same name (viewers show it and use it when saving). */
+async function pdfResponse(bytes: Uint8Array, filename: string): Promise<Response> {
+  const doc = await PDFDocument.load(bytes);
+  doc.setTitle(filename.replace(/\.pdf$/i, ''), { showInWindowTitleBar: true });
+  const out = await doc.save();
+  return new Response(new Uint8Array(out), {
     headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${filename}"`, 'Cache-Control': 'no-store' },
   });
 }
@@ -51,7 +56,9 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const args = { p_tenant_id: tenantId, p_from: body.from, p_to: body.to, p_production_code: code };
   const label = `${body.from}${body.from === body.to ? '' : ` to ${body.to}`}${code ? ` ${code}` : ''}`;
-  const name = `${report}-${body.from}${body.from === body.to ? '' : `-to-${body.to}`}.pdf`;
+  // file name: "<report name> - <date>.pdf" (owner request 2026-11-29), e.g. "Packing Labels - 2026-11-23.pdf"
+  const reportName = (typeof body.report_name === 'string' ? body.report_name : report).replace(/[^A-Za-z0-9 #'&().,-]/g, '').trim().slice(0, 60) || report;
+  const name = `${reportName} - ${body.from}${body.from === body.to ? '' : ` to ${body.to}`}.pdf`;
 
   if (report === 'bakers') {
     const list = body.list === 2 ? 2 : 1;

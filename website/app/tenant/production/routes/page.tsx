@@ -16,6 +16,7 @@ export default async function RoutesReportPage() {
       report="delivery"
       title={"Route Delivery Report"}
       description={"The driver's sheet: stops by delivery date and route with their invoices and items. Own-fleet deliveries only."}
+      fullWidth
     />
   );
 }
