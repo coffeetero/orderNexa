@@ -4,7 +4,7 @@
 --     (copies are tenant reports, step 2 in docs/backlog.md section 17).
 --   - Each report has its own access area (fnd_areas, module "Production Reports"), so Admin › Company Roles shows one
 --     checkbox per report; a user sees and runs only the reports their roles allow. Everything is granted through roles.
---   - Groups (Baker's, Packing, Labels) are for display only: group_name and group_order on the report.
+--   - Groups (Baker's, Packing, Routing, Invoicing) are for display only: group_name and group_order on the report.
 --   - run_kind / run_list: how the Production Reports screen runs a system report.
 --   - fnd_report_parameters: each report's inputs (date range, production code, customer list…), drawn by the screen in
 --     order; types come from a fixed list the screen knows how to draw (add a type there and here together).
@@ -66,7 +66,9 @@ INSERT INTO bps.fnd_areas (area_key, module, area_name, audience, display_order)
   ('reports.packing-manager',      'Production Reports', 'Packing Manager''s List',            'TENANT', 214),
   ('reports.category-packing',     'Production Reports', 'Item Category Packing by Customer',  'TENANT', 215),
   ('reports.packing-labels',       'Production Reports', 'Packing Labels',                     'TENANT', 216),
-  ('reports.print-invoices',       'Production Reports', 'Print Invoices',                     'TENANT', 217)
+  ('reports.print-invoices',       'Production Reports', 'Print Invoices',                     'TENANT', 217),
+  ('reports.bill-of-lading',       'Production Reports', 'Bill of Lading',                     'TENANT', 218),
+  ('reports.delivery-report',      'Production Reports', 'Route Delivery Report',              'TENANT', 219)
 ON CONFLICT (area_key) DO UPDATE SET module = EXCLUDED.module, area_name = EXCLUDED.area_name, display_order = EXCLUDED.display_order;
 
 INSERT INTO bps.fnd_reports (tenant_id, report_code, report_name, description, group_name, group_order, sort_order, kind,
@@ -80,6 +82,9 @@ INSERT INTO bps.fnd_reports (tenant_id, report_code, report_name, description, g
   (NULL, 'packing-list', 'Packing List',
    'The invoice that goes in the bag, with orders grouped by department or event. Drafts from Post Orders to Production print without a number (Post Orders to AR numbers them); issued invoices, including the old system''s, print with theirs. Printing only records that the list was printed.',
    'Packing', 20, 10, 'SYSTEM', 'packaging', NULL, 'reports.packing-list'),
+  (NULL, 'bill-of-lading', 'Bill of Lading',
+   'The invoice layout without prices, from the approved orders (prints before Post Orders to AR): one per customer, production date and time, in route stop order, with the orders grouped by department or event, the route, stop and driver, the bag and box count (as on the Packing Labels) and lines for the receiver''s name, signature and time. Printing changes nothing.',
+   'Packing', 20, 15, 'SYSTEM', 'bill_of_lading', NULL, 'reports.bill-of-lading'),
   (NULL, 'item-packing-summary', 'Item Packing Summary',
    'One card per item and production time: recipes (1 lb of dough each), full trays and items left, from the items sold, with Scooper and Mixer sign-off lines. Only items whose category requires baking.',
    'Packing', 20, 20, 'SYSTEM', 'item_packing', NULL, 'reports.item-packing-summary'),
@@ -91,7 +96,10 @@ INSERT INTO bps.fnd_reports (tenant_id, report_code, report_name, description, g
    'Packing', 20, 40, 'SYSTEM', 'category_packing', NULL, 'reports.category-packing'),
   (NULL, 'packing-labels', 'Packing Labels',
    'One label per bag or box (the old BPS labels): the department or event and customer, the items in it (more continue on a "…" label), the bag type, its number for the customer (3/26), the date and time, the route and the stop. Items are split into bags by each item''s capacity; what is left of several items going into the same bag type shares a bag while it fits. Pick the label stock, the customers, and which labels to print (First / Last, to reprint some). Print at actual size (100%).',
-   'Labels', 30, 10, 'SYSTEM', 'box_labels', NULL, 'reports.packing-labels'),
+   'Packing', 20, 50, 'SYSTEM', 'box_labels', NULL, 'reports.packing-labels'),   -- Labels group folded into Packing (2026-11-30)
+  (NULL, 'delivery-report', 'Route Delivery Report',
+   'The driver''s sheet: stops by delivery date and route with their invoices and items. Own-fleet deliveries only; needs the orders posted to production. Printing records the print time.',
+   'Routing', 30, 10, 'SYSTEM', 'delivery', NULL, 'reports.delivery-report'),
   (NULL, 'print-invoices', 'Print Invoices',
    'The customers'' invoices for these production dates, in the old BPS invoice layout, grouped by department or event. Issued invoices only (old and new); printing changes nothing.',
    'Invoicing', 40, 10, 'SYSTEM', 'invoices', NULL, 'reports.print-invoices')
@@ -146,7 +154,8 @@ SELECT r.report_id, p.ord, p.k, p.t, p.l, p.req, p.def, p.basis, p.lst, p.dv
     ('packing-list',   30, 'customers',   'CUSTOMER_LIST', 'Customers',        true,  NULL,       'INVOICE',  'Invoices', NULL),
     ('packing-labels', 25, 'label_stock', 'LABEL_STOCK',   'Label stock',      true,  NULL,       NULL,       NULL,       'AVERY_5160'),
     ('packing-labels', 30, 'customers',   'CUSTOMER_LIST', 'Customers',        true,  NULL,       'LABELS',   'Labels',   NULL),
-    ('print-invoices', 30, 'customers',   'CUSTOMER_LIST', 'Customers',        true,  NULL,       'PRINT',    'Invoices', NULL)
+    ('print-invoices', 30, 'customers',   'CUSTOMER_LIST', 'Customers',        true,  NULL,       'PRINT',    'Invoices', NULL),
+    ('bill-of-lading', 30, 'customers',   'CUSTOMER_LIST', 'Customers',        true,  NULL,       'ORDER',    'Orders',   NULL)
   ) p(code, ord, k, t, l, req, def, basis, lst, dv) ON p.code IS NULL OR p.code = r.report_code
  WHERE r.tenant_id IS NULL
 ON CONFLICT (report_id, param_key) DO UPDATE SET sort_order = EXCLUDED.sort_order, param_type = EXCLUDED.param_type, label = EXCLUDED.label,
@@ -174,6 +183,23 @@ BEGIN
     DELETE FROM bps.fnd_areas WHERE area_key IN ('production.report', 'production.packaging', 'production.labels');
   END IF;
 END $$;
+
+-- Bill of Lading (2026-11-29): roles that print the Packing List get it too, once (later changes in Company Roles stay)
+INSERT INTO bps.fnd_role_area_access (tenant_id, role_id, area_key, can_read, can_write, can_approve, can_void, can_delete)
+SELECT a.tenant_id, a.role_id, 'reports.bill-of-lading', a.can_read, a.can_write, a.can_approve, a.can_void, a.can_delete
+  FROM bps.fnd_role_area_access a
+ WHERE a.area_key = 'reports.packing-list'
+   AND NOT EXISTS (SELECT 1 FROM bps.fnd_role_area_access x WHERE x.area_key = 'reports.bill-of-lading')
+ON CONFLICT (role_id, area_key) DO NOTHING;
+
+-- Route Delivery Report (moved into Production Reports 2026-11-30): every staff user could print it, so every company role
+-- gets it, once (later changes in Company Roles stay)
+INSERT INTO bps.fnd_role_area_access (tenant_id, role_id, area_key, can_read)
+SELECT r.tenant_id, r.role_id, 'reports.delivery-report', true
+  FROM bps.fnd_roles r
+ WHERE r.tenant_id IS NOT NULL AND r.role_audience = 'TENANT'
+   AND NOT EXISTS (SELECT 1 FROM bps.fnd_role_area_access x WHERE x.area_key = 'reports.delivery-report')
+ON CONFLICT (role_id, area_key) DO NOTHING;
 
 -- system roles (Company Administrator) get every area, the new ones included
 DO $$ DECLARE t record; BEGIN

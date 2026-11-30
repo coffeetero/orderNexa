@@ -31,6 +31,10 @@ Steps 1 to 4 must go together: between them, the old functions read columns that
 
 Report catalog (same round, after the above): `migration/add_fnd_reports.sql` (fnd_reports, one access area per report; roles with the old production.report / packaging / labels areas get the new ones, then the old areas are removed), then functions fnd_reports_get, om_report_bakers_get, om_report_labels_get, om_report_packaging_issue, om_report_item_packing_get, om_report_packing_manager_get, om_report_category_packing_get, om_report_box_labels_get (now with label ranges; checks reports.packing-labels), om_report_label_customers_get, om_report_customers_get (Packing List also lists issued invoices, 2026-11-29), ar_invoices_print_get (checks reports.print-invoices) (each checks its report's area).
 
+Bill of Lading (2026-11-29, Production Reports › Packing): re-run `migration/add_fnd_reports.sql` (adds the report, its area reports.bill-of-lading, given once to roles that have the Packing List), then functions `om_pack_boxes_build` (the bag split, now shared), `om_report_box_labels_get` (uses it) and `om_report_bill_of_lading_get`.
+
+Routing group (2026-11-30): the same `migration/add_fnd_reports.sql` re-run moves Packing Labels into Packing (the Labels group is gone) and adds the Route Delivery Report under Routing (area reports.delivery-report, given once to every company role, as every staff user could print it); then function `om_report_delivery_get` (now checks that area). The website deploy removes the Post-Production › Route Delivery Reports menu entry and page.
+
 API → function clean-up (same round): new functions fnd_valueset_values_get, om_standing_order_codes_get, fnd_user_name_get, fnd_user_access_get, fnd_user_profile (get / save), fnd_customer_by_slug_get, ar_customer_payments_get, and inv_item_setup (now returns box_code); load them before the website deploy that calls them. Roles other than Company Administrator only see reports the old areas gave them.
 
 ## Final cutover

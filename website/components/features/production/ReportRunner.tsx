@@ -13,7 +13,7 @@ import { ChevronDown, ChevronRight, Download, RefreshCw } from 'lucide-react';
 import { HoverTip } from '@/components/bps/HoverTip';
 import { LABEL_STOCK_NAMES, isLabelStock, type LabelStock } from '@/lib/label-stocks';
 
-export type ReportKind = 'bakers' | 'packaging' | 'invoices' | 'delivery' | 'item_packing' | 'packing_manager' | 'category_packing' | 'box_labels';
+export type ReportKind = 'bakers' | 'packaging' | 'invoices' | 'delivery' | 'item_packing' | 'packing_manager' | 'category_packing' | 'box_labels' | 'bill_of_lading';
 
 interface Defaults {
   from_date: string;

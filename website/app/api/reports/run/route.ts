@@ -10,6 +10,7 @@ import { boxLabelsPdf, isLabelStock, type BoxLabelsData } from '@/lib/pdf/box-la
 import { deliveryPdf, type DeliveryData } from '@/lib/pdf/delivery';
 import { packagingPdf, type PackagingData } from '@/lib/pdf/packaging';
 import { invoicesPdf, type InvoicesData } from '@/lib/pdf/invoices';
+import { billOfLadingPdf, type BillOfLadingData } from '@/lib/pdf/bill-of-lading';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -43,12 +44,12 @@ export async function POST(request: Request) {
   }
   const report = typeof body.report === 'string' ? body.report : '';
   const tenantId = toInt(body.tenant_id);
-  if (!['bakers', 'packaging', 'invoices', 'delivery', 'item_packing', 'packing_manager', 'category_packing', 'box_labels'].includes(report) || tenantId === null || !isDate(body.from) || !isDate(body.to)) {
+  if (!['bakers', 'packaging', 'invoices', 'delivery', 'item_packing', 'packing_manager', 'category_packing', 'box_labels', 'bill_of_lading'].includes(report) || tenantId === null || !isDate(body.from) || !isDate(body.to)) {
     return fail('report, tenant_id, from and to (YYYY-MM-DD) are required');
   }
   const code = typeof body.production_code === 'string' && body.production_code.trim() !== '' ? body.production_code : null;
   const ids = Array.isArray(body.customer_ids) ? body.customer_ids.map(toInt).filter((n): n is number => n !== null) : [];
-  if ((report === 'box_labels' || report === 'packaging' || report === 'invoices') && ids.length === 0) return fail('Select at least one customer');
+  if ((report === 'box_labels' || report === 'packaging' || report === 'invoices' || report === 'bill_of_lading') && ids.length === 0) return fail('Select at least one customer');
 
   const auth = await requireStaff();
   if (!auth.ok) return auth.response;
@@ -113,6 +114,13 @@ export async function POST(request: Request) {
     const { data, error } = await supabase.rpc('om_report_packaging_issue', { ...args, p_customer_ids: ids });
     if (error) return fail(error.message);
     return pdfResponse(await packagingPdf(data as PackagingData, label), name);
+  }
+  if (report === 'bill_of_lading') {
+    const { data, error } = await supabase.rpc('om_report_bill_of_lading_get', { ...args, p_customer_ids: ids });
+    if (error) return fail(error.message);
+    const d = data as BillOfLadingData;
+    if (!d.documents.length) return fail('No orders for the selected customers and dates.');
+    return pdfResponse(await billOfLadingPdf(d), name);
   }
   if (report === 'invoices') {
     const { data, error } = await supabase.rpc('ar_invoices_print_get', { ...args, p_customer_ids: ids });

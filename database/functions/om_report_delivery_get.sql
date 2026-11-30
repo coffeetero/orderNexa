@@ -2,7 +2,8 @@
 -- om_report_delivery_get
 -- Route Delivery Report: the driver's sheet. Own-fleet shipments (delivery method is_own_fleet, or none set) for runs
 -- with production date in [p_from, p_to] (one code when given), grouped by delivery date and route, one stop per ship-to
--- customer with its address, the invoice numbers carried and the items. Staff only; does not stamp prints.
+-- customer with its address, the invoice numbers carried and the items. Staff whose role has the report's area
+-- (reports.delivery-report, Production Reports › Routing, 2026-11-30); does not stamp prints.
 -- Order: delivery date, route sort order (routes stamped by Process run from Routes Maintenance; shipments without a
 -- stamped route last, by their route text), stop number, customer name.
 -- Returns { stops: [{ delivery_date, route, route_code, route_name, stop_no, shipment_number, customer_name, customer_number,
@@ -20,6 +21,9 @@ DECLARE
 BEGIN
     IF NOT bps.fnd_is_tenant_staff(p_tenant_id) THEN
         RAISE EXCEPTION 'Only tenant staff can run reports';
+    END IF;
+    IF NOT bps.fnd_has_access('reports.delivery-report', 'R') THEN   -- the report's own access area (fnd_reports, Admin › Company Roles)
+        RAISE EXCEPTION 'Your role does not allow this report';
     END IF;
     IF p_from IS NULL OR p_to IS NULL OR p_to < p_from THEN
         RAISE EXCEPTION 'A valid from date and to date are required';

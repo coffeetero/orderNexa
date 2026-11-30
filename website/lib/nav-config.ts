@@ -59,7 +59,7 @@ export const tenantNav: NavMenu[] = [
         items: [
           { label: 'Post Orders to Production', href: '/production/process' },
           { label: 'Order Analysis', href: '/production/analysis', soon: true },
-          { label: 'Production Reports', href: '/production/packaging', divider: true }, // the reports hub: Baker's lists, packing reports and labels (2026-11-29)
+          { label: 'Production Reports', href: '/production/packaging', divider: true }, // the reports hub: Baker's lists, packing reports, routing and invoicing (2026-11-29)
           { label: 'Post Orders to AR', href: '/production/post-to-ar', divider: true },
         ],
       },
@@ -67,7 +67,6 @@ export const tenantNav: NavMenu[] = [
         // Fleet management, to be designed.
         heading: 'Post-Production', // was Delivery (2026-11-29)
         items: [
-          { label: 'Route Delivery Reports', href: '/production/routes' },
           { label: 'Confirm Deliveries', href: '/production/deliveries' },
           { label: 'Routes Maintenance', href: '/delivery/routes', area: 'delivery.routes' },
           { label: 'Vehicles', href: '/delivery/vehicles', soon: true },
