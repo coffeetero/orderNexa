@@ -39,7 +39,7 @@ BEGIN
         'item_number',       COALESCE(i.item_number, ''),
         'item_name',         i.item_name,
         'quantity',          so.quantity,
-        'prep_options',      so.prep_options
+        'prep_options',      bps.om_prep_options_current(so.prep_options)   -- current prep item numbers and names
       )
       ORDER BY i.item_number
     )

@@ -570,7 +570,6 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
           clearable
           alwaysOpen
           listStaysOpen
-          hideSearchIcon
           clearSearchOnFocus
           contentClassName="[&_[role=option]_span]:text-[10px]"
           triggerClassName="[&_input]:text-[10px]"

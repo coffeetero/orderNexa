@@ -91,7 +91,7 @@ BEGIN
            COALESCE(jsonb_agg(jsonb_build_object(
                'item_id', i.item_id, 'item_number', i.item_number, 'item_name', i.item_name,
                'quantity', CASE WHEN io.n * 2 >= (SELECT COUNT(*) FROM ord) THEN bq.qty ELSE 0 END,
-               'prep_options', COALESCE(bp.prep, '[]'::jsonb),
+               'prep_options', bps.om_prep_options_current(bp.prep),   -- current prep item numbers and names
                'orders_with_item', io.n,
                'regular', io.n * 2 >= (SELECT COUNT(*) FROM ord))
              ORDER BY i.item_number), '[]'::jsonb)

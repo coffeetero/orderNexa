@@ -119,8 +119,9 @@ BEGIN
                         'unit_discount',        l.unit_discount,
                         'extended_amount',      COALESCE(l.extended_amount, 0),
                         'prep_fee',             l.prep_fee,
+                        'prep_fee_typed',       l.prep_fee_typed,
                         'allowed_prep_options', COALESCE(prep_allowed.allowed_prep_options, '[]'::JSONB),
-                        'prep_options',         COALESCE(l.prep_options, '[]'::JSONB),
+                        'prep_options',         bps.om_prep_options_current(l.prep_options),   -- current prep item numbers and names
                         'is_scored',            FALSE,
                         'can_score',            FALSE,
                         'is_sample',            l.is_sample

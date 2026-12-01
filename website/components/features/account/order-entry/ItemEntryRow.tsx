@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { OrderEntryItem, PrepOption } from '@/lib/types';
-import { prepApplies } from '@/lib/orders/prep-fees';
+import { prepApplies, prepPriced } from '@/lib/orders/prep-fees';
 import { PrepEntryField } from './PrepEntryField';
 
 /** Shared label row height so control inputs align on one baseline (h-9). */
@@ -25,11 +25,6 @@ interface ItemEntryRowProps {
   onCommit: (item: OrderEntryItem, quantity: number, prep: PrepOption[]) => void;
   /** Prep codes typed that the item does not have. */
   onPrepUnknown?: (text: string) => void;
-  /** Display-only current order number/reference. */
-  orderNumber: string;
-  /** Invoice number once issued, or Draft / Not invoiced / New (read only). */
-  invoiceLabel: string;
-  invoiceIssued: boolean;
   /** Customer purchase order number for this order. */
   poNumber: string;
   onPoNumberChange: (value: string) => void;
@@ -50,9 +45,6 @@ export function ItemEntryRow({
   qtyRef,
   onCommit,
   onPrepUnknown,
-  orderNumber,
-  invoiceLabel,
-  invoiceIssued,
   poNumber,
   onPoNumberChange,
   deliveryAmount,
@@ -87,29 +79,26 @@ export function ItemEntryRow({
       lastItemRef.current = item;
       // Pre-fill qty input with 1 (or blank for user to type)
       setQtyValue('');
-      // The item's default prep options are ticked; an item with prep options goes to the Prep field, others to Qty
+      // The item's default prep options are ticked; the cursor goes to Qty (Prep Options follows it)
       setPrepItem(item);
-      setPrep((item.default_prep_options ?? []).filter(prepApplies));
+      setPrep((item.default_prep_options ?? []).filter((o) => prepApplies(o) && prepPriced(o)));   // not one the customer's books don't price (owner 2026-12-01)
       requestAnimationFrame(() => {
-        if (item.allowed_prep_options?.length && prepRef.current) {
-          prepRef.current.focus();
-        } else if (qtyRef.current) {
-          qtyRef.current.focus();
-          qtyRef.current.select();
-        }
+        qtyRef.current?.focus();
+        qtyRef.current?.select();
       });
     },
     [qtyRef],
   );
 
-  const commitEntry = useCallback(() => {
+  // Enter in Qty, or in Prep Options (with the options just chosen there); without a quantity the cursor goes back to Qty
+  const commitEntry = useCallback((prepNow?: PrepOption[]) => {
     const item = lastItemRef.current ?? selectedItem;
     if (!item) return;
     const qty = parseFloat(qtyValue);
-    if (!Number.isFinite(qty) || qty <= 0) return;
-    onCommit(item, qty, prep);
+    if (!Number.isFinite(qty) || qty <= 0) { qtyRef.current?.focus(); qtyRef.current?.select(); return; }
+    onCommit(item, qty, prepNow ?? prep);
     resetRow();
-  }, [selectedItem, qtyValue, prep, onCommit, resetRow]);
+  }, [selectedItem, qtyValue, prep, onCommit, resetRow, qtyRef]);
 
   const handleQtyKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -124,7 +113,7 @@ export function ItemEntryRow({
   return (
     <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5 px-3 py-2 border-b border-border/60 bg-muted/20">
       {/* Item Search */}
-      <div className="flex min-h-0 flex-[1.2_1_346px] min-w-[260px] flex-col gap-1">
+      <div className="flex min-h-0 flex-[1.2_1_173px] min-w-[130px] flex-col gap-1">
         <Label htmlFor="item-search" className={CONTROL_LABEL}>
           Item
         </Label>
@@ -138,6 +127,8 @@ export function ItemEntryRow({
           getSearchText={(item) => `${item.item_number} ${item.item_name} ${item.category ?? ''}`}
           getParentId={() => null}
           getSortKey={(item) => item.item_number}
+          // priced for the customer: bold; in none of the customer's pricing books: dimmed (owner 2026-12-01)
+          getItemLabelClassName={(item) => (item.in_pricebook === false ? 'text-muted-foreground' : item.in_pricebook ? 'font-bold' : undefined)}
           placeholder="Search items…"
           disabled={disabled || isLoadingItems}
           loading={isLoadingItems}
@@ -149,23 +140,6 @@ export function ItemEntryRow({
           inputRef={itemInputRef}
           triggerId="item-search"
           className="!flex-none min-h-0 w-full min-w-0 self-start"
-        />
-      </div>
-
-      {/* Prep (backlog 23): the item's prep options, typed as short codes or ticked */}
-      <div className="flex w-[170px] shrink-0 flex-col gap-1">
-        <Label htmlFor="item-prep" className={cn(CONTROL_LABEL, 'w-full justify-center text-center !items-center')}>
-          Prep
-        </Label>
-        <PrepEntryField
-          options={prepItem?.allowed_prep_options ?? []}
-          value={prep}
-          onChange={setPrep}
-          itemUnit={prepItem?.unit_of_sale}
-          disabled={disabled || !prepItem}
-          inputRef={prepRef}
-          onDone={() => { qtyRef.current?.focus(); qtyRef.current?.select(); }}
-          onUnknown={(codes) => onPrepUnknown?.(`${codes.join(', ')} ${codes.length === 1 ? 'is not a prep option' : 'are not prep options'} for ${prepItem?.item_name ?? 'this item'}.`)}
         />
       </div>
 
@@ -201,6 +175,23 @@ export function ItemEntryRow({
           onChange={(e) => setQtyValue(e.target.value)}
           onKeyDown={handleQtyKeyDown}
           aria-label="Quantity"
+        />
+      </div>
+
+      {/* Prep Options after QTY (owner 2026-12-01: most lines need only item and quantity; Tab or the mouse for prep) */}
+      <div className="flex w-[145px] shrink-0 flex-col gap-1">
+        <Label htmlFor="item-prep" className={cn(CONTROL_LABEL, 'w-full justify-center text-center !items-center')}>
+          Prep Options
+        </Label>
+        <PrepEntryField
+          options={prepItem?.allowed_prep_options ?? []}
+          value={prep}
+          onChange={setPrep}
+          itemUnit={prepItem?.unit_of_sale}
+          disabled={disabled || !prepItem}
+          inputRef={prepRef}
+          onDone={(next) => commitEntry(next)}
+          onUnknown={(codes) => onPrepUnknown?.(`${codes.join(', ')} ${codes.length === 1 ? 'is not a prep option' : 'are not prep options'} for ${prepItem?.item_name ?? 'this item'}.`)}
         />
       </div>
 
@@ -277,42 +268,6 @@ export function ItemEntryRow({
         >
           ${orderTotal.toFixed(2)}
         </span>
-      </div>
-
-      {/* Invoice No. (read only) */}
-      <div className="flex w-24 min-w-0 shrink-0 flex-col gap-1">
-        <span className={cn(CONTROL_LABEL, 'w-full justify-center text-center !items-center')}>
-          Invoice No.
-        </span>
-        <div
-          className={cn(
-            'flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-3 text-center text-sm text-foreground',
-            !invoiceIssued && 'text-muted-foreground',
-          )}
-          aria-label="Invoice number"
-        >
-          <span className="truncate">{invoiceLabel}</span>
-        </div>
-      </div>
-
-      {/* Order Number */}
-      <div className="flex w-[120px] min-w-0 shrink-0 flex-col gap-1">
-        <Label
-          htmlFor="order-number-display"
-          className={cn(CONTROL_LABEL, 'w-full justify-center text-center !items-center')}
-        >
-          Order Number
-        </Label>
-        <div
-          id="order-number-display"
-          className={cn(
-            'flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-3 text-center text-sm text-foreground',
-            !orderNumber && 'text-muted-foreground',
-          )}
-          aria-label="Order number"
-        >
-          <span className="truncate">{orderNumber || 'New Order'}</span>
-        </div>
       </div>
 
       {entryToolbar != null && (

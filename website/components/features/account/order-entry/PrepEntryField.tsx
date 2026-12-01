@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, type KeyboardEvent, type RefObject } from 'react';
+import { Fragment, useState, type KeyboardEvent, type RefObject } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { parsePrepCodes, prepApplies, prepFeeText } from '@/lib/orders/prep-fees';
+import { parsePrepCodes, prepApplies, prepFeeText, prepOptionsInOrder } from '@/lib/orders/prep-fees';
 import type { PrepOption } from '@/lib/types';
 
 /**
@@ -28,46 +28,50 @@ export function PrepEntryField({
   itemUnit?: string | null;
   disabled: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
-  /** Enter: go on to Qty. */
-  onDone: () => void;
+  /** Enter: done with prep options, with the options as they now are (including codes just typed). */
+  onDone: (next: PrepOption[]) => void;
   /** Codes typed that are not prep options of this item. */
   onUnknown: (codes: string[]) => void;
 }) {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
-  const off = disabled || options.length === 0;
+  const off = disabled || !options.some(prepApplies);   // greyed when no option applies to the item
+  // Owner 2026-12-01: options the customer's pricing books price first; the others (staff only) under their own heading.
+  const { priced, notPriced } = prepOptionsInOrder(options);
+  const ordered = [...priced, ...options.filter((o) => !prepApplies(o)), ...notPriced];
 
   const toggle = (option: PrepOption) => {
     if (!prepApplies(option)) return;
     onChange(value.some((v) => v.value === option.value) ? value.filter((v) => v.value !== option.value) : [...value, option]);
   };
 
-  const applyTyped = (typed: string) => {
+  const applyTyped = (typed: string): PrepOption[] => {
     const { picked, unknown } = parsePrepCodes(typed, options);
     const next = [...value];
     for (const option of picked) if (!next.some((v) => v.value === option.value)) next.push(option);
     if (picked.length > 0) onChange(next);
     if (unknown.length > 0) onUnknown(unknown);
     setText('');
+    return next;
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (!open) { setOpen(true); setHi(0); } else setHi((h) => Math.min(h + 1, options.length - 1));
+      if (!open) { setOpen(true); setHi(0); } else setHi((h) => Math.min(h + 1, ordered.length - 1));
     } else if (e.key === 'ArrowUp' && open) {
       e.preventDefault();
       setHi((h) => Math.max(h - 1, 0));
     } else if (e.key === ' ' && open && !text) {
       e.preventDefault();
-      if (options[hi]) toggle(options[hi]);
+      if (ordered[hi]) toggle(ordered[hi]);
     } else if (e.key === 'Backspace' && !text && value.length > 0) {
       onChange(value.slice(0, -1));
     } else if (e.key === 'Enter' || e.key === 'Tab') {
-      if (text.trim()) applyTyped(text);
+      const next = text.trim() ? applyTyped(text) : value;
       setOpen(false);
-      if (e.key === 'Enter') { e.preventDefault(); onDone(); }
+      if (e.key === 'Enter') { e.preventDefault(); onDone(next); }
     } else if (e.key === 'Escape') {
       setOpen(false);
     }
@@ -82,18 +86,25 @@ export function PrepEntryField({
           off && 'cursor-not-allowed bg-muted/40 opacity-60',
         )}
       >
-        {value.map((option) => (
-          <span key={option.value} className="shrink-0 rounded-full bg-accent px-1.5 text-[11px] font-bold leading-4 text-accent-foreground" title={option.label}>
-            {option.value}
-          </span>
-        ))}
+        {value.map((option) => {
+          const notInBook = notPriced.some((o) => o.value === option.value);
+          return (
+            <span
+              key={option.value}
+              className={cn('shrink-0 rounded-full px-1.5 text-[11px] font-bold leading-4', notInBook ? 'bg-warning-soft text-warning' : 'bg-accent text-accent-foreground')}
+              title={notInBook ? `${option.label}: not in the pricing book, type the fee on the line` : option.label}
+            >
+              {option.value}
+            </span>
+          );
+        })}
         <input
           id="item-prep"
           ref={inputRef}
           type="text"
           autoComplete="off"
-          className="h-full min-w-0 flex-1 bg-transparent text-sm uppercase text-foreground outline-none placeholder:normal-case placeholder:text-muted-foreground"
-          placeholder={off ? '—' : value.length ? '' : options.filter(prepApplies).map((o) => o.value).join(' ')}
+          className="h-full min-w-0 flex-1 bg-transparent text-[13px] uppercase text-foreground outline-none placeholder:normal-case placeholder:text-muted-foreground"
+          placeholder={off ? '—' : value.length ? '' : priced.map((o) => o.value).join(' ')}
           value={text}
           disabled={off}
           onChange={(e) => {
@@ -118,16 +129,21 @@ export function PrepEntryField({
       </div>
       {open && !off && (
         <div className="absolute left-0 top-10 z-30 w-64 rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-md" role="listbox" aria-multiselectable>
-          {options.map((option, idx) => {
+          {ordered.map((option, idx) => {
             const checked = value.some((v) => v.value === option.value);
             return (
+              <Fragment key={option.value}>
+              {notPriced.length > 0 && option === notPriced[0] && (
+                <div className="mt-1 border-t border-border px-1.5 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-warning">
+                  Not in pricing book · staff only
+                </div>
+              )}
               <div
-                key={option.value}
                 role="option"
                 aria-selected={checked}
                 aria-disabled={!prepApplies(option)}
                 className={cn(
-                  'grid cursor-pointer grid-cols-[16px_44px_minmax(0,1fr)_auto] items-center gap-1.5 rounded px-1.5 py-1 text-xs',
+                  'grid cursor-pointer grid-cols-[16px_44px_minmax(0,1fr)_auto] items-center gap-1.5 rounded px-1.5 py-1 text-[13px]',
                   idx === hi && 'bg-muted/60',
                   !prepApplies(option) && 'cursor-not-allowed text-muted-foreground',
                 )}
@@ -137,8 +153,9 @@ export function PrepEntryField({
                 <input type="checkbox" readOnly tabIndex={-1} checked={checked} disabled={!prepApplies(option)} className="h-3.5 w-3.5 accent-primary" aria-hidden />
                 <span className="font-bold">{option.value}</span>
                 <span className="truncate">{option.label}</span>
-                <span className="text-[11px] text-muted-foreground tabular-nums">{prepFeeText(option, itemUnit)}</span>
+                <span className={cn('text-[11px] tabular-nums', option.fee === 0 && prepApplies(option) ? 'font-semibold text-success' : 'text-muted-foreground')}>{prepFeeText(option, itemUnit)}</span>
               </div>
+              </Fragment>
             );
           })}
           <div className="mt-1 border-t border-border px-1.5 pt-1 text-[11px] text-muted-foreground">Type codes · Space ticks · Enter or Tab to Qty</div>

@@ -3,7 +3,7 @@
 -- fee from pricing books, item + prep line key, standing order posting, invoices, Item Management prep lists.
 -- One transaction, ROLLED BACK; local DB only:
 --   docker exec -i supabase_db_bps-local psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < database/tests/prep_option_fees_test.sql
--- Assumes the Alpine Bakery migration with migration/add_prep_option_fees.sql applied; staff user 200000174045.
+-- Assumes the Alpine Bakery migration with migration/add_prep_option_fees.sql and add_prep_fee_typed.sql applied; staff user 200000174045.
 -- Uses production date 2034-06-05 (a Monday) MORNING, which has no other orders.
 -- ============================================================
 BEGIN;
@@ -11,6 +11,11 @@ SET search_path = bps, public;
 CREATE TEMP TABLE _t (name text, ok boolean);
 CREATE TEMP TABLE _id (k text PRIMARY KEY, v bigint);
 GRANT ALL ON _t, _id TO PUBLIC;
+
+-- The tests use the prep items' original numbers; a bakery may have renumbered them (rolled back with the rest).
+UPDATE fnd_items i SET item_number = CASE i.item_name WHEN 'Sliced' THEN 'SLCD' WHEN 'Bagged' THEN 'BG' ELSE 'CVRD' END
+  FROM inv_item_categories c
+ WHERE c.category_id = i.category_id AND c.is_prep_option AND i.tenant_id = 200000000002 AND i.item_name IN ('Sliced', 'Bagged', 'Covered');
 
 -- ── Migration ────────────────────────────────────────────────────────────
 INSERT INTO _t VALUES ('Prep Options category: prep option, no baking, no packing',
@@ -197,6 +202,90 @@ BEGIN
   INSERT INTO _t VALUES ('re-posting adds the new line with its fee and updates the order''s prep fees',
     r->'results'->0->>'status' = 'ADDED' AND (SELECT prep_fee FROM om_order_lines WHERE order_id = o AND item_id = ibag) = 0.20
     AND (SELECT prep_fee_amount FROM om_orders WHERE order_id = o) = 0.60);
+END $$;
+
+-- ── Prep options from the pricing book, staff typed fee (2026-12-01, migration/add_prep_fee_typed.sql) ──
+DO $$
+DECLARE t bigint := 200000000002; acc bigint; idoz bigint; ipcs bigint; sl bigint; cv bigint; o bigint; r jsonb; ln bigint; e boolean; g jsonb;
+BEGIN
+  SELECT v INTO acc FROM _id WHERE k = 'acc'; SELECT v INTO idoz FROM _id WHERE k = 'idoz'; SELECT v INTO ipcs FROM _id WHERE k = 'ipcs';
+  SELECT v INTO sl FROM _id WHERE k = 'sl'; SELECT v INTO cv FROM _id WHERE k = 'cv';
+  -- staff: an option the book doesn't price (CVRD) with a typed fee; a typed fee over a priced one
+  r := om_orders_save(t, NULL, NULL, jsonb_build_object('customer_id', acc, 'production_date', '2034-06-05', 'production_code', 'MORNING', 'department_event', 'ZZ TYPED',
+         'lines', jsonb_build_array(
+           jsonb_build_object('client_temp_id', 'p', 'item_id', ipcs, 'quantity', 24, 'unit_price', 4.25, 'prep_options', '["CVRD"]'::jsonb, 'prep_fee_typed', true, 'prep_fee', 3.456),
+           jsonb_build_object('client_temp_id', 'q', 'item_id', idoz, 'quantity', 10, 'unit_price', 6, 'prep_options', '["SLCD"]'::jsonb, 'prep_fee_typed', true, 'prep_fee', 1),
+           jsonb_build_object('client_temp_id', 's', 'item_id', idoz, 'quantity', 2, 'unit_price', 0, 'is_sample', true, 'prep_options', '[]'::jsonb, 'prep_fee_typed', true, 'prep_fee', 9))));
+  o := (r->>'order_id')::bigint;
+  INSERT INTO _id VALUES ('o2', o);
+  INSERT INTO _t VALUES ('staff: an option not in the pricing book is saved with the typed fee (rounded to cents)',
+    (SELECT prep_fee = 3.46 AND prep_fee_typed FROM om_order_lines WHERE order_id = o AND item_id = ipcs));
+  INSERT INTO _t VALUES ('staff: a typed fee replaces the calculated one on any line',
+    (SELECT prep_fee = 1 AND prep_fee_typed FROM om_order_lines WHERE order_id = o AND item_id = idoz AND NOT is_sample));
+  INSERT INTO _t VALUES ('a sample pays no prep fee even when one is typed',
+    (SELECT prep_fee = 0 AND NOT prep_fee_typed FROM om_order_lines WHERE order_id = o AND is_sample));
+  INSERT INTO _t VALUES ('order prep fees include the typed fees', (SELECT prep_fee_amount FROM om_orders WHERE order_id = o) = 4.46);
+  INSERT INTO _t VALUES ('save returns prep_fee_typed per line',
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r->'line_refs') x WHERE x->>'client_temp_id' = 'p' AND (x->>'prep_fee_typed')::boolean));
+  g := om_orders_get_v2(t, o, p_return_headers_only => false);
+  INSERT INTO _t VALUES ('order read: lines carry prep_fee_typed',
+    EXISTS (SELECT 1 FROM jsonb_array_elements(g->'lines') x WHERE (x->>'item_id')::bigint = ipcs AND (x->>'prep_fee_typed')::boolean));
+  -- the quantity changes: the typed fee stays; cleared (typed false): calculated again
+  SELECT order_line_id INTO ln FROM om_order_lines WHERE order_id = o AND item_id = idoz AND NOT is_sample;
+  PERFORM om_orders_save(t, NULL, o, jsonb_build_object('customer_id', acc, 'production_date', '2034-06-05', 'production_code', 'MORNING',
+            'lines', (SELECT jsonb_agg(jsonb_build_object('order_line_id', l.order_line_id, 'item_id', l.item_id, 'unit_price', l.unit_price, 'is_sample', l.is_sample,
+                         'prep_options', l.prep_options, 'prep_fee_typed', l.prep_fee_typed, 'prep_fee', l.prep_fee,
+                         'quantity', CASE WHEN l.order_line_id = ln THEN 20 ELSE l.quantity END)) FROM om_order_lines l WHERE l.order_id = o)));
+  INSERT INTO _t VALUES ('a typed fee stays when the quantity changes', (SELECT prep_fee = 1 AND prep_fee_typed AND quantity = 20 FROM om_order_lines WHERE order_line_id = ln));
+  PERFORM om_orders_save(t, NULL, o, jsonb_build_object('customer_id', acc, 'production_date', '2034-06-05', 'production_code', 'MORNING',
+            'lines', (SELECT jsonb_agg(jsonb_build_object('order_line_id', l.order_line_id, 'item_id', l.item_id, 'unit_price', l.unit_price, 'is_sample', l.is_sample,
+                         'prep_options', l.prep_options, 'quantity', l.quantity,
+                         'prep_fee_typed', l.prep_fee_typed AND l.order_line_id <> ln, 'prep_fee', l.prep_fee)) FROM om_order_lines l WHERE l.order_id = o)));
+  INSERT INTO _t VALUES ('back to calculated: 20 DOZ sliced = 0.80', (SELECT prep_fee = 0.80 AND NOT prep_fee_typed FROM om_order_lines WHERE order_line_id = ln));
+  BEGIN
+    PERFORM om_orders_save(t, NULL, NULL, jsonb_build_object('customer_id', acc, 'production_date', '2034-06-05', 'production_code', 'MORNING', 'department_event', 'ZZ NEG',
+              'lines', jsonb_build_array(jsonb_build_object('item_id', idoz, 'quantity', 1, 'unit_price', 6, 'prep_options', '["SLCD"]'::jsonb, 'prep_fee_typed', true, 'prep_fee', -1))));
+    e := false;
+  EXCEPTION WHEN OTHERS THEN e := SQLERRM LIKE 'A prep fee cannot be negative%';
+  END;
+  INSERT INTO _t VALUES ('a negative typed fee is refused', e);
+
+  -- (the refusal for someone other than staff is not tested here: customers can't order in the portal yet, and a customer
+  -- login can't see this test customer's orders.)
+  RESET ROLE;
+  -- health check: the CVRD line with a typed fee is not listed, the earlier order's untyped CVRD line is; a standing order with CVRD is listed
+  UPDATE om_order_lines SET prep_fee_typed = false WHERE order_id = o;
+  SET LOCAL ROLE authenticated;
+  PERFORM om_standing_orders_save(t, acc, ARRAY['WED'], 'MORNING', jsonb_build_array(jsonb_build_object('item_id', ipcs, 'quantity', 6, 'prep_options', '["CVRD"]'::jsonb)));
+  RESET ROLE;
+  INSERT INTO _t VALUES ('health check: orders with an option not in the pricing book and no typed fee are listed',
+    (SELECT count(*) FROM fnd_hc_prep_not_priced(t) h WHERE h.record_type = 'ORDER' AND h.customer_id = acc) = 2
+    AND EXISTS (SELECT 1 FROM fnd_hc_prep_not_priced(t) h WHERE h.record_id = (SELECT v FROM _id WHERE k = 'o') AND h.findings LIKE '%: Covered on 1 line is not in the pricing book (no fee).'));
+  UPDATE om_order_lines SET prep_fee_typed = true WHERE order_id = o AND item_id = ipcs;
+  INSERT INTO _t VALUES ('health check: a typed fee clears the order finding',
+    NOT EXISTS (SELECT 1 FROM fnd_hc_prep_not_priced(t) h WHERE h.record_id = o));
+  INSERT INTO _t VALUES ('health check: a standing order with an option not in the pricing book is listed',
+    EXISTS (SELECT 1 FROM fnd_hc_prep_not_priced(t) h WHERE h.record_type = 'STANDING_ORDER' AND h.customer_id = acc AND h.findings LIKE 'Standing order for zz Prep Fees (Wed MORNING): Covered%'));
+  INSERT INTO _t VALUES ('health check: in the catalog', EXISTS (SELECT 1 FROM fnd_health_catalog() WHERE check_code = 'prep_not_priced'));
+  SET LOCAL ROLE authenticated;
+END $$;
+
+-- ── Renumbered prep options (2026-12-01): reads show the prep item's current number and name ──
+DO $$
+DECLARE t bigint := 200000000002; o bigint; acc bigint; sl bigint; g jsonb;
+BEGIN
+  SELECT v INTO o FROM _id WHERE k = 'o2'; SELECT v INTO acc FROM _id WHERE k = 'acc'; SELECT v INTO sl FROM _id WHERE k = 'sl';
+  RESET ROLE;
+  UPDATE fnd_items SET item_number = 'ZZ12', item_name = 'Sliced thin' WHERE item_id = sl;
+  SET LOCAL ROLE authenticated;
+  g := om_orders_get_v2(t, o, p_return_headers_only => false);
+  INSERT INTO _t VALUES ('order read: a renumbered prep option comes back with its current number and name',
+    EXISTS (SELECT 1 FROM jsonb_array_elements(g->'lines') x, jsonb_array_elements(x->'prep_options') p
+             WHERE (p->>'item_id')::bigint = sl AND p->>'value' = 'ZZ12' AND p->>'label' = 'Sliced thin')
+    AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(g->'lines') x, jsonb_array_elements(x->'prep_options') p WHERE p->>'value' = 'SLCD'));
+  g := om_standing_orders_get(t, acc, 'TUE', 'MORNING');
+  INSERT INTO _t VALUES ('standing order read: a renumbered prep option comes back with its current number',
+    EXISTS (SELECT 1 FROM jsonb_array_elements(g) x, jsonb_array_elements(x->'prep_options') p WHERE p->>'value' = 'ZZ12'));
 END $$;
 
 -- ── Item Management: allowed and default prep lists are prep item ids ───

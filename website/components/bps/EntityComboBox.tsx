@@ -5,7 +5,7 @@
  */
 
 import * as React from 'react';
-import { Check, ChevronDown, ChevronsUpDown, Loader2, Search, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronsUpDown, Loader2, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -89,8 +89,6 @@ export type EntityComboBoxProps<T> = {
   /** With `alwaysOpen`: the list never hides and sits under the search in the page flow, filling the space below it;
    *  while the search is in use it widens past its box (up to 560px) to fit the rows, drawn over whatever is beside it. */
   listStaysOpen?: boolean;
-  /** With `alwaysOpen`: no magnifier icon inside the search box (saves width in narrow places). */
-  hideSearchIcon?: boolean;
   /**
    * When `alwaysOpen`, an empty blurred field restores the selected label.
    */
@@ -194,7 +192,6 @@ export function EntityComboBox<T>({
   collapseOnSelect = false,
   initialListCollapsed,
   listStaysOpen = false,
-  hideSearchIcon = false,
   clearSearchOnFocus = false,
   onAfterSelect,
   onListOpenRequest,
@@ -833,7 +830,7 @@ export function EntityComboBox<T>({
 
   const listSection =
     loading ? (
-      <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 py-6 text-[13px] text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
         Loading…
       </div>
@@ -847,7 +844,7 @@ export function EntityComboBox<T>({
           const label = getLabel(item);
           const display = highlightMatches(label, currentInputValue.trim().toLowerCase());
           const rowClassName = cn(
-            'my-0 flex h-5 min-h-0 w-full cursor-pointer items-center rounded-sm px-2 py-0 text-left text-xs leading-none outline-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50',
+            'my-0 flex h-5 min-h-0 w-full cursor-pointer items-center rounded-sm px-2 py-0 text-left text-[13px] leading-none outline-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50',
             activeRowIndex === index && !rowDisabled && 'bg-accent text-accent-foreground',
             listStaysOpen && selected && activeRowIndex !== index && 'bg-muted',
           );
@@ -862,7 +859,7 @@ export function EntityComboBox<T>({
               />}
               <span
                 className={cn(
-                  'min-w-0 flex-1 truncate font-mono text-xs leading-none',
+                  'min-w-0 flex-1 truncate font-mono text-[13px] leading-none',
                   getItemWeight ? WEIGHT_CLASS[getItemWeight(item) ?? 'regular'] : undefined,
                   getItemLabelClassName?.(item),
                 )}
@@ -871,7 +868,7 @@ export function EntityComboBox<T>({
                 {display}
               </span>
               {getItemTrailing?.(item) ? (
-                <span className="ml-3 shrink-0 text-right font-mono text-xs font-bold leading-none tabular-nums">{getItemTrailing(item)}</span>
+                <span className="ml-3 shrink-0 text-right font-mono text-[13px] font-bold leading-none tabular-nums">{getItemTrailing(item)}</span>
               ) : null}
             </>
           );
@@ -909,14 +906,14 @@ export function EntityComboBox<T>({
                 if (rowDisabled) return;
                 commitSelection(item);
               }}
-              className="my-0 h-5 min-h-0 cursor-pointer py-0 text-xs leading-none data-[disabled=true]:cursor-not-allowed"
+              className="my-0 h-5 min-h-0 cursor-pointer py-0 text-[13px] leading-none data-[disabled=true]:cursor-not-allowed"
             >
               {rowContent}
             </CommandItem>
           );
         })}
         {truncated ? (
-          <div className="px-2 py-1.5 text-center text-[11px] text-muted-foreground">
+          <div className="px-2 py-1.5 text-center text-[13px] text-muted-foreground">
             Showing first {maxResults} matches. Refine search to see more.
           </div>
         ) : null}
@@ -954,7 +951,7 @@ export function EntityComboBox<T>({
                   input whenever ANY cmdk input has it, so picking a customer (its text set) pulled the cursor back from the
                   item box. This list does not use cmdk items, so cmdk does not need to see the text. Same look as CommandInput. */}
               <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
-                {!hideSearchIcon && <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />}
+                {/* no magnifier (owner 2026-12-01: removed from every search box) */}
                 <input
                   ref={searchInputRef}
                   id={triggerId}
@@ -973,7 +970,7 @@ export function EntityComboBox<T>({
                   onBlur={handleSearchBlur}
                   onKeyDown={handleAlwaysOpenKeyDown}
                   disabled={disabled}
-                  className="flex h-9 min-h-0 w-full rounded-md border-0 bg-transparent py-0 text-sm leading-none shadow-none outline-none placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-9 min-h-0 w-full rounded-md border-0 bg-transparent py-0 text-[13px] leading-none shadow-none outline-none placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </div>
               {clearable && selectedItem ? (
@@ -1054,7 +1051,7 @@ export function EntityComboBox<T>({
             aria-expanded={open}
             disabled={disabled}
             className={cn(
-              'h-9 min-w-0 flex-1 justify-between font-normal',
+              'h-9 min-w-0 flex-1 justify-between text-[13px] font-normal',
               !triggerLabel && 'text-muted-foreground',
               triggerClassName
             )}
@@ -1088,7 +1085,8 @@ export function EntityComboBox<T>({
       </div>
       <PopoverContent
         className={cn(
-          'w-[var(--radix-popover-trigger-width)] min-w-[260px] p-0',
+          // no magnifier in the search (owner 2026-12-01); 10pt text like the always-open search
+          'w-[var(--radix-popover-trigger-width)] min-w-[260px] p-0 [&_[cmdk-input-wrapper]>svg]:hidden [&_[cmdk-input]]:text-[13px]',
           contentClassName
         )}
         align="start"

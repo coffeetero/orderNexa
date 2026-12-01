@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { OrderEntryDraft, OrderEntryItem, OrderEntryLine, PrepOption } from '@/lib/types';
-import { prepApplies, prepKey } from '@/lib/orders/prep-fees';
+import { prepApplies, prepKey, prepPriced } from '@/lib/orders/prep-fees';
 
 function calcExtended(qty: number, price: number, discount: number): number {
   return qty * (price - discount);
@@ -115,7 +115,7 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
   const addOrUpdateLine = useCallback(
     (item: OrderEntryItem, quantity: number, prep?: PrepOption[]): string => {
       let affectedTempId = '';
-      const prepOptions = normalizePrepOptions(prep ?? item.default_prep_options).filter(prepApplies);
+      const prepOptions = normalizePrepOptions(prep ?? (item.default_prep_options ?? []).filter(prepPriced)).filter(prepApplies);
 
       setDraft((prev) => {
         const existing = prev.lines.find((l) => sameLine(l, item.item_id, prepOptions));

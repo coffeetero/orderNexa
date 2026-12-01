@@ -14,6 +14,19 @@
 -- om_prep_prices(tenant, customer, delivery date): the customer's prices of the tenant's prep option items
 --   (fnd_item_prices_map), the prices argument of om_line_prep_fee.
 -- ============================================================
+-- om_prep_options_current(prep_options): the stored [{item_id, value, label}] with each prep item's current number and
+--   name (2026-12-01: a bakery may renumber its prep options, e.g. SLCD -> 12; lines keep the item_id). Entries whose
+--   item is gone keep what was stored. Order and standing order reads return this, so the screens match the item lists.
+CREATE OR REPLACE FUNCTION bps.om_prep_options_current(p_prep jsonb)
+RETURNS jsonb
+LANGUAGE sql STABLE SET search_path = bps, public AS $$
+  SELECT COALESCE(jsonb_agg(CASE WHEN i.item_id IS NULL THEN e
+                                 ELSE jsonb_build_object('item_id', i.item_id, 'value', i.item_number, 'label', i.item_name) END
+                            ORDER BY CASE WHEN i.item_id IS NULL THEN e->>'value' ELSE i.item_number END), '[]'::jsonb)
+    FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_prep) = 'array' THEN p_prep ELSE '[]'::jsonb END) e
+    LEFT JOIN fnd_items i ON i.item_id = NULLIF(e->>'item_id', '')::bigint
+$$;
+
 CREATE OR REPLACE FUNCTION bps.om_prep_fee_factor(p_item_uom_id bigint, p_fee_uom_id bigint)
 RETURNS numeric
 LANGUAGE sql STABLE SET search_path = bps, public AS $$
@@ -78,8 +91,10 @@ $$;
 REVOKE EXECUTE ON FUNCTION bps.om_prep_prices(bigint, bigint, date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION bps.om_prep_prices(bigint, bigint, date) TO authenticated, service_role, bps_dev;
 REVOKE EXECUTE ON FUNCTION bps.om_prep_fee_factor(bigint, bigint) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION bps.om_prep_options_current(jsonb) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION bps.om_prep_options_normalize(bigint, jsonb) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION bps.om_line_prep_fee(bigint, bigint, jsonb, numeric, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION bps.om_prep_fee_factor(bigint, bigint) TO authenticated, service_role, bps_dev;
+GRANT EXECUTE ON FUNCTION bps.om_prep_options_current(jsonb) TO authenticated, service_role, bps_dev;
 GRANT EXECUTE ON FUNCTION bps.om_prep_options_normalize(bigint, jsonb) TO authenticated, service_role, bps_dev;
 GRANT EXECUTE ON FUNCTION bps.om_line_prep_fee(bigint, bigint, jsonb, numeric, jsonb) TO authenticated, service_role, bps_dev;

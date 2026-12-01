@@ -39,6 +39,10 @@ export interface DepartmentEventOption {
   import_status?: string | null;
 }
 
+/** Centred label for the read-only Invoice No. / Order Number boxes (same row height as the other labels). */
+const HEADER_LABEL =
+  'text-xs font-semibold text-muted-foreground tracking-wide leading-none h-4 shrink-0 flex items-end pb-px';
+
 interface OrderHeaderRowProps {
   draft: OrderEntryDraft;
   customers: CustomerOption[];
@@ -71,6 +75,10 @@ interface OrderHeaderRowProps {
   onProductionDateEnter: () => void;
   onProductionCodeEnter: () => void;
   onFieldChange: <K extends keyof OrderEntryDraft>(field: K, value: OrderEntryDraft[K]) => void;
+  /** Read only, on the Customer line (owner 2026-12-01): the order number, and the invoice number or its state. */
+  orderNumber: string;
+  invoiceLabel: string;
+  invoiceIssued: boolean;
 }
 
 function addDays(dateValue: string, days: number): string {
@@ -120,6 +128,9 @@ export function OrderHeaderRow({
   onProductionDateEnter,
   onProductionCodeEnter,
   onFieldChange,
+  orderNumber,
+  invoiceLabel,
+  invoiceIssued,
 }: OrderHeaderRowProps) {
   const maxProductionDate = addDays(draft.order_date || draft.production_date, 7);
   const [productionCodeOpen, setProductionCodeOpen] = useState(false);
@@ -166,7 +177,7 @@ export function OrderHeaderRow({
       {/* Single row: Customer + production slot (+ optional toolbar) */}
         <div className="flex flex-wrap items-end gap-2">
         {/* Customer */}
-        <div className="flex flex-col gap-1 flex-[1.2_1_346px] min-w-[260px]">
+        <div className="flex flex-col gap-1 flex-[1.2_1_173px] min-w-[130px]">
           <Label htmlFor="customer-select" className="text-xs font-semibold text-muted-foreground tracking-wide">
             Customer
           </Label>
@@ -209,9 +220,9 @@ export function OrderHeaderRow({
         </div>
 
         {/* Department/Event */}
-        <div className="flex flex-col gap-1 flex-1 min-w-[220px]">
+        <div className="flex flex-col gap-1 flex-[0.9_1_0%] min-w-[99px]">
           <Label htmlFor="department-event" className="text-xs font-semibold text-muted-foreground tracking-wide">
-            Department/Event
+            Dept/Event
           </Label>
           <EntityComboBox<DepartmentEventOption>
             items={departmentEventOptions}
@@ -232,7 +243,7 @@ export function OrderHeaderRow({
             }
             getParentId={() => null}
             getSortKey={(option) => option.department_event}
-            placeholder="Department/Event"
+            placeholder="Dept/Event"
             disabled={!draft.customer_id}
             loading={isLoadingDepartmentEvents}
             emptyText={draft.customer_id ? 'No departments/events in the last 8 days.' : 'Select a customer first.'}
@@ -247,7 +258,7 @@ export function OrderHeaderRow({
         </div>
 
         {/* Production Date */}
-        <div className="flex flex-col gap-1 w-36 shrink-0">
+        <div className="flex flex-col gap-1 w-[122px] shrink-0">
           <Label htmlFor="production-date" className="text-xs font-semibold text-muted-foreground tracking-wide">
             Production Date
           </Label>
@@ -329,6 +340,39 @@ export function OrderHeaderRow({
           </Button>
         </HoverTip>
 
+        {/* Invoice No. and Order Number, read only, on the Customer line (owner 2026-12-01) */}
+        <div className="flex w-24 min-w-0 shrink-0 flex-col gap-1">
+          <span className={cn(HEADER_LABEL, 'w-full justify-center text-center !items-center')}>
+            Invoice No.
+          </span>
+          <div
+            className={cn(
+              'flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-3 text-center text-sm text-foreground',
+              !invoiceIssued && 'text-muted-foreground',
+            )}
+            aria-label="Invoice number"
+          >
+            <span className="truncate">{invoiceLabel}</span>
+          </div>
+        </div>
+        <div className="flex w-[102px] min-w-0 shrink-0 flex-col gap-1">
+          <Label
+            htmlFor="order-number-display"
+            className={cn(HEADER_LABEL, 'w-full justify-center text-center !items-center')}
+          >
+            Order Number
+          </Label>
+          <div
+            id="order-number-display"
+            className={cn(
+              'flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-3 text-center text-sm text-foreground',
+              !orderNumber && 'text-muted-foreground',
+            )}
+            aria-label="Order number"
+          >
+            <span className="truncate">{orderNumber || 'New Order'}</span>
+          </div>
+        </div>
       </div>
     </div>
   );

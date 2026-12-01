@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback } from 'react';
-import { ChevronDown, Trash2 } from 'lucide-react';
+import { Fragment, useCallback, useState } from 'react';
+import { ChevronDown, RotateCcw, Trash2 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { OrderEntryItem, OrderEntryLine, PrepOption } from '@/lib/types';
-import { prepApplies, prepFeeText } from '@/lib/orders/prep-fees';
+import { prepApplies, prepFeeText, prepOptionsInOrder } from '@/lib/orders/prep-fees';
+import { HoverTip } from '@/components/bps/HoverTip';
 
 interface OrderLineGridProps {
   lines: OrderEntryLine[];
@@ -15,10 +16,14 @@ interface OrderLineGridProps {
   onLineRemove: (tempId: string) => void;
   /** A line's prep options change (Order Entry refuses a set the same item already has on another line). */
   onPrepChange?: (tempId: string, next: PrepOption[]) => void;
-  /** Prep fee per line, in line order (worked out on screen; the database works it out again on save). */
+  /** Prep fee per line, in line order: the typed fee, or the one worked out on screen (the database works it out again on save). */
   lineFees?: number[];
+  /** Calculated prep fee per line, in line order (shown in the typed fee's hover tip and ↺). */
+  lineCalcFees?: number[];
   /** Per line, chosen prep options with no price in the customer's pricing books. */
   lineUnpriced?: string[][];
+  /** Staff type a line's prep fee, or null to go back to the calculated one. */
+  onPrepFeeType?: (tempId: string, fee: number | null) => void;
   /** The items, for each line's unit and its prep options with their fees. */
   itemById?: Map<number, OrderEntryItem>;
   registerGridCell: (tempId: string, col: 'qty' | 'price' | 'discount', el: HTMLInputElement | null) => void;
@@ -86,6 +91,78 @@ function CellInput({
   );
 }
 
+/**
+ * Prep Fee cell (owner approved 2026-12-01, mockup order-entry-prep-fee-override.html): staff type over the fee on any line.
+ * A typed fee shows blue with ↺ back to the calculated one; a line with an option not in the pricing book and no typed fee
+ * is outlined in the warning colour. Commits on Enter or leaving the cell; typing the calculated figure clears the typed fee.
+ */
+function PrepFeeCell({
+  id,
+  fee,
+  calculated,
+  typed,
+  needsFee,
+  disabled,
+  onType,
+}: {
+  id: string;
+  fee: number;
+  calculated: number;
+  typed: boolean;
+  needsFee: boolean;
+  disabled: boolean;
+  /** A typed fee, or null to go back to the calculated fee. */
+  onType: (fee: number | null) => void;
+}) {
+  // what is being typed; null shows the line's fee
+  const [text, setText] = useState<string | null>(null);
+  const commit = () => {
+    if (text === null) return;
+    const v = Math.round(parseFloat(text) * 100) / 100;
+    setText(null);
+    if (isNaN(v) || v < 0 || (!typed && v === calculated)) return;
+    onType(v === calculated ? null : v);
+  };
+  return (
+    <span className="inline-flex items-center justify-end gap-0.5">
+      {typed && (
+        <HoverTip label={`Back to the calculated fee, $${calculated.toFixed(2)}`}>
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => onType(null)}
+            className="rounded p-0.5 text-info hover:bg-info-soft"
+            aria-label={`Back to the calculated fee, $${calculated.toFixed(2)}`}
+          >
+            <RotateCcw className="h-3 w-3" />
+          </button>
+        </HoverTip>
+      )}
+      <input
+        id={id}
+        type="text"
+        inputMode="decimal"
+        disabled={disabled}
+        value={disabled ? '' : text ?? fee.toFixed(2)}
+        onChange={(e) => setText(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); (e.target as HTMLInputElement).blur(); } }}
+        className={cn(
+          'w-16 rounded border px-1 py-0.5 text-right text-xs tabular-nums',
+          'focus:border-primary focus:bg-background focus:outline-none',
+          typed ? 'border-info/50 bg-info-soft font-semibold text-info'
+            : needsFee ? 'border-warning bg-warning-soft text-foreground'
+            : 'border-transparent bg-transparent text-foreground hover:border-border',
+          disabled && 'cursor-not-allowed',
+        )}
+        title={disabled ? 'Samples pay no prep fee' : typed ? `Typed by staff. Calculated: $${calculated.toFixed(2)}` : 'Calculated from the pricing book; type to change it'}
+        aria-label="Prep fee"
+      />
+    </span>
+  );
+}
+
 /** Prep options picker for one line (also used by Manage Standing Orders). */
 export function PrepOptionsDropdown({
   idBase,
@@ -93,6 +170,7 @@ export function PrepOptionsDropdown({
   selectedOptions,
   onChange,
   itemUnit,
+  canTypeFee = true,
 }: {
   idBase: string;
   allowedOptions: PrepOption[];
@@ -100,12 +178,19 @@ export function PrepOptionsDropdown({
   onChange: (next: PrepOption[]) => void;
   /** The item's unit of sale, shown when an option's fee does not apply to it. */
   itemUnit?: string | null;
+  /** False on Manage Standing Orders (fees are not typed there): an option not in the pricing book reads "no fee". */
+  canTypeFee?: boolean;
 }) {
   const disabled = allowedOptions.length === 0;
   const selectedValues = new Set(selectedOptions.map((option) => option.value));
+  // Owner 2026-12-01: options the customer's pricing books price first; the others (staff only) under their own heading.
+  const { priced, notPriced } = prepOptionsInOrder(allowedOptions);
+  const ordered = [...priced, ...allowedOptions.filter((o) => !prepApplies(o)), ...notPriced];
+  // closed: the codes (e.g. 11 12), like the Prep Options field; the names show in the hover tip and the open list (owner 2026-12-01)
   const summary = selectedOptions.length > 0
-    ? selectedOptions.map((option) => option.label).join(', ')
+    ? selectedOptions.map((option) => option.value).join(' ')
     : 'None';
+  const names = selectedOptions.length > 0 ? selectedOptions.map((option) => option.label).join(', ') : 'No prep options';
 
   const toggleOption = (option: PrepOption, checked: boolean) => {
     if (checked) {
@@ -127,7 +212,7 @@ export function PrepOptionsDropdown({
             disabled && 'cursor-not-allowed bg-muted/40 text-muted-foreground opacity-60 hover:bg-muted/40',
           )}
           disabled={disabled}
-          title={summary}
+          title={names}
         >
           <span className="min-w-0 truncate">{summary}</span>
           <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -140,9 +225,14 @@ export function PrepOptionsDropdown({
               No prep options
             </div>
           ) : (
-            allowedOptions.map((option) => (
+            ordered.map((option) => (
+              <Fragment key={option.value}>
+              {notPriced.length > 0 && option === notPriced[0] && (
+                <div className="mt-1 border-t border-border px-1.5 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-warning">
+                  Not in pricing book · staff only
+                </div>
+              )}
               <div
-                key={option.value}
                 className={cn('flex items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-muted/50', !prepApplies(option) && 'text-muted-foreground')}
               >
                 <Checkbox
@@ -157,9 +247,12 @@ export function PrepOptionsDropdown({
                   {option.label}
                 </label>
                 {option.fee !== undefined && (
-                  <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{prepFeeText(option, itemUnit)}</span>
+                  <span className={cn('shrink-0 text-[11px] tabular-nums', option.fee === 0 && prepApplies(option) ? 'font-semibold text-success' : 'text-muted-foreground')}>
+                    {option.fee === null && prepApplies(option) && !canTypeFee ? 'no fee' : prepFeeText(option, itemUnit)}
+                  </span>
                 )}
               </div>
+              </Fragment>
             ))
           )}
         </div>
@@ -175,7 +268,9 @@ export function OrderLineGrid({
   onLineRemove,
   onPrepChange,
   lineFees,
+  lineCalcFees,
   lineUnpriced,
+  onPrepFeeType,
   itemById,
   registerGridCell,
   onDiscountEnter,
@@ -205,7 +300,7 @@ export function OrderLineGrid({
             <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-20">Quantity</th>
             <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-20">Price</th>
             <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-20">Discnt</th>
-            <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-20">Prep Fee</th>
+            <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-24">Prep Fee</th>
             <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-24">Total</th>
             <th className="w-7" aria-label="Remove" />
             <th className="px-1 py-1.5 text-center font-semibold text-muted-foreground w-12">Sample</th>
@@ -261,6 +356,15 @@ export function OrderLineGrid({
                     itemUnit={item?.unit_of_sale}
                     onChange={(prep_options) => (onPrepChange ? onPrepChange(line.tempId, prep_options) : onLineUpdate(line.tempId, { prep_options }))}
                   />
+                  {unpriced.length > 0 && (
+                    <div
+                      className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold leading-3 text-warning"
+                      title={`${unpriced.join(', ')}: not in this customer's pricing books`}
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />
+                      <span className="truncate">{unpriced.join(', ')} not in pricing book</span>
+                    </div>
+                  )}
                 </td>
 
                 <td className="px-1 py-0.5">
@@ -295,16 +399,19 @@ export function OrderLineGrid({
                   />
                 </td>
 
-                <td className="px-2 py-1 text-right tabular-nums text-foreground whitespace-nowrap">
-                  {fee === 0 ? <span className="text-muted-foreground">-</span> : fee.toFixed(2)}
-                  {unpriced.length > 0 && (
-                    <span
-                      className="ml-1 inline-flex items-center gap-1 text-[11px] font-semibold text-warning"
-                      title={`${unpriced.join(', ')}: no price in this customer's pricing book (adds $0.00)`}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />
-                      no price
-                    </span>
+                <td className="px-1 py-0.5 text-right whitespace-nowrap">
+                  {onPrepFeeType ? (
+                    <PrepFeeCell
+                      id={`prep-fee-${line.tempId}`}
+                      fee={fee}
+                      calculated={lineCalcFees?.[idx] ?? fee}
+                      typed={Boolean(line.prep_fee_typed) && !line.is_sample}
+                      needsFee={unpriced.length > 0 && !line.prep_fee_typed && !line.is_sample}
+                      disabled={Boolean(line.is_sample)}
+                      onType={(v) => onPrepFeeType(line.tempId, v)}
+                    />
+                  ) : (
+                    <span className="px-1 tabular-nums text-foreground">{fee === 0 ? <span className="text-muted-foreground">-</span> : fee.toFixed(2)}</span>
                   )}
                 </td>
                 <td className="px-2 py-1 text-right tabular-nums font-semibold text-foreground">

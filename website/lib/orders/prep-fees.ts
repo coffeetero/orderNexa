@@ -5,6 +5,8 @@ import type { PrepOption } from '@/lib/types';
  * allowed option its fee for the customer (null = no price), its unit and the factor (fee units in one unit of the item;
  * null = the option does not apply, e.g. a per-BAG fee on an item sold by the piece). These figures are for display while
  * typing: om_orders_save works the fee out again (om_line_prep_fee) and stores it.
+ * Owner decisions 2026-12-01: options the customer's books price come first ($0.00 = free); staff also see the others,
+ * under "Not in pricing book", and may type a line's fee (prep_fee_typed), which then replaces the calculated one.
  */
 
 /** The same prep options in any order are the same line (bps.om_prep_key). Values are prep item numbers. */
@@ -22,6 +24,23 @@ function withFees(allowed: PrepOption[], selected: PrepOption[]): PrepOption[] {
   return selected.map((s) => allowed.find((a) => a.value.toUpperCase() === s.value.toUpperCase()) ?? s);
 }
 
+/** False only when the customer's pricing books have no price for the option (fee null); unknown (no customer) counts as priced. */
+export function prepPriced(option: PrepOption): boolean {
+  return option.fee !== null;
+}
+
+/** The options that apply: priced ones first, then the ones not in the pricing book, each group in its own order. */
+export function prepOptionsInOrder(options: PrepOption[]): { priced: PrepOption[]; notPriced: PrepOption[] } {
+  const usable = options.filter(prepApplies);
+  return { priced: usable.filter(prepPriced), notPriced: usable.filter((o) => !prepPriced(o)) };
+}
+
+/** The fee a line shows: the typed fee when staff typed one, otherwise the calculated fee; 0 on a sample. */
+export function linePrepFee(calculated: number, line: { prep_fee?: number; prep_fee_typed?: boolean; is_sample?: boolean }): number {
+  if (line.is_sample) return 0;
+  return line.prep_fee_typed ? Number(line.prep_fee ?? 0) : calculated;
+}
+
 /** Line prep fee: sum of fee x factor x quantity, rounded to cents; 0 on a sample. */
 export function calcPrepFee(allowed: PrepOption[], selected: PrepOption[], quantity: number, isSample = false): number {
   if (isSample) return 0;
@@ -32,15 +51,17 @@ export function calcPrepFee(allowed: PrepOption[], selected: PrepOption[], quant
   return Math.round(perUnit * quantity * 100) / 100;
 }
 
-/** Chosen options that apply but have no price in the customer's pricing books (they add 0). */
+/** Chosen options that apply but have no price in the customer's pricing books (they add 0 unless staff type a fee). */
 export function unpricedPrep(allowed: PrepOption[], selected: PrepOption[]): PrepOption[] {
-  return withFees(allowed, selected).filter((o) => o.factor !== null && o.factor !== undefined && (o.fee === null || o.fee === undefined));
+  return withFees(allowed, selected).filter((o) => o.factor !== null && o.factor !== undefined && o.fee === null);
 }
 
-/** How an option's fee reads in the pick list: "$0.04/DOZ", "no price", or "not for PCS". */
+/** How an option's fee reads in the pick list: "$0.04/DOZ", "free", "type fee" (not in the pricing book), or "not for PCS". */
 export function prepFeeText(option: PrepOption, itemUnit: string | null | undefined): string {
   if (option.factor === null) return `not for ${itemUnit ?? 'this unit'}`;
-  if (typeof option.fee !== 'number') return 'no price';
+  if (option.fee === null) return 'type fee';
+  if (typeof option.fee !== 'number') return '';
+  if (option.fee === 0) return 'free';
   return `$${option.fee.toFixed(2)}/${option.unit ?? ''}`;
 }
 

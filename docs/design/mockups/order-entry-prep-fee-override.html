@@ -1,0 +1,324 @@
+<title>Prep Fee Override</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Order Entry (protected screen), backlog 23 follow-up 2026-12-01. Layout: the current entry row and line grid, Hearth theme.
+   Changes only: which prep options the Prep field offers, the Prep Fee cell becomes editable for staff, a warning tag, a save check. */
+:root{--bg:#f5f3f0;--surface:#fffefc;--line:#e1dbd3;--line2:#cfc7bc;--text:#1e1915;--text2:#544a41;--text3:#7a6e63;--accent:#a3451c;--accent-fg:#fff;--accent-soft:#f6e6dc;--pos:#2d6e3e;--pos-soft:#e3f1e6;--warn:#8f5a00;--warn-soft:#fbf0d9;--info:#1f4f99;--info-soft:#e7eefb;--bad:#b3261e;--focus:#a3451c;--font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161310;--surface:#1f1b17;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--accent-soft:#3a2418;--pos:#7cc48c;--pos-soft:#1c2e20;--warn:#e0aa4a;--warn-soft:#33270f;--info:#9dbcf0;--info-soft:#1d2a3f;--bad:#f2867e;--focus:#e58d60;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161310;--surface:#1f1b17;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--accent-soft:#3a2418;--pos:#7cc48c;--pos-soft:#1c2e20;--warn:#e0aa4a;--warn-soft:#33270f;--info:#9dbcf0;--info-soft:#1d2a3f;--bad:#f2867e;--focus:#e58d60;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/20px var(--font);font-variant-numeric:tabular-nums;margin:0;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.wrap{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:18px;font-weight:600;margin:0;text-wrap:balance}
+h2{font-size:15px;font-weight:600;margin:0}
+.note{font-size:13px;color:var(--text2);margin:4px 0 0;max-width:110ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0}
+.hdr{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.entry{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 8px;padding:8px 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 50%,var(--surface))}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0;position:relative}
+.lab{font-size:12px;font-weight:600;color:var(--text3);letter-spacing:.02em;height:16px;display:flex;align-items:flex-end}
+.in{height:36px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;width:100%}
+input.in{outline:none}
+input.in:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.date{background:color-mix(in srgb,var(--pos) 14%,var(--surface))}
+.tot{justify-content:flex-end;font-weight:700;background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 40%,transparent);color:var(--warn)}
+.num{text-align:right;font-weight:700}
+.btns{margin-left:auto;display:flex;gap:8px;align-self:flex-end}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid var(--line2);background:var(--surface);font-weight:600;cursor:pointer}
+.btn.p{border-color:var(--accent);background:var(--accent);color:var(--accent-fg)}
+.list{position:absolute;top:58px;left:0;right:0;z-index:5;background:var(--surface);border:1px solid var(--line2);border-radius:6px;box-shadow:0 4px 12px rgb(0 0 0 / .12);overflow:hidden}
+.opt{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;padding:4px 8px;font-size:13px;cursor:pointer}
+.opt.on,.opt:hover{background:var(--accent-soft)}
+.prep{display:flex;align-items:center;gap:4px;height:36px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);padding:0 4px 0 6px;width:100%}
+.prep:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.prep.off{background:var(--bg);color:var(--text3)}
+.prep input{border:0;background:transparent;outline:none;min-width:0;flex:1;font-size:13px;text-transform:uppercase}
+.chip{font-size:11px;font-weight:700;padding:1px 6px;border-radius:9px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.chip.np{background:var(--warn-soft);color:var(--warn)}
+.dd{width:22px;height:26px;border:0;background:transparent;cursor:pointer;color:var(--text3);display:grid;place-items:center;border-radius:4px}
+.menu{position:absolute;top:58px;left:0;z-index:6;width:290px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;box-shadow:0 4px 12px rgb(0 0 0 / .12);padding:6px;font-size:13px}
+.menu label{display:grid;grid-template-columns:18px 44px minmax(0,1fr) auto;align-items:center;gap:6px;padding:3px 6px;border-radius:4px;cursor:pointer}
+.menu label:hover,.menu label.hi{background:var(--bg)}
+.menu .code{font-weight:700;font-size:12px}
+.menu .fee{font-size:12px;color:var(--text3)}
+.menu .free{color:var(--pos);font-weight:600}
+.menu .sec{font-size:11px;font-weight:600;color:var(--warn);padding:6px 6px 2px;border-top:1px solid var(--line);margin-top:4px;text-transform:uppercase;letter-spacing:.04em}
+.menu .np{color:var(--text3)}
+.menu .hint{font-size:11px;color:var(--text3);padding:4px 6px 0;border-top:1px solid var(--line);margin-top:4px}
+.msg{font-size:12px;min-height:18px;padding:0 12px 6px;color:var(--info)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:12px;font-weight:600;color:var(--text3);background:color-mix(in srgb,var(--bg) 70%,var(--surface));padding:6px 8px;text-align:center;vertical-align:bottom;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:3px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.n{text-align:right}
+td.mono{font-family:var(--mono);color:var(--text3)}
+tr.flash td{background:var(--accent-soft);transition:background .6s}
+th.pf,td.pf{background:color-mix(in srgb,var(--warn-soft) 60%,transparent)}
+td input.cell{width:64px;height:24px;border:1px solid transparent;border-radius:4px;background:transparent;text-align:right;padding:0 4px;font-weight:500}
+td input.cell:hover{border-color:var(--line2)}
+td input.cell:focus{border-color:var(--accent);background:var(--surface);outline:none}
+td input.cell.typed{border-color:color-mix(in srgb,var(--info) 50%,transparent);background:var(--info-soft);color:var(--info);font-weight:700}
+td input.cell.need{border-color:var(--warn);background:var(--warn-soft)}
+.fc{display:inline-flex;align-items:center;gap:2px;justify-content:flex-end}
+.rs{border:0;background:transparent;color:var(--info);cursor:pointer;padding:0 2px;border-radius:4px;font-size:13px;line-height:1}
+.rs:hover{background:var(--info-soft)}
+.gp{display:flex;align-items:center;justify-content:space-between;gap:4px;width:160px;height:26px;border:1px solid var(--line2);border-radius:4px;background:var(--surface);padding:0 4px 0 6px;cursor:pointer;font-size:12px;position:relative}
+.gp span{overflow:hidden;text-overflow:ellipsis}
+.tagw{display:inline-flex;align-items:center;gap:3px;color:var(--warn);font-size:11px;font-weight:600;margin-top:1px}
+.tagw::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--warn)}
+tfoot td{font-weight:600;background:color-mix(in srgb,var(--bg) 60%,var(--surface));border-bottom:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;align-items:start}
+@media (max-width:1180px){.cols{grid-template-columns:1fr}}
+.side{display:flex;flex-direction:column;gap:12px}
+.box{padding:12px;display:flex;flex-direction:column;gap:8px}
+.box ul{margin:0;padding-left:18px;font-size:13px;color:var(--text2);display:flex;flex-direction:column;gap:4px}
+.tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:0 6px;border-radius:8px;margin-right:4px;vertical-align:1px}
+.t-w{background:var(--info-soft);color:var(--info)}
+.t-l{background:var(--warn-soft);color:var(--warn)}
+.t-c{background:var(--pos-soft);color:var(--pos)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text2)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.k{font-size:11px;font-weight:600;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface)}
+.dlg{position:fixed;inset:0;background:rgb(0 0 0 / .35);display:grid;place-items:center;z-index:20;padding:16px}
+.dlg .panel{max-width:460px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.dlg ul{margin:0;padding-left:18px;font-size:13px}
+.row{display:flex;gap:8px;justify-content:flex-end}
+@media (prefers-reduced-motion:reduce){tr.flash td{transition:none}}
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Order Entry: prep options from the pricing book, staff fee override</h1>
+    <p class="note">Protected screen, follow-up to backlog 23. Everything except the Prep field's list, the Prep Fee cell and the save check is the current screen. Try it: click a Prep Fee and type a fee; type <b>1205</b>, Enter, press <span class="k">↓</span> in Prep and tick <b>CVRD</b> (not in this customer's book); switch to <b>Customer portal</b> to see what a customer gets; press <b>Save</b>. Fees are worked out in the database on the real screen.</p>
+  </div>
+
+  <div class="cols">
+    <div class="panel">
+      <div class="hdr">
+        <div class="f" style="flex:1.2 1 260px"><span class="lab">Customer</span><div class="in">1040 · Harvard Club of NY</div></div>
+        <div class="f" style="flex:1 1 160px"><span class="lab">Department/Event</span><div class="in">Kitchen</div></div>
+        <div class="f" style="width:130px"><span class="lab">Production Date</span><div class="in date">12/04/2026</div></div>
+        <div class="f" style="width:100px"><span class="lab">Production Time</span><div class="in">AM</div></div>
+        <div class="btns"><button class="btn" type="button" id="cancel">Cancel</button><button class="btn p" type="button" id="save">Save</button></div>
+      </div>
+
+      <div class="entry">
+        <div class="f" style="flex:1.2 1 280px;min-width:220px">
+          <span class="lab">Item</span>
+          <input id="item" class="in" placeholder="Search items…" autocomplete="off" aria-label="Item search">
+          <div id="itemList" class="list" hidden></div>
+        </div>
+        <div class="f" style="width:170px">
+          <span class="lab">Prep</span>
+          <div id="prepBox" class="prep off">
+            <span id="prepChips" style="display:flex;gap:3px"></span>
+            <input id="prep" placeholder="—" disabled aria-label="Prep options: type codes or press Down for the list" autocomplete="off">
+            <button id="prepDd" class="dd" type="button" tabindex="-1" aria-label="Show prep options" disabled>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </div>
+          <div id="prepMenu" class="menu" hidden></div>
+        </div>
+        <div class="f" style="width:60px"><span class="lab">QTY</span><input id="qty" class="in num" inputmode="numeric" placeholder="0" aria-label="Quantity"></div>
+        <div class="f" style="width:96px"><span class="lab">Delivery</span><div class="in" style="justify-content:flex-end">15.00</div></div>
+        <div class="f" style="width:100px"><span class="lab">Total Order</span><div id="orderTotal" class="in tot">$0.00</div></div>
+        <div class="f" style="width:110px"><span class="lab">Order Number</span><div class="in" style="justify-content:center;color:var(--text3)">104522</div></div>
+      </div>
+      <div id="msg" class="msg" role="status"></div>
+
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th style="text-align:left;width:70px">Item No.</th>
+            <th style="text-align:left">Item Description</th>
+            <th style="width:56px">Unit</th>
+            <th style="width:170px">Prep Options</th>
+            <th style="width:70px">Quantity</th>
+            <th style="width:64px">Price</th>
+            <th class="pf" style="width:104px">Prep Fee</th>
+            <th style="width:84px">Total</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+          <tfoot id="foot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel box">
+        <h2>Who is entering</h2>
+        <div class="seg" role="group" aria-label="Who is entering">
+          <button type="button" id="asStaff" aria-pressed="true">Staff</button>
+          <button type="button" id="asCust" aria-pressed="false">Customer portal</button>
+        </div>
+      </div>
+      <div class="panel box">
+        <h2>What changes</h2>
+        <ul>
+          <li><span class="tag t-w">Workflow</span>The Prep list shows the item's allowed options that the customer's pricing books price on the delivery date. $0.00 shows as <b>free</b>.</li>
+          <li><span class="tag t-w">Workflow</span>Staff also see the other allowed options under "Not in pricing book". Ticking one puts the cursor in that line's Prep Fee to type the fee. Customers never see them.</li>
+          <li><span class="tag t-w">Workflow</span>Staff can type over the Prep Fee on any line. A typed fee shows blue; ↺ goes back to the calculated fee, which the hover tip shows.</li>
+          <li><span class="tag t-l">Layout</span>A line whose option is not in the pricing book shows "not in pricing book" under its prep options.</li>
+          <li><span class="tag t-w">Workflow</span>Save asks about options not in the pricing book that have no typed fee: remove them, or keep them at $0.00.</li>
+          <li><span class="tag t-c">Unchanged</span>Samples pay no prep fee; the same options are offered.</li>
+        </ul>
+      </div>
+      <div class="panel box">
+        <h2>This customer's pricing books</h2>
+        <ul>
+          <li><b>SLCD</b> Sliced: $0.04 per DOZ (Prep Options book)</li>
+          <li><b>BG</b> Bagged: $0.10 per BAG (Prep Options book)</li>
+          <li><b>SCRD</b> Scored: $0.00, free (Standard book)</li>
+          <li><b>CVRD</b> Covered: not in either book</li>
+        </ul>
+      </div>
+      <div class="panel box">
+        <h2>Open questions</h2>
+        <ul>
+          <li>A typed fee is for the whole line. If the quantity changes later, does the typed fee stay (proposed), or go back to calculated?</li>
+          <li>Manage Standing Orders: same Prep list rule. Should staff type fees there too, carried onto each posted order (proposed: no, fees come from the books when the order is posted)?</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="dlg" class="dlg" hidden>
+  <div class="panel" role="alertdialog" aria-labelledby="dlgT" aria-describedby="dlgB">
+    <h2 id="dlgT">Prep options not in the pricing book</h2>
+    <div id="dlgB" class="note" style="margin:0"></div>
+    <div class="row"><button id="dlgCancel" class="btn" type="button">Cancel</button><button id="dlgKeep" class="btn" type="button">Keep at $0.00</button><button id="dlgRemove" class="btn p" type="button">Remove and save</button></div>
+  </div>
+</div>
+
+<script>
+const PREP={SLCD:{label:'Sliced',unit:'DOZ',fee:0.04},BG:{label:'Bagged',unit:'BAG',fee:0.10},SCRD:{label:'Scored',unit:'PCS',fee:0},CVRD:{label:'Covered',unit:'PCS',fee:null}};
+const BASE={PCS:1,DOZ:12};
+const ITEMS=[
+  {no:'2010',name:'Brioche Bun 4"',unit:'DOZ',price:6.00,allowed:['SLCD','BG','CVRD'],def:[]},
+  {no:'1101',name:'Sourdough Loaf',unit:'PCS',price:4.25,allowed:['SLCD','SCRD','CVRD'],def:['SLCD']},
+  {no:'4020',name:'Dinner Roll, 12/bag',unit:'BAG',price:5.40,allowed:['BG','SLCD'],def:['BG']},
+  {no:'1205',name:'Baguette 24"',unit:'PCS',price:2.35,allowed:['SLCD','SCRD','CVRD'],def:[]}
+];
+let lines=[
+  {no:'2010',prep:['SLCD'],qty:10,typed:null},
+  {no:'1101',prep:['SLCD','CVRD'],qty:24,typed:null},
+  {no:'4020',prep:['BG'],qty:6,typed:5.00},
+  {no:'1205',prep:['SCRD'],qty:30,typed:null}
+].map(l=>({...l,id:Math.random()}));
+let staff=true;
+const $=id=>document.getElementById(id);
+const item=no=>ITEMS.find(i=>i.no===no);
+const money=n=>n.toFixed(2);
+const priced=c=>PREP[c].fee!==null;
+function factor(it,c){const u=PREP[c].unit;if(u===it.unit)return 1;if(BASE[u]&&BASE[it.unit])return BASE[it.unit]/BASE[u];return null}
+function calc(it,prep,qty){let f=0;for(const c of prep){const k=factor(it,c);if(k===null||!priced(c))continue;f+=PREP[c].fee*k*qty}return Math.round(f*100)/100}
+const unpriced=l=>l.prep.filter(c=>!priced(c));
+const fee=l=>l.typed!==null?l.typed:calc(item(l.no),l.prep,l.qty);
+function feeText(it,c){const k=factor(it,c);if(k===null)return'not for '+it.unit;const p=PREP[c];if(p.fee===null)return'type fee';if(p.fee===0)return'<span class="free">free</span>';return'$'+p.fee.toFixed(2)+'/'+p.unit}
+function offered(it){return it.allowed.filter(c=>factor(it,c)!==null&&(staff||priced(c)))}
+
+function render(flashId){
+  let q=0,pf=0,t=0;
+  $('rows').innerHTML=lines.map((l,i)=>{const it=item(l.no),g=l.qty*it.price,f=fee(l),c=calc(it,l.prep,l.qty),np=unpriced(l);q+=l.qty;pf+=f;t+=g+f;
+    const lab=l.prep.length?l.prep.map(x=>PREP[x].label).join(', '):'None';
+    const typed=l.typed!==null, need=np.length&&!typed;
+    const cell=staff
+      ?`<span class="fc">${typed?`<button class="rs" data-reset="${i}" title="Back to calculated fee $${money(c)}" aria-label="Back to calculated fee">↺</button>`:''}<input class="cell${typed?' typed':''}${need?' need':''}" id="fee${l.id}" value="${money(f)}" data-fee="${i}" aria-label="Prep fee" title="${typed?'Typed by staff. Calculated: $'+money(c):'Calculated from the pricing book'}"></span>`
+      :`${f?money(f):'<span style="color:var(--text3)">-</span>'}`;
+    return `<tr class="${l.id===flashId?'flash':''}">
+      <td class="mono">${it.no}</td><td style="font-weight:500">${it.name}</td><td style="text-align:center;color:var(--text3)">${it.unit}</td>
+      <td><div class="gp" tabindex="0" role="button" data-i="${i}"><span>${lab}</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></div>${np.length?`<div class="tagw" title="${np.map(x=>PREP[x].label).join(', ')} is not in this customer's pricing books">${np.join(', ')} not in pricing book</div>`:''}</td>
+      <td class="n"><input class="cell" value="${l.qty}" data-q="${i}" aria-label="Quantity"></td>
+      <td class="n">${money(it.price)}</td>
+      <td class="n pf">${cell}</td>
+      <td class="n" style="font-weight:600">${money(g+f)}</td></tr>`}).join('');
+  $('foot').innerHTML=`<tr><td colspan="4" style="color:var(--text3)">${lines.length} lines</td><td class="n">${q}</td><td></td><td class="n pf">$${money(pf)}</td><td class="n" style="font-size:13px">$${money(t)}</td></tr>`;
+  $('orderTotal').textContent='$'+money(t+15);
+}
+
+// entry row
+let cur=null,sel=[],hi=0;
+function showList(){const s=$('item').value.trim().toLowerCase();const m=ITEMS.filter(i=>!s||(i.no+' '+i.name).toLowerCase().includes(s));
+  $('itemList').hidden=!m.length||!s;hi=Math.max(0,Math.min(hi,m.length-1));
+  $('itemList').innerHTML=m.map((i,k)=>`<div class="opt${k===hi?' on':''}" data-no="${i.no}"><b>${i.no}</b><span>${i.name}</span></div>`).join('');return m}
+$('item').addEventListener('input',()=>{hi=0;showList()});
+$('item').addEventListener('keydown',e=>{const m=showList();
+  if(e.key==='ArrowDown'){hi=Math.min(hi+1,m.length-1);showList();e.preventDefault()}
+  else if(e.key==='ArrowUp'){hi=Math.max(hi-1,0);showList();e.preventDefault()}
+  else if(e.key==='Enter'&&m[hi]){e.preventDefault();pick(m[hi])}});
+$('itemList').addEventListener('mousedown',e=>{const o=e.target.closest('.opt');if(o){e.preventDefault();pick(item(o.dataset.no))}});
+function pick(it){cur=it;sel=it.def.filter(c=>offered(it).includes(c)&&priced(c));$('item').value=it.no+' '+it.name;$('itemList').hidden=true;
+  const on=offered(it).length>0;$('prep').disabled=!on;$('prepDd').disabled=!on;$('prepBox').classList.toggle('off',!on);$('prep').placeholder=on?offered(it).filter(priced).join(' '):'—';
+  drawChips();(on?$('prep'):$('qty')).focus()}
+function drawChips(){$('prepChips').innerHTML=sel.map(c=>`<span class="chip${priced(c)?'':' np'}">${c}</span>`).join('');$('prep').value=''}
+function menuOrder(){const o=offered(cur);return[...o.filter(priced),...o.filter(c=>!priced(c))]}
+function drawMenu(){if(!cur)return;const o=menuOrder();let html='',sec=false;
+  o.forEach((c,k)=>{if(!priced(c)&&!sec){html+='<div class="sec">Not in pricing book · staff only</div>';sec=true}
+    html+=`<label class="${k===hi?'hi':''}${priced(c)?'':' np'}"><input type="checkbox" data-c="${c}" ${sel.includes(c)?'checked':''} tabindex="-1"><span class="code">${c}</span><span>${PREP[c].label}</span><span class="fee">${feeText(cur,c)}</span></label>`});
+  $('prepMenu').innerHTML=html+'<div class="hint">Type codes, Space ticks, Enter or Tab to Qty</div>'}
+function toggle(c){sel=sel.includes(c)?sel.filter(x=>x!==c):[...sel,c];drawChips();drawMenu()}
+$('prep').addEventListener('keydown',e=>{if(!cur)return;const menu=!$('prepMenu').hidden,o=menuOrder();
+  if(e.key==='ArrowDown'){e.preventDefault();if(!menu){hi=0;$('prepMenu').hidden=false}else hi=Math.min(hi+1,o.length-1);drawMenu()}
+  else if(e.key==='ArrowUp'&&menu){e.preventDefault();hi=Math.max(hi-1,0);drawMenu()}
+  else if(e.key===' '&&menu){e.preventDefault();toggle(o[hi])}
+  else if(e.key==='Backspace'&&!$('prep').value&&sel.length){sel.pop();drawChips();drawMenu()}
+  else if(e.key==='Enter'||e.key==='Tab'){applyTyped();if(e.key==='Enter'){e.preventDefault();$('qty').focus()}$('prepMenu').hidden=true}
+  else if(e.key==='Escape'){$('prepMenu').hidden=true}});
+function applyTyped(){const codes=$('prep').value.toUpperCase().split(/[\s,]+/).filter(Boolean),bad=[];
+  for(const c of codes){if(offered(cur).includes(c)){if(!sel.includes(c))sel.push(c)}else bad.push(c)}
+  drawChips();drawMenu();if(bad.length)say(`${bad.join(', ')} is not offered for ${cur.name}${staff?'':' (not in your pricing book)'}`,true)}
+$('prepDd').addEventListener('click',()=>{hi=0;$('prepMenu').hidden=!$('prepMenu').hidden;drawMenu();$('prep').focus()});
+$('prepMenu').addEventListener('mousedown',e=>{const b=e.target.closest('label')?.querySelector('input[data-c]');if(b){e.preventDefault();toggle(b.dataset.c)}});
+$('prep').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$('prep'))$('prepMenu').hidden=true},120));
+$('qty').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const q=parseFloat($('qty').value);if(!cur||!(q>0))return;
+  const id=Math.random(),np=sel.filter(c=>!priced(c));lines.push({no:cur.no,prep:[...sel],qty:q,typed:null,id});
+  say(np.length?`Added ${cur.name}. ${np.join(', ')} is not in the pricing book: type its fee.`:`Added ${cur.name}.`,np.length>0);
+  cur=null;sel=[];$('item').value='';$('qty').value='';drawChips();$('prep').disabled=true;$('prepDd').disabled=true;$('prepBox').classList.add('off');$('prep').placeholder='—';
+  render(id);setTimeout(()=>render(),900);
+  if(np.length){const el=$('fee'+id);el.focus();el.select()}else $('item').focus()});
+function say(t,warn){$('msg').textContent=t;$('msg').style.color=warn?'var(--warn)':'var(--info)'}
+
+// grid
+let gm=null;
+document.addEventListener('click',e=>{if(e.target.closest('.menu'))return;const g=e.target.closest('.gp');
+  if(gm){gm.remove();gm=null}
+  if(g){openGrid(g);return}
+  const r=e.target.closest('[data-reset]');if(r){lines[+r.dataset.reset].typed=null;render()}});
+document.addEventListener('change',e=>{const d=e.target.dataset;
+  if(d.q!==undefined){lines[+d.q].qty=parseFloat(e.target.value)||0;render()}
+  if(d.fee!==undefined){const l=lines[+d.fee],v=parseFloat(e.target.value),c=calc(item(l.no),l.prep,l.qty);l.typed=isNaN(v)||Math.abs(v-c)<0.005?null:Math.round(v*100)/100;render()}});
+document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.fee!==undefined)e.target.select()});
+function openGrid(g){const l=lines[+g.dataset.i],it=item(l.no);
+  const o=[...offered(it).filter(priced),...offered(it).filter(c=>!priced(c))];
+  const extra=l.prep.filter(c=>!o.includes(c));   // portal: an old unpriced option stays visible so it can be unticked
+  gm=document.createElement('div');gm.className='menu';gm.style.top='28px';let sec=false;
+  gm.innerHTML=[...o,...extra].map(c=>{let h='';if(!priced(c)&&!sec){h='<div class="sec">Not in pricing book'+(staff?' · staff only':'')+'</div>';sec=true}
+    const lock=!staff&&!priced(c)&&!l.prep.includes(c);
+    return h+`<label class="${priced(c)?'':'np'}"><input type="checkbox" data-gc="${c}" ${l.prep.includes(c)?'checked':''} ${lock?'disabled':''}><span class="code">${c}</span><span>${PREP[c].label}</span><span class="fee">${feeText(it,c)}</span></label>`}).join('');
+  g.appendChild(gm);
+  gm.addEventListener('change',ev=>{const c=ev.target.dataset.gc;l.prep=ev.target.checked?[...l.prep,c]:l.prep.filter(x=>x!==c);gm.remove();gm=null;render();
+    if(ev.target.checked&&!priced(c)&&staff){const el=$('fee'+l.id);el.focus();el.select();say(`${c} is not in the pricing book: type the fee for this line.`,true)}});
+}
+
+// save check
+function pending(){return lines.filter(l=>unpriced(l).length&&l.typed===null)}
+$('save').addEventListener('click',()=>{const p=pending();if(!p.length){say('Saved.');return}
+  $('dlgB').innerHTML=`<p style="margin:0 0 8px">These lines have prep options that are not in the customer's pricing books and no typed fee:</p><ul>${p.map(l=>`<li>${item(l.no).name}: ${unpriced(l).map(c=>PREP[c].label).join(', ')}</li>`).join('')}</ul>`;
+  $('dlg').hidden=false;$('dlgRemove').focus()});
+$('dlgCancel').addEventListener('click',()=>{$('dlg').hidden=true});
+$('dlgKeep').addEventListener('click',()=>{$('dlg').hidden=true;say('Saved. Options kept at $0.00.')});
+$('dlgRemove').addEventListener('click',()=>{for(const l of pending())l.prep=l.prep.filter(priced);$('dlg').hidden=true;render();say('Removed and saved.')});
+$('cancel').addEventListener('click',()=>say('Cancel drops unsaved changes (not wired in this mockup).'));
+
+// who is entering
+function setWho(s){staff=s;$('asStaff').setAttribute('aria-pressed',s);$('asCust').setAttribute('aria-pressed',!s);cur=null;sel=[];$('item').value='';drawChips();$('prep').disabled=true;$('prepDd').disabled=true;$('prepBox').classList.add('off');
+  say(s?'Staff: all allowed options, Prep Fee can be typed.':'Customer portal: only options in the pricing book, Prep Fee read only.');render()}
+$('asStaff').addEventListener('click',()=>setWho(true));
+$('asCust').addEventListener('click',()=>setWho(false));
+render();
+</script>

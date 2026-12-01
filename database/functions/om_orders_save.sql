@@ -18,6 +18,11 @@
 --   (om_prep_options_normalize). One line per item and prep options: the same item with the same prep options twice is
 --   refused. prep_fee per line = om_line_prep_fee with the customer's prices on the delivery date (0 on a sample);
 --   om_orders.prep_fee_amount = their sum. Lines left out of the payload are removed before the others are saved.
+--   Owner decisions 2026-12-01 (migration/add_prep_fee_typed.sql): a prep option is offered only when the customer's
+--   pricing books price it on the delivery date. Staff may still save an option the books don't price (fee 0 unless
+--   typed); anyone else is refused one that was not already on that line. Staff may type the line's fee:
+--   lines[].prep_fee_typed true + lines[].prep_fee (the whole line's fee, kept when the quantity changes; 0 on a sample).
+--   When someone other than staff saves, a line's typed fee is kept while its prep options stay the same.
 -- from_standing_order (payload, true): the order was filled in from the customer's standing order in Order Entry; it is
 -- recorded in om_standing_order_postings so posting standing orders later finds this order and only adds missing items.
 --
@@ -74,6 +79,12 @@ DECLARE
     v_prep_fee      NUMERIC(14,4);
     v_total_prep    NUMERIC(14,4) := 0;
     v_sample        BOOLEAN;
+    v_staff         BOOLEAN;
+    v_typed         BOOLEAN;
+    v_old_prep      JSONB;
+    v_old_fee       NUMERIC(14,4);
+    v_old_typed     BOOLEAN;
+    v_not_priced    TEXT;
 BEGIN
     IF p_tenant_id IS NULL THEN
         RAISE EXCEPTION 'p_tenant_id is required';
@@ -341,6 +352,7 @@ BEGIN
     -- Prep fee prices: the customer's pricing books on the delivery date.
     v_prices := bps.om_prep_prices(p_tenant_id, v_payload_customer_id,
                     bps.om_delivery_date_calc(p_tenant_id, COALESCE(v_production_date, CURRENT_DATE), v_production_code));
+    v_staff  := bps.fnd_is_tenant_staff(p_tenant_id);
 
     FOR v_line IN SELECT jsonb_array_elements(COALESCE(p_payload->'lines', '[]'::JSONB)) LOOP
         v_qty      := COALESCE((v_line->>'quantity')::NUMERIC,     0);
@@ -350,20 +362,49 @@ BEGIN
         v_line_id  := NULLIF((v_line->>'order_line_id')::TEXT, 'null')::BIGINT;
         v_sample   := COALESCE((v_line->>'is_sample')::BOOLEAN, FALSE);
         v_prep     := bps.om_prep_options_normalize(p_tenant_id, v_line->'prep_options');
-        v_prep_fee := CASE WHEN v_sample THEN 0
-                           ELSE bps.om_line_prep_fee(p_tenant_id, NULLIF((v_line->>'item_id')::TEXT, 'null')::BIGINT, v_prep, v_qty, v_prices) END;
+        v_old_prep := NULL; v_old_fee := NULL; v_old_typed := FALSE;
+        IF v_line_id IS NOT NULL THEN
+            SELECT prep_options, prep_fee, prep_fee_typed INTO v_old_prep, v_old_fee, v_old_typed
+              FROM om_order_lines WHERE order_line_id = v_line_id AND order_id = v_order_id AND tenant_id = p_tenant_id;
+        END IF;
+        -- Options the customer's pricing books don't price: staff only (or already on this line).
+        IF NOT v_staff THEN
+            SELECT string_agg(e->>'label', ', ') INTO v_not_priced
+              FROM jsonb_array_elements(v_prep) e
+             WHERE NOT v_prices ? (e->>'item_id')
+               AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(v_old_prep, '[]'::JSONB)) o
+                                WHERE o->>'item_id' = e->>'item_id');
+            IF v_not_priced IS NOT NULL THEN
+                RAISE EXCEPTION 'Not in your pricing book: %', v_not_priced;
+            END IF;
+        END IF;
+        v_typed := FALSE;
+        IF v_sample THEN
+            v_prep_fee := 0;
+        ELSIF v_staff AND COALESCE((v_line->>'prep_fee_typed')::BOOLEAN, FALSE) THEN
+            v_prep_fee := round(COALESCE(NULLIF(v_line->>'prep_fee', '')::NUMERIC, 0), 2);
+            IF v_prep_fee < 0 THEN
+                RAISE EXCEPTION 'A prep fee cannot be negative.';
+            END IF;
+            v_typed := TRUE;
+        ELSIF NOT v_staff AND v_old_typed AND bps.om_prep_key(v_prep) = bps.om_prep_key(v_old_prep) THEN
+            v_prep_fee := v_old_fee;
+            v_typed := TRUE;
+        ELSE
+            v_prep_fee := bps.om_line_prep_fee(p_tenant_id, NULLIF((v_line->>'item_id')::TEXT, 'null')::BIGINT, v_prep, v_qty, v_prices);
+        END IF;
 
         IF v_line_id IS NULL THEN
             INSERT INTO om_order_lines (
                 order_id, item_id, item_description,
                 quantity, unit_price, unit_discount, extended_amount,
-                prep_options, prep_fee, is_sample, tenant_id
+                prep_options, prep_fee, prep_fee_typed, is_sample, tenant_id
             ) VALUES (
                 v_order_id,
                 NULLIF((v_line->>'item_id')::TEXT, 'null')::BIGINT,
                 COALESCE(TRIM(v_line->>'item_description'), ''),
                 v_qty, v_price, v_discount, v_extended,
-                v_prep, v_prep_fee, v_sample,
+                v_prep, v_prep_fee, v_typed, v_sample,
                 p_tenant_id
             )
             RETURNING order_line_id INTO v_line_id;
@@ -377,6 +418,7 @@ BEGIN
                 extended_amount  = v_extended,
                 prep_options     = v_prep,
                 prep_fee         = v_prep_fee,
+                prep_fee_typed   = v_typed,
                 is_sample        = v_sample
             WHERE order_line_id = v_line_id
               AND order_id      = v_order_id
@@ -390,7 +432,8 @@ BEGIN
             'client_temp_id', NULLIF(TRIM(v_line->>'client_temp_id'), ''),
             'order_line_id',  v_line_id,
             'prep_options',   v_prep,
-            'prep_fee',       v_prep_fee
+            'prep_fee',       v_prep_fee,
+            'prep_fee_typed', v_typed
         ));
         v_total_qty  := v_total_qty  + v_qty;
         v_total_amt  := v_total_amt  + v_extended;

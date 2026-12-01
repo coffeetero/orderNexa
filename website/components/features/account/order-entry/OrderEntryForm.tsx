@@ -31,7 +31,7 @@ import {
 import { ItemEntryRow } from './ItemEntryRow';
 import { OrderLineGrid } from './OrderLineGrid';
 import { resolveItemUnitPrice, useOrderEntryState } from './useOrderEntryState';
-import { calcPrepFee, prepKey, unpricedPrep } from '@/lib/orders/prep-fees';
+import { calcPrepFee, linePrepFee, prepKey, unpricedPrep } from '@/lib/orders/prep-fees';
 import { useOrderFocus } from './useOrderFocus';
 import type {
   OrderEntryDraft,
@@ -303,6 +303,7 @@ export function OrderEntryForm({
       unit_discount: Number(l.unit_discount ?? 0),
       extended_amount: Number(l.extended_amount ?? 0),
       prep_fee: Number(l.prep_fee ?? 0),
+      prep_fee_typed: Boolean(l.prep_fee_typed),
       is_sample: Boolean(l.is_sample),
     }));
     const totalAmount = lines.reduce(
@@ -441,9 +442,12 @@ export function OrderEntryForm({
     // Prices follow the delivery date, which comes from the production date and code.
     if (draft.production_date) params.set('production_date', draft.production_date);
     if (draft.production_code) params.set('production_code', draft.production_code);
+    // Only the latest request counts: an earlier one (e.g. before the customer was chosen, with no prices) may answer last.
+    let stale = false;
     fetch(`/api/items?${params}`)
       .then((r) => r.json())
       .then(({ data, error }) => {
+        if (stale) return;
         if (error) {
           setItemsError(error as string);
           return;
@@ -451,23 +455,49 @@ export function OrderEntryForm({
         if (Array.isArray(data)) setItems(data as OrderEntryItem[]);
       })
       .finally(() => {
-        setIsLoadingItems(false);
+        if (!stale) setIsLoadingItems(false);
       });
+    return () => { stale = true; };
   }, [tenantId, draft.customer_id, draft.production_date, draft.production_code]);
 
   // ── Prep fees on screen: each option's fee and unit factor come with the items; the database works the fee out
   // again when the order is saved. Prep option items themselves are never offered in item search.
   const itemById = useMemo(() => new Map(items.map((i) => [i.item_id, i])), [items]);
   const searchItems = useMemo(() => items.filter((i) => !i.is_prep_option), [items]);
-  const lineFees = useMemo(() => draft.lines.map((l) => {
+  const lineCalcFees = useMemo(() => draft.lines.map((l) => {
     const item = itemById.get(l.item_id);
     return item ? calcPrepFee(item.allowed_prep_options, l.prep_options, l.quantity, l.is_sample) : (l.prep_fee ?? 0);
   }), [draft.lines, itemById]);
+  // a fee staff typed replaces the calculated one (owner 2026-12-01)
+  const lineFees = useMemo(() => draft.lines.map((l, i) => linePrepFee(lineCalcFees[i], l)), [draft.lines, lineCalcFees]);
   const lineUnpriced = useMemo(() => draft.lines.map((l) => {
     const item = itemById.get(l.item_id);
-    return item ? unpricedPrep(item.allowed_prep_options, l.prep_options).map((o) => o.value) : [];
+    return item ? unpricedPrep(item.allowed_prep_options, l.prep_options).map((o) => o.label) : [];   // names: codes may be plain numbers
   }), [draft.lines, itemById]);
   const prepTotal = lineFees.reduce((sum, fee) => sum + fee, 0);
+
+  // Staff type a line's prep fee (null = back to the calculated one).
+  const handlePrepFeeType = useCallback((tempId: string, fee: number | null) => {
+    updateLine(tempId, fee === null ? { prep_fee_typed: false } : { prep_fee: fee, prep_fee_typed: true });
+  }, [updateLine]);
+
+  // An option not in the pricing book was just chosen: put the cursor in that line's Prep Fee to type the fee.
+  const [focusFee, setFocusFee] = useState<{ tempId?: string; itemId?: number; key?: string; labels: string } | null>(null);
+  useEffect(() => {
+    if (!focusFee) return;
+    const line = focusFee.tempId
+      ? draft.lines.find((l) => l.tempId === focusFee.tempId)
+      : draft.lines.find((l) => l.item_id === focusFee.itemId && prepKey(l.prep_options) === focusFee.key);
+    if (!line) return;
+    requestAnimationFrame(() => {
+      setFocusFee(null);
+      const el = document.getElementById(`prep-fee-${line.tempId}`) as HTMLInputElement | null;
+      el?.focus();
+      el?.select();
+    });
+    const id = `prep-fee-${line.tempId}`;
+    toast.warning(`${focusFee.labels} is not in this customer's pricing book: type the fee for the line.`, { id });   // one toast per line
+  }, [focusFee, draft.lines]);
 
   // A line's prep options change: refused when the same item already has a line with those options
   const [prepConflict, setPrepConflict] = useState<string | null>(null);
@@ -480,7 +510,10 @@ export function OrderEntryForm({
       return;
     }
     updateLine(tempId, { prep_options: next });
-  }, [draft.lines, updateLine]);
+    const item = itemById.get(line.item_id);
+    const added = item ? unpricedPrep(item.allowed_prep_options, next).filter((o) => !line.prep_options.some((p) => p.value === o.value)) : [];
+    if (added.length > 0 && !line.prep_fee_typed) setFocusFee({ tempId, labels: added.map((o) => o.label).join(', ') });
+  }, [draft.lines, updateLine, itemById]);
 
   useEffect(() => {
     if (!shouldFocusItemWhenReady || isLoadingItems || orderPickOpen) return;
@@ -945,6 +978,11 @@ export function OrderEntryForm({
         return;
       }
       addItemLine(item, quantity, prep);
+      const notInBook = unpricedPrep(item.allowed_prep_options, prep);
+      const existing = draft.lines.find((l) => l.item_id === item.item_id && prepKey(l.prep_options) === prepKey(prep));
+      if (notInBook.length > 0 && !existing?.prep_fee_typed) {
+        setFocusFee({ itemId: item.item_id, key: prepKey(prep), labels: notInBook.map((o) => o.label).join(', ') });
+      }
     },
     [addItemLine, draft.customer_id, draft.lines],
   );
@@ -1164,8 +1202,21 @@ export function OrderEntryForm({
 
   const canSave = Boolean(tenantId) && draft.lines.length > 0;
 
-  const handleSave = useCallback(async () => {
+  // Save check (owner 2026-12-01): options not in the pricing book with no typed fee are removed or kept at $0.00.
+  const [prepSaveCheck, setPrepSaveCheck] = useState<{ tempId: string; name: string; labels: string; values: string[] }[] | null>(null);
+  const prepPendingOf = useCallback((lines: OrderEntryLine[]) => lines.flatMap((l) => {
+    const item = itemById.get(l.item_id);
+    const missing = item && !l.is_sample && !l.prep_fee_typed ? unpricedPrep(item.allowed_prep_options, l.prep_options) : [];
+    return missing.length ? [{ tempId: l.tempId, name: l.item_description, labels: missing.map((o) => o.label).join(', '), values: missing.map((o) => o.value) }] : [];
+  }), [itemById]);
+
+  const handleSave = useCallback(async (opts?: { lines?: OrderEntryLine[]; prepChecked?: boolean }) => {
     if (!canSave || !tenantId || isSaving) return;
+    const lines = opts?.lines ?? draft.lines;
+    if (!opts?.prepChecked) {
+      const pending = prepPendingOf(lines);
+      if (pending.length > 0) { setPrepSaveCheck(pending); return; }
+    }
 
     const isExistingOrder = !!draft.order_id;
     const visibleOrderNumber = draft.order_number.trim();
@@ -1190,7 +1241,7 @@ export function OrderEntryForm({
         production_code: draft.production_code,
         department_event: draft.department_event,
         delivery_amount: draft.delivery_amount,
-        lines: draft.lines.map((l) => ({
+        lines: lines.map((l) => ({
           client_temp_id: l.tempId,
           order_line_id: l.order_line_id,
           item_id: l.item_id,
@@ -1201,6 +1252,7 @@ export function OrderEntryForm({
           prep_options: l.prep_options,
           is_scored: l.is_scored,
           is_sample: Boolean(l.is_sample),
+          ...(l.prep_fee_typed && !l.is_sample ? { prep_fee_typed: true, prep_fee: Number(l.prep_fee ?? 0) } : {}),
         })),
         // A new order filled in from the standing order (same customer, slot and department/event as the fill-in).
         ...(!draft.order_id && standingOrderFilledKeyRef.current ===
@@ -1239,7 +1291,7 @@ export function OrderEntryForm({
             refByTemp.set(ref.client_temp_id, ref);
           }
         }
-        const updatedLines = draft.lines.map((line) => ({
+        const updatedLines = lines.map((line) => ({
           ...line,
           order_id: resolvedOrderId,
           order_line_id: refMap.get(line.tempId) ?? line.order_line_id,
@@ -1247,6 +1299,7 @@ export function OrderEntryForm({
           // as stored: prep options with their prep item ids, and the fee the database worked out
           prep_options: normalizePrepOptions(refByTemp.get(line.tempId)?.prep_options ?? line.prep_options),
           prep_fee: Number(refByTemp.get(line.tempId)?.prep_fee ?? line.prep_fee ?? 0),
+          prep_fee_typed: Boolean(refByTemp.get(line.tempId)?.prep_fee_typed ?? line.prep_fee_typed),
         }));
         setField('lines', updatedLines);
       }
@@ -1271,7 +1324,16 @@ export function OrderEntryForm({
     } finally {
       setIsSaving(false);
     }
-  }, [canSave, tenantId, isSaving, draft, reset, setField, focusCustomer, showStatusMessage, touchNav]);
+  }, [canSave, tenantId, isSaving, draft, reset, setField, focusCustomer, showStatusMessage, touchNav, prepPendingOf]);
+
+  const handlePrepSaveRemove = useCallback(() => {
+    const check = prepSaveCheck ?? [];
+    setPrepSaveCheck(null);
+    const drop = new Map(check.map((c) => [c.tempId, new Set(c.values)]));
+    const lines = draft.lines.map((l) => (drop.has(l.tempId) ? { ...l, prep_options: l.prep_options.filter((o) => !drop.get(l.tempId)!.has(o.value)) } : l));
+    setField('lines', lines);
+    void handleSave({ lines, prepChecked: true });
+  }, [prepSaveCheck, draft.lines, setField, handleSave]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1366,7 +1428,7 @@ export function OrderEntryForm({
             <Button
               size="sm"
               className="h-7 text-xs gap-1"
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               disabled={isSaving || !canSave}
             >
               <Save className="h-3 w-3" />
@@ -1405,6 +1467,13 @@ export function OrderEntryForm({
             onProductionDateEnter={focusProductionCode}
             onProductionCodeEnter={focusCustomer}
             onFieldChange={setField}
+            orderNumber={draft.order_number}
+            invoiceIssued={Boolean(draft.order_id && draft.invoice_status === 'ISSUED' && draft.invoice_number)}
+            invoiceLabel={
+              !draft.order_id ? 'New'
+                : draft.invoice_status === 'ISSUED' && draft.invoice_number ? draft.invoice_number
+                  : draft.invoice_status === 'DRAFT' ? 'Draft' : 'Not invoiced'
+            }
           />
         </div>
 
@@ -1424,13 +1493,6 @@ export function OrderEntryForm({
             qtyRef={qtyRef}
             onCommit={handleItemCommit}
             onPrepUnknown={(text) => showStatusMessage({ text, type: 'error' })}
-            orderNumber={draft.order_number}
-            invoiceIssued={Boolean(draft.order_id && draft.invoice_status === 'ISSUED' && draft.invoice_number)}
-            invoiceLabel={
-              !draft.order_id ? 'New'
-                : draft.invoice_status === 'ISSUED' && draft.invoice_number ? draft.invoice_number
-                  : draft.invoice_status === 'DRAFT' ? 'Draft' : 'Not invoiced'
-            }
             poNumber={draft.po_number}
             onPoNumberChange={(value) => setField('po_number', value)}
             deliveryAmount={draft.delivery_amount}
@@ -1479,7 +1541,9 @@ export function OrderEntryForm({
             onLineUpdate={updateLine}
             onPrepChange={handlePrepChange}
             lineFees={lineFees}
+            lineCalcFees={lineCalcFees}
             lineUnpriced={lineUnpriced}
+            onPrepFeeType={handlePrepFeeType}
             itemById={itemById}
             onLineRemove={removeLine}
             registerGridCell={registerGridCell}
@@ -1527,6 +1591,26 @@ export function OrderEntryForm({
         loadLines={loadCopyLines}
         onCopy={handleCopy}
       />
+      <AlertDialog open={prepSaveCheck !== null} onOpenChange={(open) => { if (!open) setPrepSaveCheck(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Prep options not in the pricing book</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <p>These lines have prep options that are not in the customer&apos;s pricing books and no typed fee:</p>
+                <ul className="list-disc space-y-0.5 pl-5 text-foreground">
+                  {(prepSaveCheck ?? []).map((c) => <li key={c.tempId}>{c.name}: {c.labels}</li>)}
+                </ul>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button variant="outline" onClick={() => { setPrepSaveCheck(null); void handleSave({ prepChecked: true }); }}>Keep at $0.00</Button>
+            <AlertDialogAction onClick={handlePrepSaveRemove}>Remove and save</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={productionDateBlockedOpen} onOpenChange={setProductionDateBlockedOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -205,8 +205,11 @@ export interface OrderEntryLine {
   unit_discount: number;
   /** Calculated: quantity * (unit_price - unit_discount) */
   extended_amount: number;
-  /** The prep fee the database stored at the last save (the screen shows its own figure while the line changes). */
+  /** The prep fee the database stored at the last save (the screen shows its own figure while the line changes), or the
+   *  fee staff typed when prep_fee_typed. */
   prep_fee?: number;
+  /** Staff typed this line's prep fee: it replaces the calculated one and stays when the quantity changes. */
+  prep_fee_typed?: boolean;
   /** On screen only: the line came from Copy order; cleared when its quantity is changed. */
   copied?: boolean;
   /** Marked as a sample (prospects only): priced at 0. */
@@ -248,6 +251,9 @@ export interface OrderSavePayloadLine {
   prep_options: PrepOption[];
   is_scored: boolean;
   is_sample?: boolean;
+  /** Staff typed the line's prep fee (prep_fee); otherwise the database works it out. */
+  prep_fee_typed?: boolean;
+  prep_fee?: number;
 }
 
 export interface OrderSavePayload {
@@ -277,6 +283,7 @@ export interface OrderSaveResult {
     /** As stored: prep options with their prep item ids, and the line's prep fee. */
     prep_options?: PrepOption[];
     prep_fee?: number;
+    prep_fee_typed?: boolean;
   }>;
   deleted_lines?: number;
   message?: string;

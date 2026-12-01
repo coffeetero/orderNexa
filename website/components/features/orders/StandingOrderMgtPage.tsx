@@ -205,8 +205,24 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
       .finally(() => setIsLoadingItems(false));
   }, [tenantId]);
 
-  const allowedFor = useCallback((itemId: number): PrepOption[] =>
-    toPrepOptions(items.find(i => i.item_id === itemId)?.allowed_prep_options ?? []), [items]);
+  // With a customer: the items again with each prep option's price in the customer's pricing books today, so the Prep
+  // lists show the priced options first and the others under "Not in pricing book" (owner 2026-12-01).
+  const pricedFor = selectedCustomer?.customer_id ?? null;
+  useEffect(() => {
+    if (!tenantId || pricedFor === null) return;
+    let stale = false;
+    fetch(`/api/items?tenant_id=${tenantId}&customer_id=${pricedFor}`)
+      .then(r => r.json())
+      .then((j: { data?: SlimItem[] }) => { if (!stale && j.data) setItems(j.data.filter((i) => !i.is_prep_option)); })
+      .catch(() => {});
+    return () => { stale = true; };
+  }, [tenantId, pricedFor]);
+
+  // the item's prep options with their fee and unit factor (fee null = not in the customer's pricing books)
+  const allowedFor = useCallback((itemId: number): PrepOption[] => {
+    const raw = items.find(i => i.item_id === itemId)?.allowed_prep_options ?? [];
+    return raw.filter((o) => o && String(o.value ?? '').trim()).map((o) => ({ ...o, value: String(o.value).trim(), label: o.label || String(o.value) }));
+  }, [items]);
 
   // Load standing order when selectors change
   const load = useCallback(async (customerId: number, dow: string, code: string) => {
@@ -599,6 +615,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
               allowedOptions={pendingItem ? allowedFor(pendingItem.item_id) : []}
               selectedOptions={pendingPrep}
               onChange={setPendingPrep}
+              canTypeFee={false}
             />
           </div>
         </div>
@@ -689,6 +706,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
                   allowedOptions={allowedFor(line.item_id)}
                   selectedOptions={line.prep_options}
                   onChange={(prep) => changeLinePrep(line.tempId, line.item_id, prep)}
+                  canTypeFee={false}
                 />
                 <input
                   type="number" min={0}

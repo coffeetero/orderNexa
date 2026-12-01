@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS om_order_lines (
 
     prep_options JSONB NOT NULL DEFAULT '[]'::JSONB,   -- [{item_id, value, label}] prep option items (om_prep_options_normalize)
     prep_fee     NUMERIC(14,4) NOT NULL DEFAULT 0,     -- not taxable, not in extended_amount (migration/add_prep_option_fees.sql)
+    prep_fee_typed BOOLEAN NOT NULL DEFAULT false,     -- staff typed prep_fee (migration/add_prep_fee_typed.sql)
 
     quantity            NUMERIC(14,4) NOT NULL,
     unit_price          NUMERIC(14,4),
