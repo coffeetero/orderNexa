@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
+import { EntityComboBox } from '@/components/bps/EntityComboBox';
 import { ItemPricebooksTab, type ItemPricebooksTabHandle } from './ItemPricebooksTab';
 import { ItemNotesTab } from './ItemNotesTab';
 import { ItemComponentsTab, type ItemComponentsTabHandle } from './ItemComponentsTab';
@@ -56,6 +57,11 @@ interface ItemProfile {
 /** The Specification Sheet fields are part of the profile draft (saved with Save). */
 type ItemProfileWithSpec = ItemProfile & SpecFields;
 
+const PROD_DETAILS_KEY = 'bps.itemProfile.productionDetails';
+
+/** The item list's Show filter (one choice). */
+type ListFilter = 'ACTIVE' | 'INACTIVE' | 'ALL' | 'COMPOUND' | 'UNPRICED' | 'STALE' | 'PREP';
+
 interface SlimItem {
   item_id: number;
   item_number: string;
@@ -65,6 +71,7 @@ interface SlimItem {
   category?: string | null;
   is_priced?: boolean;
   is_stale?: boolean;
+  is_prep_option?: boolean;
 }
 
 interface ItemProfilePageProps {
@@ -275,14 +282,16 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [listOpen, setListOpen] = useState(true);
-  const [statusFilters, setStatusFilters] = useState<string[]>(['Active']);
-  const [onlyCompound, setOnlyCompound] = useState(false);
-  const [onlyUnpriced, setOnlyUnpriced] = useState(false);
-  const [onlyStale, setOnlyStale] = useState(false);
+  const [listFilter, setListFilter] = useState<ListFilter>('ACTIVE');
+  // Details tab: Production Details starts as the user last left it (this browser), open the first time.
+  const [prodDetailsOpen, setProdDetailsOpen] = useState(() =>
+    typeof window === 'undefined' || window.localStorage.getItem(PROD_DETAILS_KEY) !== 'closed');
+  const toggleProdDetails = () => setProdDetailsOpen((open) => {
+    window.localStorage.setItem(PROD_DETAILS_KEY, open ? 'closed' : 'open');
+    return !open;
+  });
   const [staleYears, setStaleYears] = useState(2);
-  const [categoryFilter, setCategoryFilter] = useState('');
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const loadedRef = useRef(false);
   const detailAbortRef = useRef<AbortController | null>(null);
@@ -435,23 +444,15 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
     setIsCreatingNew(true);
   };
 
-  // Every filter except Category, so the Category list only offers categories that still have items.
-  const matchesFilters = useCallback((it: SlimItem) => {
-    const t = searchQuery.trim().toLowerCase();
-    return statusFilters.includes(it.is_active ? 'Active' : 'Inactive') &&
-      (!onlyCompound || it.is_compound) && (!onlyUnpriced || it.is_priced === false) && (!onlyStale || it.is_stale) &&
-      (!t || `${it.item_number} ${it.item_name}`.toLowerCase().includes(t));
-  }, [statusFilters, onlyCompound, onlyUnpriced, onlyStale, searchQuery]);
-
-  const visibleItems = useMemo(() => {
-    return items.filter((it) => it.item_id === selectedItemId || (matchesFilters(it) && (!categoryFilter || it.category === categoryFilter)))
-      .map((it) => ({ it, group: categories.find((c) => c.value === it.category)?.label ?? it.category ?? 'No category' }))
-      .sort((a, b) => (a.group === b.group ? a.it.item_number.localeCompare(b.it.item_number, undefined, { numeric: true })
-        : a.group === 'No category' ? 1 : b.group === 'No category' ? -1 : a.group.localeCompare(b.group)));
-  }, [categories, items, selectedItemId, matchesFilters, categoryFilter]);
-
-  const usedCategories = useMemo(() => new Set(items.filter(matchesFilters).map((it) => it.category)), [items, matchesFilters]);
-  useEffect(() => { if (categoryFilter && !usedCategories.has(categoryFilter)) setCategoryFilter(''); }, [categoryFilter, usedCategories]);
+  // The item search lists the items the checkboxes allow, plus the open item.
+  // Inactive and All show by status; the other choices show active items only.
+  const searchItems = useMemo(() => items.filter((it) => it.item_id === selectedItemId || (
+    listFilter === 'ALL' ? true
+      : listFilter === 'INACTIVE' ? !it.is_active
+      : it.is_active && (listFilter === 'ACTIVE' || (listFilter === 'COMPOUND' && !!it.is_compound)
+        || (listFilter === 'UNPRICED' && it.is_priced === false) || (listFilter === 'STALE' && !!it.is_stale)
+        || (listFilter === 'PREP' && !!it.is_prep_option))
+  )), [items, selectedItemId, listFilter]);
 
   // Changing a filter closes the open item, unless it has unsaved changes.
   const filterChanged = () => { if (!isAnythingDirty) selectItem(null); };
@@ -532,6 +533,75 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
 
   const selectedLabel = selectedItemId ? formTitle : 'No item selected';
 
+  // Item list: New, the Show filter and the Enter Orders item search with its list kept open (owner request 2026-12-01).
+  const listBody = (
+    <>
+      <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
+        {/* In the sidebar the breadcrumb already names the page, so only New sits on top. */}
+        <div className={cn('flex items-center justify-between gap-2', sidebarSlot ? 'mb-4' : '-mx-3 border-b px-3 pb-3')}>
+          <h1 className={cn('text-xl font-semibold', sidebarSlot && 'sr-only')}>Items</h1>
+          <Button type="button" size="sm" className={cn('gap-1', sidebarSlot && '-order-1')} onClick={startNewItem} disabled={isLoading || isDetailLoading}><Plus className="h-4 w-4" />New</Button>
+        </div>
+        <select aria-label="Show" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={listFilter} onChange={(e) => { setListFilter(e.target.value as ListFilter); filterChanged(); }}>
+          <option value="ACTIVE">Active</option>
+          <option value="INACTIVE">Inactive</option>
+          <option value="ALL">All</option>
+          <option value="COMPOUND">Compound</option>
+          <option value="UNPRICED">Unpriced</option>
+          <option value="STALE">Stale ({staleYears} {staleYears === 1 ? 'Year' : 'Years'})</option>
+          <option value="PREP">Prep Options</option>
+        </select>
+      </div>
+      <div className={cn('flex min-h-0 flex-col', sidebarSlot ? 'flex-1 px-2 pb-2' : 'h-[70vh] p-3 pt-0')}>
+        <EntityComboBox<SlimItem>
+          items={searchItems}
+          value={selectedItemId}
+          onChange={(item) => { if (item && item.item_id !== selectedItemId) selectItem(item); }}
+          getId={(item) => item.item_id}
+          getLabel={(item) => `${item.item_number} ${item.item_name}`}
+          getSearchText={(item) => `${item.item_number} ${item.item_name} ${item.category ?? ''}`}
+          getItemLabelClassName={(item) => (item.is_active ? undefined : 'text-muted-foreground')}
+          getItemTrailing={(item) => [item.is_compound && 'Compound', !item.is_active && 'Inactive'].filter(Boolean).join(' · ') || undefined}
+          getParentId={() => null}
+          getSortKey={(item) => item.item_number}
+          placeholder="Search items…"
+          loading={isLoading}
+          emptyText="No items found."
+          clearable
+          alwaysOpen
+          listStaysOpen
+          hideSearchIcon
+          clearSearchOnFocus
+          contentClassName="[&_[role=option]_span]:text-[10px]"
+          triggerClassName="[&_input]:text-[10px]"
+        />
+      </div>
+    </>
+  );
+
+  // The list toggle (below 1280px) and Cancel / Save share the tabs row (owner request 2026-12-01).
+  const listToggle = !sidebarSlot && (
+    <Button type="button" variant="outline" size="sm" className="mb-1" onClick={() => setListOpen((o) => !o)} aria-label={listOpen ? 'Hide item list' : 'Show item list'}>
+      {listOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+    </Button>
+  );
+  const actionButtons = (
+    <div className="mb-1 ml-auto flex items-center gap-2">
+      {!listOpen && !sidebarSlot && (
+        <Button type="button" variant="outline" size="sm" onClick={startNewItem} disabled={isLoading || isDetailLoading}>
+          <Plus className="mr-1 h-3.5 w-3.5" />
+          Item
+        </Button>
+      )}
+      <Button type="button" variant="outline" size="sm" onClick={resetAll} disabled={isSaving || isDetailLoading || !isAnythingDirty}>
+        Cancel
+      </Button>
+      <Button type="button" size="sm" onClick={saveAll} disabled={isSaving || isDetailLoading || isFormDisabled || !isAnythingDirty}>
+        {isSaving ? 'Saving…' : isDetailLoading ? 'Loading…' : 'Save'}
+      </Button>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -541,130 +611,27 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
         {/* ── Item list (in the docked sidebar when there is one) ───────── */}
         {sidebarSlot
           ? createPortal(<section aria-label="Item list" className="flex min-h-0 flex-1 flex-col border-t border-border pt-3">
-            <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
-              {/* In the sidebar the breadcrumb already names the page, so only New sits on top. */}
-              <div className={cn('flex items-center justify-between gap-2', sidebarSlot ? 'mb-4' : '-mx-3 border-b px-3 pb-3')}>
-                <h1 className={cn('text-xl font-semibold', sidebarSlot && 'sr-only')}>Items</h1>
-                <Button type="button" size="sm" className={cn('gap-1', sidebarSlot && '-order-1')} onClick={startNewItem} disabled={isLoading || isDetailLoading}><Plus className="h-4 w-4" />New</Button>
-              </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                {(['Active', 'Inactive'] as const).map((f) => (
-                  <label key={f} className="flex items-center gap-1.5 text-sm">
-                    <Checkbox checked={statusFilters.includes(f)} onCheckedChange={(v) => { setStatusFilters((cur) => (v === true ? [...cur, f] : cur.filter((x) => x !== f))); filterChanged(); }} />
-                    {f}
-                  </label>
-                ))}
-                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={onlyCompound} onCheckedChange={(v) => { setOnlyCompound(v === true); filterChanged(); }} />Compound</label>
-                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={onlyUnpriced} onCheckedChange={(v) => { setOnlyUnpriced(v === true); filterChanged(); }} />Unpriced</label>
-                <label className="col-span-2 flex items-center gap-1.5 text-sm"><Checkbox checked={onlyStale} onCheckedChange={(v) => { setOnlyStale(v === true); filterChanged(); }} />Stale ({staleYears} {staleYears === 1 ? 'Year' : 'Years'})</label>
-              </div>
-              <select aria-label="Category" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); filterChanged(); }}>
-                <option value="">Include All</option>
-                {categories.filter((c) => usedCategories.has(c.value)).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-              <div className={sidebarSlot ? undefined : 'pt-[30px]'}><Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search number or name" aria-label="Search items" /></div>
-            </div>
-            <ul className={cn('divide-y overflow-y-auto', sidebarSlot ? 'min-h-0 flex-1 border-t' : 'max-h-[70vh]')}>
-              {visibleItems.map(({ it, group }, idx) => (
-                <Fragment key={it.item_id}>
-                  {(idx === 0 || visibleItems[idx - 1].group !== group) && (
-                    <li className="sticky top-0 z-[1] border-l-4 border-primary bg-muted px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-primary">{group}</li>
-                  )}
-                  <li>
-                    <button type="button" onClick={() => selectItem(it)}
-                      className={cn('w-full px-3 py-[4.8px] text-left text-[12.5px] hover:bg-muted', !it.is_active && 'bg-muted/60 text-muted-foreground', selectedItemId === it.item_id && 'bg-accent')}>
-                      <div className="truncate font-medium">{it.item_number} {it.item_name}</div>
-                      {(it.is_compound || !it.is_active) && (
-                        <div className="truncate text-xs text-muted-foreground">{[it.is_compound && 'Compound', !it.is_active && 'Inactive'].filter(Boolean).join(' · ')}</div>
-                      )}
-                    </button>
-                  </li>
-                </Fragment>
-              ))}
-              {visibleItems.length === 0 && <li className="px-3 py-4 text-sm text-muted-foreground">{isLoading ? 'Loading…' : 'No items.'}</li>}
-            </ul>
-            <div className="border-t px-3 py-1 text-xs text-muted-foreground">{visibleItems.length} of {items.length}</div>
+            {listBody}
             </section>, sidebarSlot)
           : listOpen && (
           <Card><CardContent className="space-y-2 p-0">
-            <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
-              {/* In the sidebar the breadcrumb already names the page, so only New sits on top. */}
-              <div className={cn('flex items-center justify-between gap-2', sidebarSlot ? 'mb-4' : '-mx-3 border-b px-3 pb-3')}>
-                <h1 className={cn('text-xl font-semibold', sidebarSlot && 'sr-only')}>Items</h1>
-                <Button type="button" size="sm" className={cn('gap-1', sidebarSlot && '-order-1')} onClick={startNewItem} disabled={isLoading || isDetailLoading}><Plus className="h-4 w-4" />New</Button>
-              </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                {(['Active', 'Inactive'] as const).map((f) => (
-                  <label key={f} className="flex items-center gap-1.5 text-sm">
-                    <Checkbox checked={statusFilters.includes(f)} onCheckedChange={(v) => { setStatusFilters((cur) => (v === true ? [...cur, f] : cur.filter((x) => x !== f))); filterChanged(); }} />
-                    {f}
-                  </label>
-                ))}
-                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={onlyCompound} onCheckedChange={(v) => { setOnlyCompound(v === true); filterChanged(); }} />Compound</label>
-                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={onlyUnpriced} onCheckedChange={(v) => { setOnlyUnpriced(v === true); filterChanged(); }} />Unpriced</label>
-                <label className="col-span-2 flex items-center gap-1.5 text-sm"><Checkbox checked={onlyStale} onCheckedChange={(v) => { setOnlyStale(v === true); filterChanged(); }} />Stale ({staleYears} {staleYears === 1 ? 'Year' : 'Years'})</label>
-              </div>
-              <select aria-label="Category" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); filterChanged(); }}>
-                <option value="">Include All</option>
-                {categories.filter((c) => usedCategories.has(c.value)).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-              <div className={sidebarSlot ? undefined : 'pt-[30px]'}><Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search number or name" aria-label="Search items" /></div>
-            </div>
-            <ul className={cn('divide-y overflow-y-auto', sidebarSlot ? 'min-h-0 flex-1 border-t' : 'max-h-[70vh]')}>
-              {visibleItems.map(({ it, group }, idx) => (
-                <Fragment key={it.item_id}>
-                  {(idx === 0 || visibleItems[idx - 1].group !== group) && (
-                    <li className="sticky top-0 z-[1] border-l-4 border-primary bg-muted px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-primary">{group}</li>
-                  )}
-                  <li>
-                    <button type="button" onClick={() => selectItem(it)}
-                      className={cn('w-full px-3 py-[4.8px] text-left text-[12.5px] hover:bg-muted', !it.is_active && 'bg-muted/60 text-muted-foreground', selectedItemId === it.item_id && 'bg-accent')}>
-                      <div className="truncate font-medium">{it.item_number} {it.item_name}</div>
-                      {(it.is_compound || !it.is_active) && (
-                        <div className="truncate text-xs text-muted-foreground">{[it.is_compound && 'Compound', !it.is_active && 'Inactive'].filter(Boolean).join(' · ')}</div>
-                      )}
-                    </button>
-                  </li>
-                </Fragment>
-              ))}
-              {visibleItems.length === 0 && <li className="px-3 py-4 text-sm text-muted-foreground">{isLoading ? 'Loading…' : 'No items.'}</li>}
-            </ul>
-            <div className="border-t px-3 py-1 text-xs text-muted-foreground">{visibleItems.length} of {items.length}</div>
+            {listBody}
           </CardContent></Card>
         )}
 
         <div className="flex min-w-0 flex-col gap-4">
-        {/* ── Actions ─────────────────────────────────────────────────── */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-background pb-2 pt-1">
-          {/* The sidebar toggle shows and hides the list when it is in the sidebar. */}
-          {!sidebarSlot && (
-            <Button type="button" variant="outline" size="sm" onClick={() => setListOpen((o) => !o)} aria-label={listOpen ? 'Hide item list' : 'Show item list'}>
-              {listOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-            </Button>
-          )}
-          <div className="ml-auto flex items-center gap-2">
-            {!listOpen && !sidebarSlot && (
-              <Button type="button" variant="outline" size="sm" onClick={startNewItem} disabled={isLoading || isDetailLoading}>
-                <Plus className="mr-1 h-3.5 w-3.5" />
-                Item
-              </Button>
-            )}
-            <Button type="button" variant="outline" size="sm" onClick={resetAll} disabled={isSaving || isDetailLoading || !isAnythingDirty}>
-              Cancel
-            </Button>
-            <Button type="button" size="sm" onClick={saveAll} disabled={isSaving || isDetailLoading || isFormDisabled || !isAnythingDirty}>
-              {isSaving ? 'Saving…' : isDetailLoading ? 'Loading…' : 'Save'}
-            </Button>
-          </div>
-        </div>
-
         {/* ── Tabs ────────────────────────────────────────────────────── */}
         {isFormDisabled ? (
+          <>
+          <div className="flex items-end gap-2 pt-1">{listToggle}{actionButtons}</div>
           <Card><CardContent className="flex min-h-[40vh] items-center justify-center p-6 text-center text-sm text-muted-foreground">
             Select an item or create a new one.
           </CardContent></Card>
+          </>
         ) : (
         <Tabs value={tab} onValueChange={setTab} className="space-y-0">
+          <div className="sticky top-0 z-10 flex items-end gap-2 bg-background pt-1">
+          {listToggle}
           <TabsList className="relative z-0 h-auto w-fit justify-start gap-0.5 rounded-none bg-transparent p-0">
             <TabsTrigger value="profile" className={TAB_TRIGGER}>Profile</TabsTrigger>
             <TabsTrigger value="details" className={TAB_TRIGGER}>Details</TabsTrigger>
@@ -672,6 +639,8 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
             <TabsTrigger value="pricebooks" className={TAB_TRIGGER}>Pricebooks</TabsTrigger>
             <TabsTrigger value="notes" className={TAB_TRIGGER}>Notes</TabsTrigger>
           </TabsList>
+          {actionButtons}
+          </div>
 
           <Card className="rounded-b-lg border border-border/60 border-t-0">
             <CardContent className="pt-4">
@@ -764,120 +733,127 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
               {/* ── Details Tab ─────────────────────────────────────── */}
               <TabsContent value="details" className="space-y-9">
 
-                {/* Preparation */}
-                <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
-                  <legend className="m-0 px-1 text-xs font-semibold text-muted-foreground">Preparation</legend>
-                  <div className="grid gap-4 sm:grid-cols-3 -mt-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Allowed Prep Options</Label>
-                      <PrepOptionsDropdown
-                        idBase="prep-allowed"
-                        allowedOptions={prepValues}
-                        selectedOptions={draft.allowed_prep_options}
-                        onChange={(codes) => {
-                          set('allowed_prep_options', codes);
-                          const filtered = draft.default_prep_options.filter((code) => codes.includes(code));
-                          set('default_prep_options', filtered);
-                        }}
-                        disabled={isFormDisabled}
-                      />
+                {/* Production Details: Preparation, Dimensions and Production in one section that folds (owner request 2026-12-01) */}
+                <section className="rounded-lg border border-border/60 bg-muted/20">
+                  <button type="button" onClick={toggleProdDetails} aria-expanded={prodDetailsOpen}
+                    className="flex w-full items-center gap-1.5 px-4 py-2 text-left text-sm font-semibold">
+                    <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', !prodDetailsOpen && '-rotate-90')} />
+                    Production Details
+                  </button>
+                  {prodDetailsOpen && (
+                  <div className="space-y-5 px-4 pb-4">
+                    <div>
+                      <h4 className="mb-2 text-xs font-semibold text-muted-foreground">Preparation</h4>
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Allowed Prep Options</Label>
+                          <PrepOptionsDropdown
+                            idBase="prep-allowed"
+                            allowedOptions={prepValues}
+                            selectedOptions={draft.allowed_prep_options}
+                            onChange={(codes) => {
+                              set('allowed_prep_options', codes);
+                              const filtered = draft.default_prep_options.filter((code) => codes.includes(code));
+                              set('default_prep_options', filtered);
+                            }}
+                            disabled={isFormDisabled}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Default Prep Options</Label>
+                          <PrepOptionsDropdown
+                            idBase="prep-default"
+                            allowedOptions={prepValues.filter((opt) => draft.allowed_prep_options.includes(opt.value))}
+                            selectedOptions={draft.default_prep_options}
+                            onChange={(codes) => set('default_prep_options', codes)}
+                            disabled={isFormDisabled}
+                          />
+                        </div>
+                        <div className="flex items-center gap-2 pt-6">
+                          <Checkbox id="sales-terms" disabled={isFormDisabled} checked={draft.sales_terms_apply} onCheckedChange={(v) => set('sales_terms_apply', Boolean(v))} />
+                          <label htmlFor="sales-terms" className="text-sm cursor-pointer">Eligible for discount</label>
+                        </div>
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Default Prep Options</Label>
-                      <PrepOptionsDropdown
-                        idBase="prep-default"
-                        allowedOptions={prepValues.filter((opt) => draft.allowed_prep_options.includes(opt.value))}
-                        selectedOptions={draft.default_prep_options}
-                        onChange={(codes) => set('default_prep_options', codes)}
-                        disabled={isFormDisabled}
-                      />
+                    <div>
+                      <h4 className="mb-2 text-xs font-semibold text-muted-foreground">Dimensions</h4>
+                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Weight</Label>
+                          <Input disabled={isFormDisabled} type="number" value={draft.item_weight ?? ''} onChange={(e) => set('item_weight', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Weight Unit</Label>
+                          <Select disabled={isFormDisabled} value={draft.weight_uom || '__none'} onValueChange={(v) => set('weight_uom', v === '__none' ? null : v)}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__none">None</SelectItem>
+                              {weightUnits.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Box</Label>
+                          <Select disabled={isFormDisabled} value={draft.box_id == null ? '__none' : String(draft.box_id)}
+                            onValueChange={(v) => set('box_id', v === '__none' ? null : Number(v))}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__none">None</SelectItem>
+                              {boxes.filter((b) => b.is_active || b.box_id === draft.box_id).map((b) => (
+                                <SelectItem key={b.box_id} value={String(b.box_id)}>{b.box_name}{b.is_active ? '' : ' (inactive)'}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Qty / Box</Label>
+                          <Input disabled={isFormDisabled} type="number" value={draft.box_qty_per_box ?? ''} onChange={(e) => set('box_qty_per_box', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Box Wt. Cap.</Label>
+                          <Input disabled={isFormDisabled} type="number" value={draft.box_capacity_weight ?? ''} onChange={(e) => set('box_capacity_weight', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Box Opt. Cap.</Label>
+                          <Input disabled={isFormDisabled} type="number" value={draft.box_capacity_optimal ?? ''} onChange={(e) => set('box_capacity_optimal', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 pt-6">
-                      <Checkbox id="sales-terms" disabled={isFormDisabled} checked={draft.sales_terms_apply} onCheckedChange={(v) => set('sales_terms_apply', Boolean(v))} />
-                      <label htmlFor="sales-terms" className="text-sm cursor-pointer">Eligible for discount</label>
+                    <div>
+                      <h4 className="mb-2 text-xs font-semibold text-muted-foreground">Production</h4>
+                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Packing</Label>
+                          <Select disabled={isFormDisabled} value={draft.packing || ''} onValueChange={(v) => set('packing', v)}>
+                            <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
+                            <SelectContent>{packings.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Machine Setting</Label>
+                          <Input disabled={isFormDisabled} value={draft.machine_setting ?? ''} onChange={(e) => set('machine_setting', e.target.value)} placeholder="Code" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Sheeter Setting</Label>
+                          <Input disabled={isFormDisabled} value={draft.sheeter_setting ?? ''} onChange={(e) => set('sheeter_setting', e.target.value)} placeholder="Code" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Weight Adjuster</Label>
+                          <Input disabled={isFormDisabled} type="number" value={draft.weight_adjuster ?? 0} onChange={(e) => set('weight_adjuster', Number(e.target.value || 0))} placeholder="0" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Scale Weight</Label>
+                          <Input disabled={isFormDisabled} type="number" value={draft.scale_weight ?? 0} onChange={(e) => set('scale_weight', Number(e.target.value || 0))} placeholder="0" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-semibold text-muted-foreground">Scale Quantity</Label>
+                          <Input disabled={isFormDisabled} type="number" value={draft.scale_qty ?? 0} onChange={(e) => set('scale_qty', Number(e.target.value || 0))} placeholder="0" />
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </fieldset>
-
-                {/* Dimensions */}
-                <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
-                  <legend className="m-0 px-1 text-xs font-semibold text-muted-foreground">Dimensions</legend>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 -mt-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Weight</Label>
-                      <Input disabled={isFormDisabled} type="number" value={draft.item_weight ?? ''} onChange={(e) => set('item_weight', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Weight Unit</Label>
-                      <Select disabled={isFormDisabled} value={draft.weight_uom || '__none'} onValueChange={(v) => set('weight_uom', v === '__none' ? null : v)}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__none">None</SelectItem>
-                          {weightUnits.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Box</Label>
-                      <Select disabled={isFormDisabled} value={draft.box_id == null ? '__none' : String(draft.box_id)}
-                        onValueChange={(v) => set('box_id', v === '__none' ? null : Number(v))}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__none">None</SelectItem>
-                          {boxes.filter((b) => b.is_active || b.box_id === draft.box_id).map((b) => (
-                            <SelectItem key={b.box_id} value={String(b.box_id)}>{b.box_name}{b.is_active ? '' : ' (inactive)'}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Qty / Box</Label>
-                      <Input disabled={isFormDisabled} type="number" value={draft.box_qty_per_box ?? ''} onChange={(e) => set('box_qty_per_box', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Box Wt. Cap.</Label>
-                      <Input disabled={isFormDisabled} type="number" value={draft.box_capacity_weight ?? ''} onChange={(e) => set('box_capacity_weight', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Box Opt. Cap.</Label>
-                      <Input disabled={isFormDisabled} type="number" value={draft.box_capacity_optimal ?? ''} onChange={(e) => set('box_capacity_optimal', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
-                    </div>
-                  </div>
-                </fieldset>
-
-                {/* Production */}
-                <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
-                  <legend className="m-0 px-1 text-xs font-semibold text-muted-foreground">Production</legend>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 -mt-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Packing</Label>
-                      <Select disabled={isFormDisabled} value={draft.packing || ''} onValueChange={(v) => set('packing', v)}>
-                        <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
-                        <SelectContent>{packings.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Machine Setting</Label>
-                      <Input disabled={isFormDisabled} value={draft.machine_setting ?? ''} onChange={(e) => set('machine_setting', e.target.value)} placeholder="Code" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Sheeter Setting</Label>
-                      <Input disabled={isFormDisabled} value={draft.sheeter_setting ?? ''} onChange={(e) => set('sheeter_setting', e.target.value)} placeholder="Code" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Weight Adjuster</Label>
-                      <Input disabled={isFormDisabled} type="number" value={draft.weight_adjuster ?? 0} onChange={(e) => set('weight_adjuster', Number(e.target.value || 0))} placeholder="0" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Scale Weight</Label>
-                      <Input disabled={isFormDisabled} type="number" value={draft.scale_weight ?? 0} onChange={(e) => set('scale_weight', Number(e.target.value || 0))} placeholder="0" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Scale Quantity</Label>
-                      <Input disabled={isFormDisabled} type="number" value={draft.scale_qty ?? 0} onChange={(e) => set('scale_qty', Number(e.target.value || 0))} placeholder="0" />
-                    </div>
-                  </div>
-                </fieldset>
+                  )}
+                </section>
 
                 {/* Nutrition Label (read-only, 2026-12-01) left of the Specification Sheet (2026-11-30) */}
                 {tenantId && (

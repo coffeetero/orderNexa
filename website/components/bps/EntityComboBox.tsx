@@ -86,6 +86,11 @@ export type EntityComboBoxProps<T> = {
   collapseOnSelect?: boolean;
   /** Initial collapsed state for `alwaysOpen`; defaults to `collapseOnSelect`. */
   initialListCollapsed?: boolean;
+  /** With `alwaysOpen`: the list never hides and sits under the search in the page flow, filling the space below it;
+   *  while the search is in use it widens past its box (up to 560px) to fit the rows, drawn over whatever is beside it. */
+  listStaysOpen?: boolean;
+  /** With `alwaysOpen`: no magnifier icon inside the search box (saves width in narrow places). */
+  hideSearchIcon?: boolean;
   /**
    * When `alwaysOpen`, an empty blurred field restores the selected label.
    */
@@ -188,6 +193,8 @@ export function EntityComboBox<T>({
   alwaysOpen = false,
   collapseOnSelect = false,
   initialListCollapsed,
+  listStaysOpen = false,
+  hideSearchIcon = false,
   clearSearchOnFocus = false,
   onAfterSelect,
   onListOpenRequest,
@@ -199,9 +206,29 @@ export function EntityComboBox<T>({
   const [query, setQuery] = React.useState('');
   const [filterQuery, setFilterQuery] = React.useState('');
   const [activeRowIndex, setActiveRowIndex] = React.useState(0);
-  const [listCollapsed, setListCollapsed] = React.useState(
+  const [listCollapsedState, setListCollapsed] = React.useState(
     initialListCollapsed ?? collapseOnSelect
   );
+  const listCollapsed = !listStaysOpen && listCollapsedState;
+  // listStaysOpen: the list is widened over the page while the search is in use, placed over its own slot.
+  const [wide, setWide] = React.useState(false);
+  const [wideRect, setWideRect] = React.useState<DOMRect | null>(null);
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+  const listSlotRef = React.useRef<HTMLDivElement | null>(null);
+  React.useLayoutEffect(() => {
+    if (!listStaysOpen || !wide) return;
+    const place = () => setWideRect(listSlotRef.current?.getBoundingClientRect() ?? null);
+    const outside = (e: MouseEvent) => { if (!rootRef.current?.contains(e.target as Node)) setWide(false); };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    document.addEventListener('mousedown', outside);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+      document.removeEventListener('mousedown', outside);
+    };
+  }, [listStaysOpen, wide]);
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const prevValueRef = React.useRef(value);
@@ -501,6 +528,7 @@ export function EntityComboBox<T>({
       setFilterQuery('');
       onChange(item);
       onAfterSelect?.(item);
+      setWide(false);
       if (alwaysOpen && collapseOnSelect) {
         setListCollapsed(true);
       }
@@ -583,11 +611,12 @@ export function EntityComboBox<T>({
         setQuery(next);
       }
       setFilterQuery(next);
+      if (listStaysOpen) setWide(true);
       if (alwaysOpen && listCollapsed) {
         setListCollapsed(false);
       }
     },
-    [alwaysOpen, cancelBlurRestoreTimer, isInputControlled, listCollapsed, onInputValueChange]
+    [alwaysOpen, cancelBlurRestoreTimer, isInputControlled, listCollapsed, listStaysOpen, onInputValueChange]
   );
 
   const handleSearchBlur = React.useCallback(() => {
@@ -598,6 +627,7 @@ export function EntityComboBox<T>({
       pointerDownOnListRef.current = false;
       return;
     }
+    setWide(false);
 
     if (collapseOnSelect) {
       setListCollapsed(true);
@@ -636,6 +666,7 @@ export function EntityComboBox<T>({
   const handleSearchFocus = React.useCallback(() => {
     cancelBlurRestoreTimer();
     if (!alwaysOpen) return;
+    if (listStaysOpen) setWide(true);
     // Caret to the end, only if this box still has the cursor: calling focus() here would pull the cursor back from
     // another box that took it meanwhile, and two such boxes then fight for it forever (focus loop).
     requestAnimationFrame(() => {
@@ -647,6 +678,7 @@ export function EntityComboBox<T>({
   }, [
     alwaysOpen,
     cancelBlurRestoreTimer,
+    listStaysOpen,
   ]);
 
   // The inline list's element id (set by cmdk), for the plain input's aria-controls.
@@ -687,6 +719,7 @@ export function EntityComboBox<T>({
         }
         setFilterQuery('');
         setListCollapsed(true);
+        setWide(false);
         return;
       }
 
@@ -816,15 +849,17 @@ export function EntityComboBox<T>({
           const rowClassName = cn(
             'my-0 flex h-5 min-h-0 w-full cursor-pointer items-center rounded-sm px-2 py-0 text-left text-xs leading-none outline-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50',
             activeRowIndex === index && !rowDisabled && 'bg-accent text-accent-foreground',
+            listStaysOpen && selected && activeRowIndex !== index && 'bg-muted',
           );
           const rowContent = (
             <>
-              <Check
+              {/* listStaysOpen marks the chosen row by its background instead of a check column */}
+              {!listStaysOpen && <Check
                 className={cn(
                   'mr-2 h-3 w-3 shrink-0',
                   selected ? 'opacity-100' : 'opacity-0'
                 )}
-              />
+              />}
               <span
                 className={cn(
                   'min-w-0 flex-1 truncate font-mono text-xs leading-none',
@@ -889,8 +924,10 @@ export function EntityComboBox<T>({
     );
 
   if (alwaysOpen) {
+    const floating = listStaysOpen && wide && wideRect !== null;
     return (
       <div
+        ref={rootRef}
         className={cn(
           listCollapsed ? 'flex flex-col' : 'flex min-h-0 flex-1 flex-col',
           className
@@ -917,7 +954,7 @@ export function EntityComboBox<T>({
                   input whenever ANY cmdk input has it, so picking a customer (its text set) pulled the cursor back from the
                   item box. This list does not use cmdk items, so cmdk does not need to see the text. Same look as CommandInput. */}
               <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
-                <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                {!hideSearchIcon && <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />}
                 <input
                   ref={searchInputRef}
                   id={triggerId}
@@ -956,7 +993,7 @@ export function EntityComboBox<T>({
                   <X className="h-4 w-4 opacity-60" />
                 </Button>
               ) : null}
-              <Button
+              {!listStaysOpen && <Button
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -973,8 +1010,9 @@ export function EntityComboBox<T>({
                     !listCollapsed && 'rotate-180',
                   )}
                 />
-              </Button>
+              </Button>}
             </div>
+            {listStaysOpen && wide ? <div ref={listSlotRef} className="min-h-0 flex-1" /> : null}
             {/* Always mount CommandList: cmdk keeps listInnerRef on it — unmounting caused Array.from(null) in cmdk. */}
             <CommandList
               ref={listRef}
@@ -982,8 +1020,15 @@ export function EntityComboBox<T>({
               onMouseDown={() => {
                 pointerDownOnListRef.current = true;
               }}
+              // listStaysOpen: the hover highlight leaves with the mouse (the open row keeps its own shading)
+              onMouseLeave={listStaysOpen ? () => setActiveRowIndex(-1) : undefined}
+              style={floating ? { left: wideRect.left, top: wideRect.top, height: wideRect.height, minWidth: wideRect.width } : undefined}
               className={cn(
-                'absolute left-0 right-0 top-full z-50 mt-1 max-h-[600px] overflow-y-auto overflow-x-hidden rounded-md border border-input bg-popover shadow-md',
+                floating
+                  ? 'fixed z-50 w-max max-h-none max-w-[560px] overflow-y-auto overflow-x-hidden rounded-b-md border border-input bg-popover shadow-md'
+                  : listStaysOpen
+                  ? 'max-h-none min-h-0 flex-1 overflow-y-auto overflow-x-hidden border-t border-input'
+                  : 'absolute left-0 right-0 top-full z-50 mt-1 max-h-[600px] overflow-y-auto overflow-x-hidden rounded-md border border-input bg-popover shadow-md',
                 listCollapsed && 'pointer-events-none',
                 contentClassName
               )}
