@@ -40,7 +40,7 @@ BEGIN
   SELECT v INTO a FROM _id WHERE k='a'; SELECT v INTO b FROM _id WHERE k='b';
   r := om_orders_save(200000000002, NULL, NULL, jsonb_build_object('customer_id', a, 'production_date', '2033-02-10', 'production_code', 'MORNING', 'delivery_amount', 6,
        'lines', jsonb_build_array(jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Roll','quantity',10,'unit_price',2),
-                                  jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Loaf','quantity',5,'unit_price',4))));
+                                  jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Loaf','quantity',5,'unit_price',4,'prep_options','["SLCD"]'::jsonb))));   -- same item: a second line only with other prep options
   INSERT INTO _id VALUES ('o1', (r->>'order_id')::bigint);
   PERFORM om_orders_save(200000000002, NULL, NULL, jsonb_build_object('customer_id', b, 'production_date', '2033-02-10', 'production_code', 'MORNING',
        'lines', jsonb_build_array(jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Frozen bun','quantity',3,'unit_price',10))));

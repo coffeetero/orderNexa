@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS ar_transaction_lines (
     line_number             INT         NOT NULL,
 
     source_type             TEXT        NOT NULL DEFAULT 'ITEM'
-        CHECK (source_type IN ('ITEM', 'DELIVERY', 'FEE', 'ADJUSTMENT')),
+        CHECK (source_type IN ('ITEM', 'DELIVERY', 'FEE', 'PREP', 'ADJUSTMENT')),   -- PREP: an order line's prep fee
 
     item_id                 BIGINT      REFERENCES fnd_items(item_id) ON DELETE SET NULL,
 

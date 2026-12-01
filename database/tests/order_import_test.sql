@@ -167,14 +167,23 @@ BEGIN
   r := bps.om_order_import_upload(t, jsonb_build_object('customer_id', acc, 'production_date', '2033-04-04', 'production_code', 'MORNING', 'rows', jsonb_build_array(
          jsonb_build_object('cus_no', '15700', 'customer_name', '', 'item_number', (SELECT item_number FROM fnd_items WHERE item_id = it1), 'qty', '1'),
          jsonb_build_object('cus_no', '15700', 'customer_name', regexp_replace((SELECT customer_name FROM fnd_customers WHERE customer_id = acc), 'IN', 'N'),
-                            'item_number', (SELECT item_number FROM fnd_items WHERE item_id = it1), 'qty', '1'),
+                            'department_event', 'EV2', 'item_number', (SELECT item_number FROM fnd_items WHERE item_id = it1), 'qty', '1'),
          jsonb_build_object('cus_no', '15702', 'customer_name', (SELECT lower(customer_name) FROM fnd_customers WHERE customer_id = acc),
                             'item_number', (SELECT item_number FROM fnd_items WHERE item_id = it1), 'qty', '1'),
-         jsonb_build_object('cus_no', '15700', 'customer_name', 'Zebra Pizza Co', 'item_number', (SELECT item_number FROM fnd_items WHERE item_id = it1), 'qty', '1'))));
+         jsonb_build_object('cus_no', '15700', 'customer_name', 'Zebra Pizza Co', 'department_event', 'EV3', 'item_number', (SELECT item_number FROM fnd_items WHERE item_id = it1), 'qty', '1'))));
   INSERT INTO _t VALUES ('customer name: blank, misspelled or the account name give no warning; an unrelated name warns',
      (SELECT count(*) FROM jsonb_array_elements(r -> 'rows') x WHERE x ->> 'issue' LIKE 'Customer name differs%') = 1
      AND EXISTS (SELECT 1 FROM jsonb_array_elements(r -> 'rows') x WHERE x ->> 'file_customer_name' = 'Zebra Pizza Co' AND x ->> 'severity' = 'WARNING')
      AND (r ->> 'error_count')::int = 0);
+
+  -- the same item twice for one customer and event: the later row is an error, the first becomes the line (backlog 23)
+  r := bps.om_order_import_upload(t, jsonb_build_object('customer_id', acc, 'production_date', '2033-04-11', 'production_code', 'MORNING', 'rows', jsonb_build_array(
+         jsonb_build_object('cus_no', '15700', 'item_number', (SELECT item_number FROM fnd_items WHERE item_id = it1), 'qty', '2'),
+         jsonb_build_object('cus_no', '15700', 'item_number', (SELECT item_number FROM fnd_items WHERE item_id = it1), 'qty', '3'))));
+  INSERT INTO _t VALUES ('a repeated item for the same customer is an error on the later row; the first is imported',
+     (r ->> 'error_count')::int = 1
+     AND EXISTS (SELECT 1 FROM jsonb_array_elements(r -> 'rows') x WHERE (x ->> 'row_number')::int = 2 AND x ->> 'issue' LIKE '%is already on row 1%')
+     AND (SELECT count(*) FROM om_order_lines l JOIN om_orders o USING (order_id) WHERE o.order_import_id = (r ->> 'order_import_id')::bigint) = 1);
 
   BEGIN PERFORM bps.om_order_export_get(t, dep, DATE '2033-03-14', 'MORNING'); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('export needs an account (not a department)', d);

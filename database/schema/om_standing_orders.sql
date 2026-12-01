@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS om_standing_orders (
 );
 
 -- One line per item and prep options (the same item may appear again with other prep options; migration/standing_orders_prep_options.sql).
--- om_prep_key: the prep option codes, sorted and joined ('' for none).
+-- om_prep_key: the prep option item ids, sorted and joined ('' for none); see migration/add_prep_option_fees.sql.
 CREATE OR REPLACE FUNCTION bps.om_prep_key(p_prep jsonb) RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = bps, public AS $$
   SELECT COALESCE(string_agg(DISTINCT code, ',' ORDER BY code), '')

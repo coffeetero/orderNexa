@@ -73,7 +73,7 @@ export async function GET(request: Request) {
     { data: setup, error: setupError },
   ] = await Promise.all([
     supabase.rpc('fnd_items_profile_get', { p_tenant_id: tenantId, p_inactive_only: inactiveOnly }),
-    supabase.rpc('fnd_valueset_values_get', { p_tenant_id: tenantId, p_codes: [...VALUESET_CODES, 'ITEMPREP'] }),
+    supabase.rpc('fnd_valueset_values_get', { p_tenant_id: tenantId, p_codes: VALUESET_CODES }),
     supabase.rpc('inv_item_setup_get', { p_tenant_id: tenantId }),
   ]);
   if (itemError) return NextResponse.json({ error: `itemError: ${itemError.message}` }, { status: 400 });
@@ -83,8 +83,17 @@ export async function GET(request: Request) {
   type ListValue = { value: string; label: string; is_default: boolean };
   const values = (lists ?? {}) as Record<string, ListValue[]>;
   const pick = (code: string): LookupOption[] => (values[code] ?? []).map((v) => ({ value: v.value, label: v.label }));
-  // Preparation options in their Lookup Codes order (is_default = allowed on new items)
-  const prepValues = (values.ITEMPREP ?? []).map((v) => ({ value: v.value, label: v.label, is_default: v.is_default === true }));
+  // Preparation options: the active items of the Prep Options category (value = the prep item id; backlog 23)
+  type ListItem = { item_id: number; item_number: string; item_name: string; is_active: boolean; is_prep_option?: boolean };
+  let activeItems = items;
+  if (inactiveOnly) {
+    const { data: active, error: activeError } = await supabase.rpc('fnd_items_profile_get', { p_tenant_id: tenantId, p_inactive_only: false });
+    if (activeError) return NextResponse.json({ error: `itemError: ${activeError.message}` }, { status: 400 });
+    activeItems = active;
+  }
+  const prepValues = ((activeItems ?? []) as ListItem[])
+    .filter((i) => i.is_prep_option && i.is_active)
+    .map((i) => ({ value: String(i.item_id), label: `${i.item_number} – ${i.item_name}` }));
 
   type SetupRows = {
     categories: { category_code: string; category_name: string; is_active: boolean }[];

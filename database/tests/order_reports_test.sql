@@ -50,7 +50,7 @@ BEGIN
   SELECT v INTO a FROM _id WHERE k='a'; SELECT v INTO d1 FROM _id WHERE k='d1'; SELECT v INTO d2 FROM _id WHERE k='d2'; SELECT v INTO s1 FROM _id WHERE k='s1';
   -- account: 2 lines (qty 2 + qty 1) + delivery 4; invoiced site; shared site; department under the invoiced site
   PERFORM om_orders_save(200000000002, NULL, NULL, jsonb_build_object('customer_id', a, 'production_date', '2032-03-10', 'production_code', 'MORNING', 'delivery_amount', 4,
-     'lines', jsonb_build_array(jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Roll','quantity',2,'unit_price',5,'prep_options', jsonb_build_array('Sliced')),
+     'lines', jsonb_build_array(jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Roll','quantity',2,'unit_price',5,'prep_options', jsonb_build_array('SLCD')),
                                 jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Loaf','quantity',1,'unit_price',3))));
   PERFORM om_orders_save(200000000002, NULL, NULL, jsonb_build_object('customer_id', d1, 'production_date', '2032-03-10', 'production_code', 'MORNING',
      'lines', jsonb_build_array(jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Bun','quantity',4,'unit_price',10))));

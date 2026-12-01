@@ -49,6 +49,8 @@ BEGIN
                 'is_active',   i.is_active,
                 'is_compound', i.is_compound,
                 'category',    (SELECT c.category_code FROM inv_item_categories c WHERE c.category_id = i.category_id),
+                -- a prep option (offered as Allowed / Default preparation on other items)
+                'is_prep_option', COALESCE((SELECT c.is_prep_option FROM inv_item_categories c WHERE c.category_id = i.category_id), FALSE),
                 -- priced = on at least one active pricing book line
                 'is_priced',   i.item_id IN (SELECT pi.item_id FROM fnd_pricebook_items pi WHERE pi.tenant_id = p_tenant_id AND pi.is_active),
                 -- stale = never ordered, or not ordered within the company's unused years (fnd_tenants.pricebook_unused_years)
@@ -89,9 +91,11 @@ BEGIN
         'sales_terms_apply',    i.sales_terms_apply,
         'is_active',            i.is_active,
         'is_compound',          i.is_compound,
-        -- Prep options (JSONB text arrays)
-        'allowed_prep_options', i.allowed_prep_options,
-        'default_prep_options', i.default_prep_options,
+        -- Prep options: prep option item ids (fnd_item_prep_options), allowed in order and the pre-ticked ones
+        'allowed_prep_options', COALESCE((SELECT jsonb_agg(ipo.prep_item_id::text ORDER BY ipo.sort_order, ipo.prep_item_id)
+                                            FROM fnd_item_prep_options ipo WHERE ipo.item_id = i.item_id), '[]'::JSONB),
+        'default_prep_options', COALESCE((SELECT jsonb_agg(ipo.prep_item_id::text ORDER BY ipo.sort_order, ipo.prep_item_id)
+                                            FROM fnd_item_prep_options ipo WHERE ipo.item_id = i.item_id AND ipo.is_default), '[]'::JSONB),
         -- Product characteristics
         'dough_type',           i.dough_type,
         'shape',                i.shape,

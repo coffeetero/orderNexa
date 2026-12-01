@@ -13,6 +13,8 @@
 --     changed (a quantity set to 0 by the clerk stays 0). Status ADDED, or UP_TO_DATE when nothing was missing.
 --   - Order already posted to AR (on an invoice with a number) -> left alone. Status POSTED_TO_AR.
 --   - Posted before but its order was deleted -> left alone. Status ORDER_DELETED.
+--   Added lines get their prep fee (om_line_prep_fee, the customer's prices on the delivery date); a new order gets
+--   them through om_orders_save.
 --   Lines from posting are never samples. Inactive items, inactive customers, customers without the standing order
 --   flag, inactive lines and lines outside their effective dates are left out.
 --   Each slot is posted under a lock and in its own savepoint: one failure (FAILED, with the message) does not stop
@@ -47,6 +49,7 @@ DECLARE
     v_added     integer;
     v_saved     jsonb;
     v_prices    jsonb;
+    v_prep_prices jsonb;
     v_lines     jsonb;
     v_results   jsonb := '[]'::jsonb;
 BEGIN
@@ -157,19 +160,25 @@ BEGIN
                     ELSIF v_added = 0 THEN
                         v_status := 'UP_TO_DATE';
                     ELSE
+                        v_prep_prices := bps.om_prep_prices(p_tenant_id, v_slot.customer_id,
+                                             bps.om_delivery_date_calc(p_tenant_id, v_date, v_slot.production_code));
                         INSERT INTO om_order_lines (tenant_id, order_id, item_id, item_description, quantity, unit_price,
-                                                    unit_discount, extended_amount, prep_options)
+                                                    unit_discount, extended_amount, prep_options, prep_fee)
                         SELECT p_tenant_id, v_order.order_id, (l->>'item_id')::bigint, l->>'item_description',
                                (l->>'quantity')::numeric, (l->>'unit_price')::numeric, 0,
-                               (l->>'quantity')::numeric * (l->>'unit_price')::numeric, l->'prep_options'
+                               (l->>'quantity')::numeric * (l->>'unit_price')::numeric, l->'prep_options',
+                               bps.om_line_prep_fee(p_tenant_id, (l->>'item_id')::bigint, l->'prep_options',
+                                                    (l->>'quantity')::numeric, v_prep_prices)
                           FROM jsonb_array_elements(v_lines) l;
                         UPDATE om_orders o SET
                                quantity        = x.qty,
                                amount          = x.amt,
-                               discount_amount = x.disc
+                               discount_amount = x.disc,
+                               prep_fee_amount = x.prep
                           FROM (SELECT COALESCE(SUM(quantity), 0) AS qty,
                                        COALESCE(SUM(COALESCE(extended_amount, 0)), 0) AS amt,
-                                       COALESCE(SUM(quantity * unit_discount), 0) AS disc
+                                       COALESCE(SUM(quantity * unit_discount), 0) AS disc,
+                                       COALESCE(SUM(prep_fee), 0) AS prep
                                   FROM om_order_lines WHERE tenant_id = p_tenant_id AND order_id = v_order.order_id) x
                          WHERE o.order_id = v_order.order_id;
                         v_status := 'ADDED';

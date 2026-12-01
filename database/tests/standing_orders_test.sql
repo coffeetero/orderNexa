@@ -191,14 +191,14 @@ DECLARE r jsonb; o bigint; b bigint; i4 bigint; d boolean;
 BEGIN
   SELECT v INTO b FROM _id WHERE _id.k='b'; SELECT v INTO i4 FROM _id WHERE _id.k='i4';
   PERFORM om_standing_orders_save(200000000002, b, ARRAY['TUE'], 'MORNING', jsonb_build_array(
-    jsonb_build_object('item_id', i4, 'quantity', 25, 'prep_options', '[{"value":"SLICED","label":"Sliced"}]'::jsonb),
-    jsonb_build_object('item_id', i4, 'quantity', 25, 'prep_options', '[{"value":"WRAPPED","label":"Wrapped"}]'::jsonb)));
+    jsonb_build_object('item_id', i4, 'quantity', 25, 'prep_options', '[{"value":"SLCD","label":"Sliced"}]'::jsonb),
+    jsonb_build_object('item_id', i4, 'quantity', 25, 'prep_options', '[{"value":"BG","label":"Bagged"}]'::jsonb)));
   INSERT INTO _t VALUES ('prep: one item saved twice with different prep options',
     (SELECT count(*) FROM om_standing_orders WHERE customer_id = b AND production_dow = 'TUE' AND item_id = i4) = 2);
   BEGIN
     PERFORM om_standing_orders_save(200000000002, b, ARRAY['TUE'], 'MORNING', jsonb_build_array(
-      jsonb_build_object('item_id', i4, 'quantity', 1, 'prep_options', '[{"value":"WRAPPED"},{"value":"SLICED"}]'::jsonb),
-      jsonb_build_object('item_id', i4, 'quantity', 2, 'prep_options', '["SLICED","WRAPPED"]'::jsonb)));
+      jsonb_build_object('item_id', i4, 'quantity', 1, 'prep_options', '[{"value":"BG"},{"value":"SLCD"}]'::jsonb),
+      jsonb_build_object('item_id', i4, 'quantity', 2, 'prep_options', '["slcd","BG"]'::jsonb)));
     d := false;
   EXCEPTION WHEN OTHERS THEN d := SQLERRM LIKE 'An item is on the standing order twice%';
   END;
@@ -210,19 +210,19 @@ BEGIN
   o := (r->'results'->0->>'order_id')::bigint;
   INSERT INTO _t VALUES ('prep: posting creates both lines with their prep options',
     (SELECT count(*) FROM om_order_lines WHERE order_id = o AND item_id = i4) = 2
-    AND (SELECT array_agg(om_prep_key(prep_options) ORDER BY om_prep_key(prep_options)) FROM om_order_lines WHERE order_id = o) = ARRAY['SLICED','WRAPPED']);
+    AND (SELECT array_agg(om_prep_key(prep_options) ORDER BY om_prep_key(prep_options)) FROM om_order_lines WHERE order_id = o) = (SELECT array_agg(k ORDER BY k) FROM unnest(ARRAY[om_prep_key(om_prep_options_normalize(200000000002, '["SLCD"]')), om_prep_key(om_prep_options_normalize(200000000002, '["BG"]'))]) k));
 
-  UPDATE om_order_lines SET quantity = 30 WHERE order_id = o AND om_prep_key(prep_options) = 'SLICED';
+  UPDATE om_order_lines SET quantity = 30 WHERE order_id = o AND om_prep_key(prep_options) = om_prep_key(om_prep_options_normalize(200000000002, '["SLCD"]'));
   PERFORM om_standing_orders_save(200000000002, b, ARRAY['TUE'], 'MORNING', jsonb_build_array(
-    jsonb_build_object('item_id', i4, 'quantity', 25, 'prep_options', '[{"value":"SLICED","label":"Sliced"}]'::jsonb),
-    jsonb_build_object('item_id', i4, 'quantity', 25, 'prep_options', '[{"value":"WRAPPED","label":"Wrapped"}]'::jsonb),
-    jsonb_build_object('item_id', i4, 'quantity', 4, 'prep_options', '[{"value":"COVERED","label":"Covered"}]'::jsonb)));
+    jsonb_build_object('item_id', i4, 'quantity', 25, 'prep_options', '[{"value":"SLCD","label":"Sliced"}]'::jsonb),
+    jsonb_build_object('item_id', i4, 'quantity', 25, 'prep_options', '[{"value":"BG","label":"Bagged"}]'::jsonb),
+    jsonb_build_object('item_id', i4, 'quantity', 4, 'prep_options', '[{"value":"CVRD","label":"Covered"}]'::jsonb)));
   r := om_standing_orders_post(200000000002, '2031-05-13', '2031-05-13', ARRAY['MORNING'], ARRAY[b]);
   INSERT INTO _t VALUES ('prep: re-posting adds only the new item + prep options line',
     r->'results'->0->>'status' = 'ADDED' AND (r->'results'->0->>'lines_added')::int = 1
     AND (SELECT count(*) FROM om_order_lines WHERE order_id = o) = 3);
   INSERT INTO _t VALUES ('prep: re-posting left the changed Sliced line alone',
-    (SELECT quantity FROM om_order_lines WHERE order_id = o AND om_prep_key(prep_options) = 'SLICED') = 30);
+    (SELECT quantity FROM om_order_lines WHERE order_id = o AND om_prep_key(prep_options) = om_prep_key(om_prep_options_normalize(200000000002, '["SLCD"]'))) = 30);
 END $$;
 
 -- Suggest from history: Mondays in the 12 weeks before 2031-05-05 (a Monday)
@@ -234,10 +234,10 @@ BEGIN
   FOREACH d IN ARRAY ARRAY['2031-04-07','2031-04-14','2031-04-21','2031-04-28']::date[] LOOP
     n := n + 1;
     q := CASE WHEN n = 3 THEN 12 ELSE 10 END;
-    ln := jsonb_build_array(jsonb_build_object('item_id', i1, 'item_description', 'a', 'quantity', q, 'unit_price', 1, 'prep_options', '[{"value":"SLICED","label":"Sliced"}]'::jsonb));
+    ln := jsonb_build_array(jsonb_build_object('item_id', i1, 'item_description', 'a', 'quantity', q, 'unit_price', 1, 'prep_options', '[{"value":"SLCD","label":"Sliced"}]'::jsonb));
     IF n = 1 THEN ln := ln || jsonb_build_array(jsonb_build_object('item_id', i2, 'item_description', 'b', 'quantity', 3, 'unit_price', 1)); END IF;
-    IF n IN (1, 2) THEN ln := ln || jsonb_build_array(jsonb_build_object('item_id', i3, 'item_description', 'c', 'quantity', 5, 'unit_price', 1, 'prep_options', '[{"value":"WRAPPED","label":"Wrapped"}]'::jsonb)); END IF;
-    IF n = 3 THEN ln := ln || jsonb_build_array(jsonb_build_object('item_id', i3, 'item_description', 'c', 'quantity', 9, 'unit_price', 1, 'prep_options', '[{"value":"SLICED","label":"Sliced"}]'::jsonb)); END IF;
+    IF n IN (1, 2) THEN ln := ln || jsonb_build_array(jsonb_build_object('item_id', i3, 'item_description', 'c', 'quantity', 5, 'unit_price', 1, 'prep_options', '[{"value":"BG","label":"Bagged"}]'::jsonb)); END IF;
+    IF n = 3 THEN ln := ln || jsonb_build_array(jsonb_build_object('item_id', i3, 'item_description', 'c', 'quantity', 9, 'unit_price', 1, 'prep_options', '[{"value":"SLCD","label":"Sliced"}]'::jsonb)); END IF;
     PERFORM om_orders_save(200000000002, NULL, NULL, jsonb_build_object('customer_id', sg, 'production_date', d, 'production_code', 'MORNING',
       'department_event', 'ZZ SUGGEST', 'lines', ln));
   END LOOP;
@@ -253,12 +253,12 @@ BEGIN
   INSERT INTO _t VALUES ('suggest: counts only the 4 Monday orders of the department in 12 weeks', (r->>'orders')::int = 4 AND jsonb_array_length(r->'lines') = 3);
   INSERT INTO _t VALUES ('suggest: a regular item gets the quantity ordered most often (10, not the average) and its prep options',
     EXISTS (SELECT 1 FROM jsonb_array_elements(r->'lines') l WHERE (l->>'item_id')::bigint = i1 AND (l->>'quantity')::numeric = 10
-            AND (l->>'regular')::boolean AND om_prep_key(l->'prep_options') = 'SLICED'));
+            AND (l->>'regular')::boolean AND om_prep_key(l->'prep_options') = om_prep_key(om_prep_options_normalize(200000000002, '["SLCD"]'))));
   INSERT INTO _t VALUES ('suggest: an item on 1 of 4 orders is a call reminder at 0',
     EXISTS (SELECT 1 FROM jsonb_array_elements(r->'lines') l WHERE (l->>'item_id')::bigint = i2 AND (l->>'quantity')::numeric = 0 AND NOT (l->>'regular')::boolean));
-  INSERT INTO _t VALUES ('suggest: the prep options used most win, with their own quantity (Wrapped 5)',
+  INSERT INTO _t VALUES ('suggest: the prep options used most win, with their own quantity (Bagged 5)',
     EXISTS (SELECT 1 FROM jsonb_array_elements(r->'lines') l WHERE (l->>'item_id')::bigint = i3 AND (l->>'quantity')::numeric = 5
-            AND om_prep_key(l->'prep_options') = 'WRAPPED'));
+            AND om_prep_key(l->'prep_options') = om_prep_key(om_prep_options_normalize(200000000002, '["BG"]'))));
   INSERT INTO _t VALUES ('suggest: nothing for a day with no orders',
     (om_standing_order_suggest(200000000002, sg, 'WED', 'MORNING', '2031-05-05')->>'orders')::int = 0);
 END $$;

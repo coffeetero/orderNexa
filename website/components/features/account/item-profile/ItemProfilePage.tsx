@@ -426,7 +426,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
 
   const startNewItem = () => {
     detailAbortRef.current?.abort();
-    // a new item starts with the preparation options marked Default in Lookup Codes allowed
+    // a new item starts with the preparation options marked is_default allowed (prep option items carry none: none allowed)
     const empty = { ...emptyDraft(tenantId ?? 0), allowed_prep_options: prepValues.filter((p) => p.is_default).map((p) => p.value) };
     setSelectedItemId(null);
     setDraft(empty);

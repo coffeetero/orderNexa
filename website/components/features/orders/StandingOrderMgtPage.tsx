@@ -55,6 +55,8 @@ interface SlimItem {
   /** Prep options the item allows / ticks by default ({value, label}). */
   allowed_prep_options?: PrepOption[] | null;
   default_prep_options?: PrepOption[] | null;
+  /** A prep option item (backlog 23): never offered in item search. */
+  is_prep_option?: boolean;
 }
 
 interface SOLine {
@@ -198,7 +200,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
     // active items with their prep options (the Order Entry list, without a customer)
     fetch(`/api/items?tenant_id=${tenantId}`)
       .then(r => r.json())
-      .then((j: { data?: SlimItem[] }) => setItems(j.data ?? []))
+      .then((j: { data?: SlimItem[] }) => setItems((j.data ?? []).filter((i) => !i.is_prep_option)))
       .catch(() => {})
       .finally(() => setIsLoadingItems(false));
   }, [tenantId]);

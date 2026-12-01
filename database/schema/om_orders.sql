@@ -105,6 +105,10 @@ CREATE TRIGGER trg_om_orders_audit
 ALTER TABLE om_orders
     ADD COLUMN IF NOT EXISTS delivery_charge NUMERIC(12,2) NOT NULL DEFAULT 0;
 
+-- Sum of the lines' prep fees (not taxable). Order total = amount + prep_fee_amount + delivery_charge.
+ALTER TABLE om_orders
+    ADD COLUMN IF NOT EXISTS prep_fee_amount NUMERIC(14,4) NOT NULL DEFAULT 0;
+
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_om_orders_delivery_charge') THEN

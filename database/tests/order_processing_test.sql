@@ -59,7 +59,8 @@ BEGIN
   r := om_orders_save(200000000002, NULL, NULL, jsonb_build_object('customer_id', a, 'production_date', '2031-05-10', 'production_code', 'MORNING',
         'delivery_amount', 4, 'lines', jsonb_build_array(
           jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Roll','quantity',2,'unit_price',5),
-          jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Loaf','quantity',1,'unit_price',3,'unit_discount',1))));
+          jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Loaf','quantity',1,'unit_price',3,'unit_discount',1,
+                             'prep_options', '["SLCD"]'::jsonb))));   -- same item: a second line only with other prep options
   INSERT INTO _id VALUES ('o1', (r->>'order_id')::bigint);
   FOR o IN SELECT * FROM (VALUES ('o2', d1), ('o3', d2), ('o4', s1), ('o5', s2)) AS x(k, cid) LOOP
     r := om_orders_save(200000000002, NULL, NULL, jsonb_build_object('customer_id', o.cid, 'production_date', '2031-05-10', 'production_code', 'MORNING',
@@ -116,7 +117,7 @@ BEGIN
   -- a zero-quantity order line is neither shipped nor billed
   PERFORM om_orders_save(200000000002, NULL, (SELECT v FROM _id WHERE k='o2'), jsonb_build_object('customer_id', d1, 'production_date', '2031-05-10', 'production_code', 'MORNING',
         'lines', jsonb_build_array(jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Bun','quantity',1,'unit_price',10),
-                                   jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Zero','quantity',0,'unit_price',7))));
+                                   jsonb_build_object('item_id', (SELECT item_id FROM bps.fnd_items WHERE tenant_id = 200000000002 AND legacy_id = 11608), 'item_description','Zero','quantity',0,'unit_price',7,'prep_options','["SLCD"]'::jsonb))));   -- same item: a second line only with other prep options
   PERFORM om_production_runs_process(200000000002, DATE '2031-05-10', DATE '2031-05-10', NULL);
   INSERT INTO _t VALUES ('zero-quantity lines are not billed or shipped',
       NOT EXISTS (SELECT 1 FROM ar_transaction_lines WHERE item_description = 'Zero') AND NOT EXISTS (SELECT 1 FROM om_shipment_lines sl JOIN om_order_lines ol USING (order_line_id) WHERE ol.item_description = 'Zero'));

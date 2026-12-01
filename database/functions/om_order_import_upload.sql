@@ -9,7 +9,9 @@
 -- customer_name: optional; when filled and less than 40% similar (pg_trgm, ignoring case, punctuation and & vs AND) to both
 -- the customer's name and the account's name, a WARNING.
 -- Every row is kept in om_order_import_rows with what it matched and its issue:
---   ERROR   customer number not found / not in this account, item not found / inactive, quantity not above 0, no price
+--   ERROR   customer number not found / not in this account, item not found / inactive, quantity not above 0, no price,
+--           the item already on an earlier row for the same customer and event (an order holds an item once per set of
+--           prep options; imported lines have none)
 --   WARNING the description differs from the item's name (the item number wins); the customer name differs (see below)
 -- Rows without an ERROR become order lines: one order per cus no and event, saved through om_orders_save (numbering, run, totals),
 -- priced from the customer's pricing books for the delivery date (fnd_item_prices_map, as Order Entry). Orders are
@@ -136,6 +138,15 @@ BEGIN
     UPDATE om_order_import_rows SET severity = 'ERROR', issue = 'No price for this item in the customer''s pricing book'
      WHERE order_import_id = v_import AND item_id IS NOT NULL AND customer_id IS NOT NULL AND unit_price IS NULL
        AND severity IS DISTINCT FROM 'ERROR';
+
+    -- an order holds an item once per set of prep options: a later row repeating an item for the same customer and event
+    UPDATE om_order_import_rows r SET severity = 'ERROR',
+           issue = 'Item ' || COALESCE(r.item_number, '') || ' is already on row ' || f.first_row || ' for this customer'
+      FROM (SELECT customer_id, department_event, item_id, min(row_number) AS first_row FROM om_order_import_rows
+             WHERE order_import_id = v_import AND customer_id IS NOT NULL AND item_id IS NOT NULL AND severity IS DISTINCT FROM 'ERROR'
+             GROUP BY customer_id, department_event, item_id HAVING count(*) > 1) f
+     WHERE r.order_import_id = v_import AND r.customer_id = f.customer_id AND r.department_event IS NOT DISTINCT FROM f.department_event
+       AND r.item_id = f.item_id AND r.row_number > f.first_row AND r.severity IS DISTINCT FROM 'ERROR';
 
     -- one order per customer and event from its good rows
     FOR v_cust IN SELECT customer_id, department_event, bool_or(severity = 'ERROR') AS has_errors FROM om_order_import_rows

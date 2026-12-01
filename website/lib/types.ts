@@ -157,8 +157,14 @@ export interface OrderHeaderListRow {
 
 /** An item row returned by om_items_get, used in the Item combobox. */
 export interface PrepOption {
+  /** The prep option item (an item in the Prep Options category); value is its item number, label its name. */
+  item_id?: number;
   value: string;
   label: string;
+  /** From om_items_get_v2: the customer's fee per unit (null = no price), its unit, and fee units in one unit of the item (null = does not apply). */
+  unit?: string | null;
+  fee?: number | null;
+  factor?: number | null;
 }
 
 export interface OrderEntryItem {
@@ -176,6 +182,8 @@ export interface OrderEntryItem {
   unit_price: number | null;
   /** False when no eligible pricing book holds the item (staff are asked before adding it; customers cannot). Absent without a customer. */
   in_pricebook?: boolean;
+  /** A prep option item (priced in pricing books): never offered in item search. */
+  is_prep_option?: boolean;
 }
 
 /** A single line in the in-memory order entry draft. */
@@ -197,6 +205,8 @@ export interface OrderEntryLine {
   unit_discount: number;
   /** Calculated: quantity * (unit_price - unit_discount) */
   extended_amount: number;
+  /** The prep fee the database stored at the last save (the screen shows its own figure while the line changes). */
+  prep_fee?: number;
   /** On screen only: the line came from Copy order; cleared when its quantity is changed. */
   copied?: boolean;
   /** Marked as a sample (prospects only): priced at 0. */
@@ -264,6 +274,9 @@ export interface OrderSaveResult {
   line_refs?: Array<{
     client_temp_id: string | null;
     order_line_id: number;
+    /** As stored: prep options with their prep item ids, and the line's prep fee. */
+    prep_options?: PrepOption[];
+    prep_fee?: number;
   }>;
   deleted_lines?: number;
   message?: string;

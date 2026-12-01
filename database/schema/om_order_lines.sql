@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS om_order_lines (
     item_id             BIGINT      REFERENCES fnd_items(item_id),
     item_description    TEXT,       -- display text; legacy: ordr_detail.item_desc
 
-    prep_options JSONB NOT NULL DEFAULT '[]'::JSONB,
+    prep_options JSONB NOT NULL DEFAULT '[]'::JSONB,   -- [{item_id, value, label}] prep option items (om_prep_options_normalize)
+    prep_fee     NUMERIC(14,4) NOT NULL DEFAULT 0,     -- not taxable, not in extended_amount (migration/add_prep_option_fees.sql)
 
     quantity            NUMERIC(14,4) NOT NULL,
     unit_price          NUMERIC(14,4),

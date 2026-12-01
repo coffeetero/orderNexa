@@ -4,7 +4,8 @@ import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } 
  * Invoices in the old BPS layout (Letter, portrait), one or more pages per invoice. Positions are in points, measured
  * from the old invoice. Every value comes from ar_invoices_print_get; this only draws them.
  */
-export interface InvoiceLine { item_number: string | null; description: string | null; quantity: number; unit: string | null; unit_price: number; amount: number }
+/** amount includes prep_fee (the line's prep options; not taxable). */
+export interface InvoiceLine { item_number: string | null; description: string | null; quantity: number; unit: string | null; unit_price: number; prep_fee?: number; amount: number }
 export interface InvoiceGroup { department_event: string | null; department_number: string | null; subtotal: number; lines: InvoiceLine[] }
 /** A debit (DM) or credit (CM) memo applied to the invoice: order changes after it was posted to AR, or credits. */
 export interface InvoiceMemo {
@@ -16,7 +17,7 @@ export interface PrintInvoice {
   /** null while the invoice is a DRAFT (not posted to AR): it prints marked DRAFT. */
   document_number: string | null; status?: string; production_date: string; weekday: string; production_code_label: string;
   account_type: string | null; customer_name: string; customer_number: string | null; address_lines: string[]; delivery_instructions?: string | null; phone: string | null;
-  item_quantity: number; item_amount: number; delivery_amount: number; amount: number; groups: InvoiceGroup[];
+  item_quantity: number; item_amount: number; prep_amount?: number; delivery_amount: number; amount: number; groups: InvoiceGroup[];
   memos?: InvoiceMemo[]; total_with_memos?: number;
 }
 export interface InvoicesData { company_name: string; footer_note: string | null; tagline: string | null; invoices: PrintInvoice[] }
@@ -33,7 +34,7 @@ const BOTTOM = 92;      // the footer starts below this
 // header box: [label, x from, x to]
 const BOX = [['Acct. Type', 270, 323], ['Cstmr No', 323, 379], ['Date', 379, 432], ['Delivery Time', 432, 505], ['Invoice No.', 505, R]] as const;
 // footer totals: [label, x from, x to]
-const FOOT = [['Ttl Items', 224, 270], ['Ttl Item Amt', 270, 319], ['Dlvry chrg', 319, 365], ['', 365, 415]] as const;
+const FOOT = [['Ttl Items', 224, 270], ['Ttl Item Amt', 270, 319], ['Dlvry chrg', 319, 365], ['Prep fees', 365, 415]] as const;
 const FOOT_TOTAL = [501, R] as const;
 
 const safe = (s: string) => s.replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\x7e\xa0-\xff]/g, '?');
@@ -82,7 +83,7 @@ export async function invoicesPdf(data: InvoicesData): Promise<Uint8Array> {
       y = bar - 7.5;
       center('Item No', L, 80, 6.5, bold); center('Description', 86, 318, 6.5, bold);
       right('QTY', 340, 6.5, bold); text('Unit', 345, 6.5, bold);
-      right('Price', 522, 6.5, bold); right('Total', R - 2, 6.5, bold);
+      right('Price', 474, 6.5, bold); right('Prep Fee', 522, 6.5, bold); right('Total', R - 2, 6.5, bold);
       y = bar - 10 - 12;
     };
     const room = (rows: number) => { if (y - rows * ROW < BOTTOM) newPage(); };
@@ -99,7 +100,8 @@ export async function invoicesPdf(data: InvoicesData): Promise<Uint8Array> {
         text(ln.description ?? '', 86, 8.5);
         right(qty(ln.quantity), 340, 8.5, bold);
         text(ln.unit ?? '', 345, 6);
-        right(money(ln.unit_price), 522, 8.5);
+        right(money(ln.unit_price), 474, 8.5);
+        if (ln.prep_fee) right(money(ln.prep_fee), 522, 8.5);
         right(money(ln.amount), R - 2, 8.5);
         y -= ROW;
       }
@@ -117,7 +119,7 @@ export async function invoicesPdf(data: InvoicesData): Promise<Uint8Array> {
         room(1);
         text(ln.description ?? '', 86, 8.5);
         right(`${m.transaction_type === 'CM' ? 'less ' : ''}${qty(ln.quantity)}`, 340, 8.5, bold);
-        if (ln.unit_price != null) right(money(ln.unit_price), 522, 8.5);
+        if (ln.unit_price != null) right(money(ln.unit_price), 474, 8.5);
         right(money(ln.amount), R - 2, 8.5);
         y -= ROW;
       }
@@ -134,7 +136,7 @@ export async function invoicesPdf(data: InvoicesData): Promise<Uint8Array> {
       const top = 792 - 746;
       for (const [label, a, b] of FOOT) { cell(a, b, top, 9, GREY); y = top - 7; if (label) center(label, a, b, 6, font); }
       cell(FOOT_TOTAL[0], FOOT_TOTAL[1], top, 9, GREY); y = top - 7; center('Ttl Invc Amt', FOOT_TOTAL[0], FOOT_TOTAL[1], 6);
-      const vals = [qty(inv.item_quantity), money(inv.item_amount), money(inv.delivery_amount), ''];
+      const vals = [qty(inv.item_quantity), money(inv.item_amount), money(inv.delivery_amount), money(inv.prep_amount ?? 0)];
       FOOT.forEach(([, a, b], k) => { cell(a, b, top - 9, 13); y = top - 19; center(vals[k], a, b, 8.5); });
       cell(L, 224, top - 9, 13);
       // the Shipping address's delivery instructions, in the box left of the totals (two lines at most)

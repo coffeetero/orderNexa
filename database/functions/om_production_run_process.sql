@@ -9,7 +9,8 @@
 --      delivery day of week + production code, date changes applied).
 --   3. Invoices: one per invoice owner (om_customer_invoice_owner) per run, DRAFT until Post Orders to AR
 --      (om_invoices_post_to_ar) numbers it. Lines: each order line with a quantity above zero (ITEM, net of discount) and
---      each order's delivery charge (DELIVERY), ordered by department/event, order number, line.
+--      each order line's prep fee (PREP, right after its item; not taxable) and each order's delivery charge (DELIVERY),
+--      ordered by department/event, order number, line.
 --      DRAFT invoices are rebuilt. Invoices already posted to AR follow the company's accounting rules
 --      (fnd_tenants.accounting_rules):
 --        STRICT  the invoice is never changed; the difference between the orders now and the invoice plus its earlier
@@ -113,8 +114,9 @@ BEGIN
         WHERE transaction_type = 'INV' AND production_run_id IS NOT NULL AND status <> 'CANCELLED'
     DO NOTHING;
 
-    -- What every invoice of the run should hold now: one row per order line (quantity > 0) and per delivery charge.
-    -- line_key = 'L' || order_line_id or 'D' || order_id, used to compare with what an invoice posted to AR already holds.
+    -- What every invoice of the run should hold now: one row per order line (quantity > 0), one per order line with a prep
+    -- fee (PREP, right after its item; not taxable) and one per delivery charge.
+    -- line_key = 'L' || order_line_id, 'P' || order_line_id or 'D' || order_id, used to compare with what an invoice posted to AR already holds.
     IF to_regclass('pg_temp._om_run_target') IS NULL THEN
         CREATE TEMP TABLE _om_run_target (
             ar_transaction_id bigint, line_key text, sort_no bigint, source_type text, item_id bigint, item_description text,
@@ -125,7 +127,7 @@ BEGIN
     END IF;
     INSERT INTO _om_run_target
     SELECT src.ar_transaction_id, src.line_key,
-           ROW_NUMBER() OVER (PARTITION BY src.ar_transaction_id ORDER BY src.department_event, src.order_number, src.kind_rank, src.order_line_id),
+           ROW_NUMBER() OVER (PARTITION BY src.ar_transaction_id ORDER BY src.department_event, src.order_number, src.kind_rank, src.order_line_id, src.source_type),
            src.source_type, src.item_id, src.item_description, src.quantity, src.unit_price, src.amount, src.shipment_line_id, src.order_id,
            jsonb_build_object('order_id', src.order_id, 'order_number', src.order_number, 'order_line_id', src.order_line_id,
                               'department_event', src.department_event, 'customer_id', src.customer_id,
@@ -145,6 +147,19 @@ BEGIN
            AND inv.transaction_type = 'INV' AND inv.status <> 'CANCELLED'
            AND inv.customer_id = bps.om_customer_invoice_owner(o.tenant_id, o.customer_id)
          WHERE o.tenant_id = p_tenant_id AND o.production_run_id = p_production_run_id AND ol.quantity > 0 AND COALESCE(o.import_status, 'APPROVED') = 'APPROVED'
+        UNION ALL
+        SELECT inv.ar_transaction_id, 'P' || ol.order_line_id, o.order_id, o.order_number, o.department_event, o.customer_id,
+               o.customer_name, o.po_number, ol.order_line_id, 1, 'PREP', NULL::bigint,
+               'Prep: ' || COALESCE((SELECT string_agg(e ->> 'label', ', ') FROM jsonb_array_elements(ol.prep_options) e), ''),
+               1, ol.prep_fee, ol.prep_fee, NULL::bigint
+          FROM om_orders o
+          JOIN om_order_lines ol ON ol.order_id = o.order_id AND ol.tenant_id = o.tenant_id
+          JOIN ar_transactions inv
+            ON inv.tenant_id = o.tenant_id AND inv.production_run_id = o.production_run_id
+           AND inv.transaction_type = 'INV' AND inv.status <> 'CANCELLED'
+           AND inv.customer_id = bps.om_customer_invoice_owner(o.tenant_id, o.customer_id)
+         WHERE o.tenant_id = p_tenant_id AND o.production_run_id = p_production_run_id AND ol.quantity > 0 AND ol.prep_fee <> 0
+           AND COALESCE(o.import_status, 'APPROVED') = 'APPROVED'
         UNION ALL
         SELECT inv.ar_transaction_id, 'D' || o.order_id, o.order_id, o.order_number, o.department_event, o.customer_id, o.customer_name, o.po_number,
                NULL::bigint, 2, 'DELIVERY', NULL::bigint, 'Delivery', 1, o.delivery_charge, o.delivery_charge, NULL::bigint
@@ -169,7 +184,7 @@ BEGIN
                order_id = x.order_id, snapshot_data = x.snapshot_data
           FROM _om_run_target x
          WHERE l.ar_transaction_id = v_inv.ar_transaction_id AND x.ar_transaction_id = v_inv.ar_transaction_id
-           AND x.line_key = CASE WHEN l.source_type = 'DELIVERY' THEN 'D' || l.order_id ELSE 'L' || (l.snapshot_data ->> 'order_line_id') END
+           AND x.line_key = CASE l.source_type WHEN 'DELIVERY' THEN 'D' || l.order_id WHEN 'PREP' THEN 'P' || (l.snapshot_data ->> 'order_line_id') ELSE 'L' || (l.snapshot_data ->> 'order_line_id') END
            AND l.quantity_credited > 0;
         DELETE FROM ar_transaction_lines l
          WHERE l.ar_transaction_id = v_inv.ar_transaction_id AND l.line_number > 0
@@ -184,11 +199,11 @@ BEGIN
           FROM _om_run_target x
          WHERE x.ar_transaction_id = v_inv.ar_transaction_id
            AND NOT EXISTS (SELECT 1 FROM ar_transaction_lines l WHERE l.ar_transaction_id = v_inv.ar_transaction_id AND l.line_number < 0
-                             AND x.line_key = CASE WHEN l.source_type = 'DELIVERY' THEN 'D' || l.order_id ELSE 'L' || (l.snapshot_data ->> 'order_line_id') END);
+                             AND x.line_key = CASE l.source_type WHEN 'DELIVERY' THEN 'D' || l.order_id WHEN 'PREP' THEN 'P' || (l.snapshot_data ->> 'order_line_id') ELSE 'L' || (l.snapshot_data ->> 'order_line_id') END);
         UPDATE ar_transaction_lines l SET line_number = x.sort_no
           FROM _om_run_target x
          WHERE l.ar_transaction_id = v_inv.ar_transaction_id AND l.line_number < 0 AND x.ar_transaction_id = v_inv.ar_transaction_id
-           AND x.line_key = CASE WHEN l.source_type = 'DELIVERY' THEN 'D' || l.order_id ELSE 'L' || (l.snapshot_data ->> 'order_line_id') END;
+           AND x.line_key = CASE l.source_type WHEN 'DELIVERY' THEN 'D' || l.order_id WHEN 'PREP' THEN 'P' || (l.snapshot_data ->> 'order_line_id') ELSE 'L' || (l.snapshot_data ->> 'order_line_id') END;
         UPDATE ar_transactions t
            SET amount = COALESCE((SELECT SUM(l.amount) FROM ar_transaction_lines l WHERE l.ar_transaction_id = t.ar_transaction_id), 0),
                transaction_date = CASE WHEN t.status = 'DRAFT' THEN v_run.delivery_date ELSE t.transaction_date END
@@ -216,7 +231,7 @@ BEGIN
                 v_memo_id := NULL;
                 FOR v_delta IN
                     WITH cur AS (
-                        SELECT CASE WHEN l.source_type = 'DELIVERY' THEN 'D' || l.order_id ELSE 'L' || (l.snapshot_data ->> 'order_line_id') END AS line_key,
+                        SELECT CASE l.source_type WHEN 'DELIVERY' THEN 'D' || l.order_id WHEN 'PREP' THEN 'P' || (l.snapshot_data ->> 'order_line_id') ELSE 'L' || (l.snapshot_data ->> 'order_line_id') END AS line_key,
                                l.quantity AS qty, l.amount, l.item_id, l.item_description, l.unit_price, l.source_type, l.order_id, l.snapshot_data
                           FROM ar_transaction_lines l WHERE l.ar_transaction_id = v_inv.ar_transaction_id
                         UNION ALL

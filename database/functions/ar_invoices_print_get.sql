@@ -7,12 +7,12 @@
 --   ar_transaction_id, document_number, status, production_date, weekday, production_code, production_code_label,
 --   account_type, customer_name, customer_number (masked), address_lines (Billing address), delivery_instructions (of the Shipping
 --   address), phone (PHONE contact, else Phone1 of the legacy note),
---   item_quantity, item_amount, delivery_amount, other_amount, amount,
+--   item_quantity, item_amount, prep_amount (prep fees, not taxable), delivery_amount, other_amount, amount,
 --   memos: [{ document_number, transaction_type (DM debit / CM credit), transaction_date, amount,
 --             lines: [{ description, quantity, unit_price, amount }] }]  (memos applied to the invoice, not cancelled),
 --   total_with_memos (amount + the memos),
 --   groups: [{ department_event, department_number, subtotal,
---              lines: [{ item_number (masked), description, quantity, unit, unit_price, amount }] }] }] }
+--              lines: [{ item_number (masked), description, quantity, unit, unit_price, prep_fee, amount (with the prep fee) }] }] }] }
 -- A group is one order (its Department/Event and, when known, the department number), sorted by department number
 -- then event, like the old invoice. Lines with no order (adjustments) come last in a group with no event.
 -- ============================================================
@@ -72,7 +72,7 @@ BEGIN
         v_bill := bps.fnd_customer_address_pick(p_tenant_id, v_inv.customer_id, 'BILL');
         v_ship := bps.fnd_customer_address_pick(p_tenant_id, v_inv.customer_id, 'SHIP');
         WITH ln AS (
-            SELECT l.line_number, l.source_type, l.quantity, l.unit_price, l.amount, l.item_description,
+            SELECT l.line_number, l.source_type, l.quantity, l.unit_price, l.amount, l.item_description, l.snapshot_data ->> 'order_line_id' AS order_line_id,
                    i.item_number, i.item_name, (SELECT u.uom_name FROM fnd_uom u WHERE u.uom_id = i.uom_id) AS unit_name, o.order_id, o.department_event, o.snapshot_data, oc.customer_number AS order_cus_no,
                    upper(btrim(oc.customer_type)) AS order_cus_type
               FROM ar_transaction_lines l
@@ -87,14 +87,19 @@ BEGIN
                    -- department recorded on a migrated order (snapshot cus_key)
                    max(CASE WHEN ln.order_cus_type IN ('DEPARTMENT', 'LOCATION') THEN ln.order_cus_no
                             WHEN ln.snapshot_data ->> 'cus_key' IS DISTINCT FROM ln.order_cus_no THEN ln.snapshot_data ->> 'cus_key' END) AS department_number,
-                   sum(ln.amount) FILTER (WHERE ln.source_type = 'ITEM') AS subtotal,
+                   sum(ln.amount) FILTER (WHERE ln.source_type = 'ITEM')
+                     + COALESCE((SELECT sum(p.amount) FROM ln p WHERE p.source_type = 'PREP' AND p.order_id = ln.order_id), 0) AS subtotal,
                    jsonb_agg(jsonb_build_object(
                        'item_number', bps.fnd_customer_number_format(v_ten.item_number_mask, ln.item_number),
                        'description', COALESCE(ln.item_name, ln.item_description), 'quantity', ln.quantity,
-                       'unit', ln.unit_name, 'unit_price', ln.unit_price, 'amount', ln.amount) ORDER BY ln.line_number)
+                       'unit', ln.unit_name, 'unit_price', ln.unit_price,
+                       -- the line's prep fee (its PREP invoice line) prints in its own column; amount includes it
+                       'prep_fee', COALESCE((SELECT sum(p.amount) FROM ln p WHERE p.source_type = 'PREP' AND p.order_line_id = ln.order_line_id), 0),
+                       'amount', ln.amount + COALESCE((SELECT sum(p.amount) FROM ln p WHERE p.source_type = 'PREP' AND p.order_line_id = ln.order_line_id), 0))
+                     ORDER BY ln.line_number)
                      AS lines
               FROM ln
-             -- delivery charges print in the footer only
+             -- delivery charges print in the footer only; prep fees in their item's row
              WHERE ln.source_type = 'ITEM' OR (ln.order_id IS NULL AND ln.source_type <> 'DELIVERY')
              GROUP BY ln.order_id
         )
@@ -122,7 +127,8 @@ BEGIN
                  'item_quantity', COALESCE((SELECT sum(quantity) FROM ln WHERE source_type = 'ITEM'), 0),
                  'item_amount', COALESCE((SELECT sum(amount) FROM ln WHERE source_type = 'ITEM'), 0),
                  'delivery_amount', COALESCE((SELECT sum(amount) FROM ln WHERE source_type = 'DELIVERY'), 0),
-                 'other_amount', COALESCE((SELECT sum(amount) FROM ln WHERE source_type NOT IN ('ITEM', 'DELIVERY')), 0),
+                 'prep_amount', COALESCE((SELECT sum(amount) FROM ln WHERE source_type = 'PREP'), 0),
+                 'other_amount', COALESCE((SELECT sum(amount) FROM ln WHERE source_type NOT IN ('ITEM', 'DELIVERY', 'PREP')), 0),
                  'amount', v_inv.amount,
                  'memos', COALESCE((SELECT jsonb_agg(jsonb_build_object(
                                 'document_number', m.document_number, 'transaction_type', m.transaction_type,

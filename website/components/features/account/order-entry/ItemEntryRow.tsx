@@ -5,7 +5,9 @@ import { EntityComboBox } from '@/components/bps/EntityComboBox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import type { OrderEntryItem } from '@/lib/types';
+import type { OrderEntryItem, PrepOption } from '@/lib/types';
+import { prepApplies } from '@/lib/orders/prep-fees';
+import { PrepEntryField } from './PrepEntryField';
 
 /** Shared label row height so control inputs align on one baseline (h-9). */
 const CONTROL_LABEL =
@@ -19,8 +21,10 @@ interface ItemEntryRowProps {
   itemInputRef: React.RefObject<HTMLInputElement | null>;
   /** External ref for the qty <input>. */
   qtyRef: React.RefObject<HTMLInputElement | null>;
-  /** Called when Enter is pressed in the Qty field with a valid quantity. */
-  onCommit: (item: OrderEntryItem, quantity: number) => void;
+  /** Called when Enter is pressed in the Qty field with a valid quantity, with the prep options chosen in the Prep field. */
+  onCommit: (item: OrderEntryItem, quantity: number, prep: PrepOption[]) => void;
+  /** Prep codes typed that the item does not have. */
+  onPrepUnknown?: (text: string) => void;
   /** Display-only current order number/reference. */
   orderNumber: string;
   /** Invoice number once issued, or Draft / Not invoiced / New (read only). */
@@ -45,6 +49,7 @@ export function ItemEntryRow({
   itemInputRef,
   qtyRef,
   onCommit,
+  onPrepUnknown,
   orderNumber,
   invoiceLabel,
   invoiceIssued,
@@ -62,12 +67,18 @@ export function ItemEntryRow({
   }, [deliveryAmount]);
   const [selectedItem, setSelectedItem] = useState<OrderEntryItem | null>(null);
   const [qtyValue, setQtyValue] = useState<string>('');
+  const [prep, setPrep] = useState<PrepOption[]>([]);
   const lastItemRef = useRef<OrderEntryItem | null>(null);
+  const prepRef = useRef<HTMLInputElement | null>(null);
+  /** The item whose prep options the Prep field offers (the one picked last). */
+  const [prepItem, setPrepItem] = useState<OrderEntryItem | null>(null);
 
   /** Reset the row so it's ready for the next item entry. */
   const resetRow = useCallback(() => {
     setSelectedItem(null);
     setQtyValue('');
+    setPrep([]);
+    setPrepItem(null);
     lastItemRef.current = null;
   }, []);
 
@@ -76,9 +87,13 @@ export function ItemEntryRow({
       lastItemRef.current = item;
       // Pre-fill qty input with 1 (or blank for user to type)
       setQtyValue('');
-      // Focus the qty input
+      // The item's default prep options are ticked; an item with prep options goes to the Prep field, others to Qty
+      setPrepItem(item);
+      setPrep((item.default_prep_options ?? []).filter(prepApplies));
       requestAnimationFrame(() => {
-        if (qtyRef.current) {
+        if (item.allowed_prep_options?.length && prepRef.current) {
+          prepRef.current.focus();
+        } else if (qtyRef.current) {
           qtyRef.current.focus();
           qtyRef.current.select();
         }
@@ -92,9 +107,9 @@ export function ItemEntryRow({
     if (!item) return;
     const qty = parseFloat(qtyValue);
     if (!Number.isFinite(qty) || qty <= 0) return;
-    onCommit(item, qty);
+    onCommit(item, qty, prep);
     resetRow();
-  }, [selectedItem, qtyValue, onCommit, resetRow]);
+  }, [selectedItem, qtyValue, prep, onCommit, resetRow]);
 
   const handleQtyKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -134,6 +149,23 @@ export function ItemEntryRow({
           inputRef={itemInputRef}
           triggerId="item-search"
           className="!flex-none min-h-0 w-full min-w-0 self-start"
+        />
+      </div>
+
+      {/* Prep (backlog 23): the item's prep options, typed as short codes or ticked */}
+      <div className="flex w-[170px] shrink-0 flex-col gap-1">
+        <Label htmlFor="item-prep" className={cn(CONTROL_LABEL, 'w-full justify-center text-center !items-center')}>
+          Prep
+        </Label>
+        <PrepEntryField
+          options={prepItem?.allowed_prep_options ?? []}
+          value={prep}
+          onChange={setPrep}
+          itemUnit={prepItem?.unit_of_sale}
+          disabled={disabled || !prepItem}
+          inputRef={prepRef}
+          onDone={() => { qtyRef.current?.focus(); qtyRef.current?.select(); }}
+          onUnknown={(codes) => onPrepUnknown?.(`${codes.join(', ')} ${codes.length === 1 ? 'is not a prep option' : 'are not prep options'} for ${prepItem?.item_name ?? 'this item'}.`)}
         />
       </div>
 

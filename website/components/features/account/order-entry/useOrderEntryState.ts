@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { OrderEntryDraft, OrderEntryItem, OrderEntryLine, PrepOption } from '@/lib/types';
+import { prepApplies, prepKey } from '@/lib/orders/prep-fees';
 
 function calcExtended(qty: number, price: number, discount: number): number {
   return qty * (price - discount);
@@ -23,9 +24,15 @@ function normalizePrepOptions(options: PrepOption[] | null | undefined): PrepOpt
   return options
     .filter((option) => option && typeof option.value === 'string' && option.value.trim())
     .map((option) => ({
+      ...option,
       value: option.value.trim(),
       label: option.label?.trim() || option.value.trim(),
     }));
+}
+
+/** The same item with the same prep options is the same line (no merging of different prep options). */
+function sameLine(line: OrderEntryLine, itemId: number, prep: PrepOption[]): boolean {
+  return line.item_id === itemId && prepKey(line.prep_options) === prepKey(prep);
 }
 
 function today(): string {
@@ -101,21 +108,22 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
   // ── Line management ──────────────────────────────────────────────────────
 
   /**
-   * Adds a new line for the given item at the given quantity,
-   * or updates the quantity if the item already exists in the grid.
+   * Adds a new line for the given item, prep options (the item's defaults when not given) and quantity,
+   * or updates the quantity if the grid already has that item with those prep options.
    * Returns the tempId of the affected line.
    */
   const addOrUpdateLine = useCallback(
-    (item: OrderEntryItem, quantity: number): string => {
+    (item: OrderEntryItem, quantity: number, prep?: PrepOption[]): string => {
       let affectedTempId = '';
+      const prepOptions = normalizePrepOptions(prep ?? item.default_prep_options).filter(prepApplies);
 
       setDraft((prev) => {
-        const existing = prev.lines.find((l) => l.item_id === item.item_id);
+        const existing = prev.lines.find((l) => sameLine(l, item.item_id, prepOptions));
 
         if (existing) {
           // Update quantity on existing line
           const newLines = prev.lines.map((l) => {
-            if (l.item_id !== item.item_id) return l;
+            if (l !== existing) return l;
             // Keep the line's snapshotted price from when it was first added.
             const extended = calcExtended(quantity, l.unit_price, l.unit_discount);
             affectedTempId = l.tempId;
@@ -136,7 +144,7 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
           item_number: item.item_number,
           item_description: item.item_name,
           allowed_prep_options: allowedPrepOptions,
-          prep_options: normalizePrepOptions(item.default_prep_options),
+          prep_options: prepOptions,
           is_scored: item.default_scored,
           can_score: item.is_scoreable,
           quantity,
@@ -175,8 +183,8 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
   );
 
   /**
-   * Copy order: adds each copied line in addition to the order. An item already on the order gets the copied
-   * quantity added; a new one is priced from the current order's items. Prep options and scoring come from the copied line.
+   * Copy order: adds each copied line in addition to the order. An item already on the order with the same prep options
+   * gets the copied quantity added; a new one is priced from the current order's items. Prep options and scoring come from the copied line.
    */
   const addCopiedLines = useCallback(
     (copies: { item: OrderEntryItem; quantity: number; prep_options: PrepOption[]; is_scored: boolean }[], options?: { fromStandingOrder?: boolean }) => {
@@ -184,14 +192,15 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
       setDraft((prev) => {
         let newLines = [...prev.lines];
         for (const { item, quantity, prep_options, is_scored } of copies) {
-          const existing = newLines.find((l) => l.item_id === item.item_id);
+          const allowed = normalizePrepOptions(item.allowed_prep_options);
+          const prep = normalizePrepOptions(prep_options).flatMap((o) => allowed.filter((a) => a.value === o.value && prepApplies(a)));
+          const existing = newLines.find((l) => sameLine(l, item.item_id, prep));
           if (existing) {
             newLines = newLines.map((l) => l === existing
               ? { ...l, quantity: l.quantity + quantity, extended_amount: calcExtended(l.quantity + quantity, l.unit_price, l.unit_discount), copied }
               : l);
             continue;
           }
-          const allowed = normalizePrepOptions(item.allowed_prep_options);
           const unitPrice = resolveItemUnitPrice(item);
           newLines.push({
             tempId: crypto.randomUUID(),
@@ -199,7 +208,7 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
             item_number: item.item_number,
             item_description: item.item_name,
             allowed_prep_options: allowed,
-            prep_options: normalizePrepOptions(prep_options).filter((o) => allowed.some((a) => a.value === o.value)),
+            prep_options: prep,
             is_scored: item.is_scoreable ? is_scored : false,
             can_score: item.is_scoreable,
             quantity,

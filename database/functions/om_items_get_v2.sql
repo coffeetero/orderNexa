@@ -1,6 +1,7 @@
 -- ============================================================
 -- om_items_get_v2 — RLS-respecting item catalogue for Order Entry (no SECURITY DEFINER).
--- Returns the tenant's items with prep options and the effective unit price for a customer (pricing books, by production
+-- Returns the tenant's items with prep options (with each option's fee for the customer, its unit and the unit factor;
+-- backlog 23) and the effective unit price for a customer (pricing books, by production
 -- date and code when given; NULL when the item has no price).
 -- This file holds the live definition (5 arguments, from migration/add_pricing_books.sql). It replaced an older 3-argument
 -- version on 2026-11-29, when category and unit_of_sale started coming from inv_item_categories and fnd_uom (still the codes).
@@ -37,8 +38,10 @@ BEGIN
             'item_name',      i.item_name,
             'category',       (SELECT c.category_code FROM inv_item_categories c WHERE c.category_id = i.category_id),
             'unit_of_sale',   (SELECT u.uom_code FROM fnd_uom u WHERE u.uom_id = i.uom_id),
-            'allowed_prep_options', COALESCE(prep_allowed.allowed_prep_options, '[]'::JSONB),
-            'default_prep_options', COALESCE(prep_default.default_prep_options, '[]'::JSONB),
+            'allowed_prep_options', prep.allowed_prep_options,
+            'default_prep_options', prep.default_prep_options,
+            -- prep option items: priced in pricing books, never offered in item search
+            'is_prep_option', COALESCE((SELECT c.is_prep_option FROM inv_item_categories c WHERE c.category_id = i.category_id), FALSE),
             'is_scoreable',   FALSE,
             'default_scored', FALSE,
             'unit_price',     (v_prices ->> i.item_id::TEXT)::NUMERIC,
@@ -46,49 +49,19 @@ BEGIN
         ) AS row_data
           FROM fnd_items i
           LEFT JOIN LATERAL (
-                SELECT COALESCE(
-                    jsonb_agg(
-                        jsonb_build_object(
-                            'value', vv.value,
-                            'label', vv.label
-                        )
-                        ORDER BY vv.display_order, vv.label
-                    ),
-                    '[]'::JSONB
-                ) AS allowed_prep_options
-                  FROM jsonb_array_elements_text(COALESCE(i.allowed_prep_options, '[]'::JSONB)) opt(value)
-                  JOIN fnd_valuesets vs
-                    ON vs.tenant_id = i.tenant_id
-                   AND vs.valueset_code = 'ITEMPREP'
-                   AND vs.is_active = TRUE
-                  JOIN fnd_valueset_values vv
-                    ON vv.tenant_id = vs.tenant_id
-                   AND vv.valueset_id = vs.valueset_id
-                   AND vv.value = opt.value
-                   AND vv.is_disabled = FALSE
-              ) prep_allowed ON TRUE
-          LEFT JOIN LATERAL (
-                SELECT COALESCE(
-                    jsonb_agg(
-                        jsonb_build_object(
-                            'value', vv.value,
-                            'label', vv.label
-                        )
-                        ORDER BY vv.display_order, vv.label
-                    ),
-                    '[]'::JSONB
-                ) AS default_prep_options
-                  FROM jsonb_array_elements_text(COALESCE(i.default_prep_options, '[]'::JSONB)) opt(value)
-                  JOIN fnd_valuesets vs
-                    ON vs.tenant_id = i.tenant_id
-                   AND vs.valueset_code = 'ITEMPREP'
-                   AND vs.is_active = TRUE
-                  JOIN fnd_valueset_values vv
-                    ON vv.tenant_id = vs.tenant_id
-                   AND vv.valueset_id = vs.valueset_id
-                   AND vv.value = opt.value
-                   AND vv.is_disabled = FALSE
-              ) prep_default ON TRUE
+                -- the item's prep options (fnd_item_prep_options): fee = the customer's price of the prep item (NULL when
+                -- none), per its unit; factor = fee units in one unit of the item (NULL: the option does not apply)
+                SELECT COALESCE(jsonb_agg(o.opt ORDER BY o.sort_order, o.item_number), '[]'::JSONB) AS allowed_prep_options,
+                       COALESCE(jsonb_agg(o.opt ORDER BY o.sort_order, o.item_number) FILTER (WHERE o.is_default), '[]'::JSONB) AS default_prep_options
+                  FROM (SELECT ipo.sort_order, ipo.is_default, pi.item_number,
+                               jsonb_build_object('item_id', pi.item_id, 'value', pi.item_number, 'label', pi.item_name,
+                                                  'unit', (SELECT u.uom_code FROM fnd_uom u WHERE u.uom_id = pi.uom_id),
+                                                  'fee', (v_prices ->> pi.item_id::TEXT)::NUMERIC,
+                                                  'factor', bps.om_prep_fee_factor(i.uom_id, pi.uom_id)) AS opt
+                          FROM fnd_item_prep_options ipo
+                          JOIN fnd_items pi ON pi.item_id = ipo.prep_item_id AND pi.is_active
+                         WHERE ipo.item_id = i.item_id) o
+              ) prep ON TRUE
          WHERE i.tenant_id  = p_tenant_id
            AND (NOT p_return_actives_only OR i.is_active = TRUE)
          LIMIT 2000

@@ -102,7 +102,6 @@ BEGIN
       item_weight, weight_uom_id,
       box_qty_per_box, box_capacity_weight, box_capacity_optimal,
       sales_terms_apply, is_active,
-      allowed_prep_options, default_prep_options,
       dough_type, shape, packing,
       machine_setting, sheeter_setting,
       weight_adjuster, scale_weight, scale_qty, is_compound, box_id
@@ -112,8 +111,6 @@ BEGIN
       p_item_weight, v_weight_uom_id,
       p_box_qty_per_box, p_box_capacity_weight, p_box_capacity_optimal,
       COALESCE(p_sales_terms_apply, TRUE), COALESCE(p_is_active, TRUE),
-      COALESCE(p_allowed_prep_options, '[]'::JSONB),
-      COALESCE(p_default_prep_options, '[]'::JSONB),
       p_dough_type, p_shape, p_packing,
       p_machine_setting, p_sheeter_setting,
       COALESCE(p_weight_adjuster, 0),
@@ -139,8 +136,6 @@ BEGIN
       box_capacity_optimal = p_box_capacity_optimal,
       sales_terms_apply    = COALESCE(p_sales_terms_apply, TRUE),
       is_active            = COALESCE(p_is_active, TRUE),
-      allowed_prep_options = COALESCE(p_allowed_prep_options, '[]'::JSONB),
-      default_prep_options = COALESCE(p_default_prep_options, '[]'::JSONB),
       dough_type           = p_dough_type,
       shape                = p_shape,
       packing              = p_packing,
@@ -161,6 +156,18 @@ BEGIN
 
     v_item_id := p_item_id;
   END IF;
+
+  -- Prep options (fnd_item_prep_options): p_allowed_prep_options / p_default_prep_options hold prep option item ids, in order.
+  DELETE FROM fnd_item_prep_options ipo
+   WHERE ipo.item_id = v_item_id
+     AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(p_allowed_prep_options, '[]'::JSONB)) a(id) WHERE a.id = ipo.prep_item_id::text);
+  INSERT INTO fnd_item_prep_options (tenant_id, item_id, prep_item_id, is_default, sort_order)
+  SELECT p_tenant_id, v_item_id, pi.item_id, COALESCE(p_default_prep_options, '[]'::JSONB) ? pi.item_id::text, a.ord
+    FROM jsonb_array_elements_text(COALESCE(p_allowed_prep_options, '[]'::JSONB)) WITH ORDINALITY a(id, ord)
+    JOIN fnd_items pi ON pi.tenant_id = p_tenant_id AND pi.item_id::text = a.id AND pi.item_id <> v_item_id
+    JOIN inv_item_categories c ON c.category_id = pi.category_id AND c.is_prep_option
+  ON CONFLICT (item_id, prep_item_id) DO UPDATE SET is_default = EXCLUDED.is_default, sort_order = EXCLUDED.sort_order
+   WHERE (fnd_item_prep_options.is_default, fnd_item_prep_options.sort_order) IS DISTINCT FROM (EXCLUDED.is_default, EXCLUDED.sort_order);
 
   IF p_spec IS NOT NULL THEN
     IF NULLIF(btrim(p_spec ->> 'shelf_life_storage'), '') IS NOT NULL

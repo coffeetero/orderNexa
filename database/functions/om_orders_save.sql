@@ -14,6 +14,10 @@
 -- delivery_amount (payload) is stored in om_orders.delivery_charge; entered with the order, defaults to 0.
 --
 -- lines[].is_sample: the clerk marked the line as a sample (saved on om_order_lines.is_sample).
+-- lines[].prep_options: prep option items ([{item_id}] or typed codes [{value: 'SLCD'}]), stored as [{item_id, value, label}]
+--   (om_prep_options_normalize). One line per item and prep options: the same item with the same prep options twice is
+--   refused. prep_fee per line = om_line_prep_fee with the customer's prices on the delivery date (0 on a sample);
+--   om_orders.prep_fee_amount = their sum. Lines left out of the payload are removed before the others are saved.
 -- from_standing_order (payload, true): the order was filled in from the customer's standing order in Order Entry; it is
 -- recorded in om_standing_order_postings so posting standing orders later finds this order and only adds missing items.
 --
@@ -65,6 +69,11 @@ DECLARE
     v_delivery_charge NUMERIC(12,2);
     v_run_id        BIGINT;
     v_old_order     om_orders%ROWTYPE;
+    v_prices        JSONB;
+    v_prep          JSONB;
+    v_prep_fee      NUMERIC(14,4);
+    v_total_prep    NUMERIC(14,4) := 0;
+    v_sample        BOOLEAN;
 BEGIN
     IF p_tenant_id IS NULL THEN
         RAISE EXCEPTION 'p_tenant_id is required';
@@ -309,26 +318,52 @@ BEGIN
         v_mode := 'updated';
     END IF;
 
-    -- ── LINES UPSERT ──────────────────────────────────────────────────────
+    -- ── LINES ─────────────────────────────────────────────────────────────
+    -- One line per item and prep options.
+    IF EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(p_payload->'lines', '[]'::JSONB)) l
+                GROUP BY NULLIF((l->>'item_id')::TEXT, 'null')::BIGINT,
+                         bps.om_prep_key(bps.om_prep_options_normalize(p_tenant_id, l->'prep_options'))
+               HAVING count(*) > 1) THEN
+        RAISE EXCEPTION 'An item is on the order twice with the same prep options. Change the quantity of one line instead.';
+    END IF;
+
+    -- Remove lines omitted from payload (full-state save contract), first, so a new line may take the item and prep
+    -- options of a removed one.
+    DELETE FROM om_order_lines l
+     WHERE l.order_id  = v_order_id
+       AND l.tenant_id = p_tenant_id
+       AND NOT EXISTS (
+            SELECT 1 FROM jsonb_array_elements(COALESCE(p_payload->'lines', '[]'::JSONB)) x
+             WHERE NULLIF((x->>'order_line_id')::TEXT, 'null')::BIGINT = l.order_line_id
+       );
+    GET DIAGNOSTICS v_deleted_line_count = ROW_COUNT;
+
+    -- Prep fee prices: the customer's pricing books on the delivery date.
+    v_prices := bps.om_prep_prices(p_tenant_id, v_payload_customer_id,
+                    bps.om_delivery_date_calc(p_tenant_id, COALESCE(v_production_date, CURRENT_DATE), v_production_code));
+
     FOR v_line IN SELECT jsonb_array_elements(COALESCE(p_payload->'lines', '[]'::JSONB)) LOOP
         v_qty      := COALESCE((v_line->>'quantity')::NUMERIC,     0);
         v_price    := COALESCE((v_line->>'unit_price')::NUMERIC,   0);
         v_discount := COALESCE((v_line->>'unit_discount')::NUMERIC,0);
         v_extended := v_qty * (v_price - v_discount);
         v_line_id  := NULLIF((v_line->>'order_line_id')::TEXT, 'null')::BIGINT;
+        v_sample   := COALESCE((v_line->>'is_sample')::BOOLEAN, FALSE);
+        v_prep     := bps.om_prep_options_normalize(p_tenant_id, v_line->'prep_options');
+        v_prep_fee := CASE WHEN v_sample THEN 0
+                           ELSE bps.om_line_prep_fee(p_tenant_id, NULLIF((v_line->>'item_id')::TEXT, 'null')::BIGINT, v_prep, v_qty, v_prices) END;
 
         IF v_line_id IS NULL THEN
             INSERT INTO om_order_lines (
                 order_id, item_id, item_description,
                 quantity, unit_price, unit_discount, extended_amount,
-                prep_options, is_sample, tenant_id
+                prep_options, prep_fee, is_sample, tenant_id
             ) VALUES (
                 v_order_id,
                 NULLIF((v_line->>'item_id')::TEXT, 'null')::BIGINT,
                 COALESCE(TRIM(v_line->>'item_description'), ''),
                 v_qty, v_price, v_discount, v_extended,
-                COALESCE(v_line->'prep_options', '[]'::JSONB),
-                COALESCE((v_line->>'is_sample')::BOOLEAN, FALSE),
+                v_prep, v_prep_fee, v_sample,
                 p_tenant_id
             )
             RETURNING order_line_id INTO v_line_id;
@@ -340,8 +375,9 @@ BEGIN
                 unit_price       = v_price,
                 unit_discount    = v_discount,
                 extended_amount  = v_extended,
-                prep_options     = COALESCE(v_line->'prep_options', '[]'::JSONB),
-                is_sample        = COALESCE((v_line->>'is_sample')::BOOLEAN, FALSE)
+                prep_options     = v_prep,
+                prep_fee         = v_prep_fee,
+                is_sample        = v_sample
             WHERE order_line_id = v_line_id
               AND order_id      = v_order_id
               AND tenant_id     = p_tenant_id;
@@ -352,33 +388,22 @@ BEGIN
 
         v_line_refs  := v_line_refs || jsonb_build_array(jsonb_build_object(
             'client_temp_id', NULLIF(TRIM(v_line->>'client_temp_id'), ''),
-            'order_line_id',  v_line_id
+            'order_line_id',  v_line_id,
+            'prep_options',   v_prep,
+            'prep_fee',       v_prep_fee
         ));
         v_total_qty  := v_total_qty  + v_qty;
         v_total_amt  := v_total_amt  + v_extended;
         v_total_disc := v_total_disc + (v_qty * v_discount);
+        v_total_prep := v_total_prep + v_prep_fee;
     END LOOP;
-
-    -- Remove lines omitted from payload (full-state save contract)
-    IF jsonb_array_length(COALESCE(p_payload->'lines', '[]'::JSONB)) = 0 THEN
-        DELETE FROM om_order_lines WHERE order_id = v_order_id AND tenant_id = p_tenant_id;
-        GET DIAGNOSTICS v_deleted_line_count = ROW_COUNT;
-    ELSE
-        DELETE FROM om_order_lines l
-         WHERE l.order_id  = v_order_id
-           AND l.tenant_id = p_tenant_id
-           AND NOT EXISTS (
-                SELECT 1 FROM jsonb_array_elements(v_line_refs) r
-                 WHERE (r->>'order_line_id')::BIGINT = l.order_line_id
-           );
-        GET DIAGNOSTICS v_deleted_line_count = ROW_COUNT;
-    END IF;
 
     -- Update header rollups
     UPDATE om_orders SET
         quantity        = v_total_qty,
         amount          = v_total_amt,
-        discount_amount = v_total_disc
+        discount_amount = v_total_disc,
+        prep_fee_amount = v_total_prep
     WHERE order_id = v_order_id;
 
     IF v_order_number IS NULL THEN
@@ -403,6 +428,7 @@ BEGIN
         'mode',             v_mode,
         'line_refs',        v_line_refs,
         'deleted_lines',    v_deleted_line_count,
+        'prep_fee_amount',  v_total_prep,
         'message',          'Order saved.'
     );
 
@@ -410,6 +436,9 @@ EXCEPTION WHEN unique_violation THEN
     GET STACKED DIAGNOSTICS v_constraint_name = CONSTRAINT_NAME;
     IF v_constraint_name = 'uq_om_orders_slot_department_event' THEN
         RAISE EXCEPTION 'An order already exists for this customer, production date, production code, and Department/Event.';
+    END IF;
+    IF v_constraint_name = 'uq_om_order_lines_item_prep' THEN
+        RAISE EXCEPTION 'An item is on the order twice with the same prep options. Change the quantity of one line instead.';
     END IF;
     RAISE EXCEPTION 'Order number % already exists for this tenant.', v_order_number;
 END;

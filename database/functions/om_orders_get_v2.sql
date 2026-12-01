@@ -66,6 +66,7 @@ BEGIN
                 'amount',           o.amount,
                 'total_quantity',   o.quantity,
                 'discount_amount',  o.discount_amount,
+                'prep_fee_amount',  o.prep_fee_amount,
                 'customer_id',      o.customer_id,
                 'customer_name',    COALESCE(o.customer_name, c.customer_name, o.snapshot_data->>'cus_name', ''),
                 'snapshot_data',    o.snapshot_data,
@@ -94,6 +95,7 @@ BEGIN
                 'amount',           o.amount,
                 'total_quantity',   o.quantity,
                 'discount_amount',  o.discount_amount,
+                'prep_fee_amount',  o.prep_fee_amount,
                 'customer_id',      o.customer_id,
                 'customer_name',    COALESCE(o.customer_name, c.customer_name, o.snapshot_data->>'cus_name', ''),
                 'snapshot_data',    o.snapshot_data,
@@ -116,6 +118,7 @@ BEGIN
                         'unit_price',           COALESCE(l.unit_price, 0),
                         'unit_discount',        l.unit_discount,
                         'extended_amount',      COALESCE(l.extended_amount, 0),
+                        'prep_fee',             l.prep_fee,
                         'allowed_prep_options', COALESCE(prep_allowed.allowed_prep_options, '[]'::JSONB),
                         'prep_options',         COALESCE(l.prep_options, '[]'::JSONB),
                         'is_scored',            FALSE,
@@ -126,16 +129,11 @@ BEGIN
                 FROM om_order_lines l
                 LEFT JOIN fnd_items i ON i.item_id = l.item_id
                 LEFT JOIN LATERAL (
-                    SELECT COALESCE(
-                        jsonb_agg(jsonb_build_object('value', vv.value, 'label', vv.label) ORDER BY vv.display_order, vv.label),
-                        '[]'::JSONB
-                    ) AS allowed_prep_options
-                    FROM jsonb_array_elements_text(COALESCE(i.allowed_prep_options, '[]'::JSONB)) opt(value)
-                    JOIN fnd_valuesets vs
-                      ON vs.tenant_id = i.tenant_id AND vs.valueset_code = 'ITEMPREP' AND vs.is_active = TRUE
-                    JOIN fnd_valueset_values vv
-                      ON vv.tenant_id = vs.tenant_id AND vv.valueset_id = vs.valueset_id
-                     AND vv.value = opt.value AND vv.is_disabled = FALSE
+                    SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id', pi.item_id, 'value', pi.item_number, 'label', pi.item_name)
+                                              ORDER BY ipo.sort_order, pi.item_number), '[]'::JSONB) AS allowed_prep_options
+                      FROM fnd_item_prep_options ipo
+                      JOIN fnd_items pi ON pi.item_id = ipo.prep_item_id AND pi.is_active
+                     WHERE ipo.item_id = l.item_id
                 ) prep_allowed ON TRUE
                 WHERE l.order_id = o.order_id AND l.tenant_id = o.tenant_id
             ) lines_agg ON TRUE

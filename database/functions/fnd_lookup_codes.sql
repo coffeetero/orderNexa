@@ -9,7 +9,8 @@
 -- Rules: a code is the stored key, so it is typed only when added and never changes; a code in use can't be deleted, only
 -- made inactive; FIXED lists (they drive posting and billing) can't be changed here. Lookup codes are only simple labels
 -- (owner rule 2026-11-29): item categories and units of measure have their own tables (Admin › Item Setup) and production
--- codes theirs (om_production_codes, Application Settings). Reading needs any access (as the valueset tables); saving needs Application Settings write access.
+-- codes theirs (om_production_codes, Application Settings); prep options are items in the Prep Options category (the
+-- ITEMPREP list is retired, migration/add_prep_option_fees.sql). Reading needs any access (as the valueset tables); saving needs Application Settings write access.
 -- ============================================================
 CREATE OR REPLACE FUNCTION bps.fnd_lookup_list_info(p_code text)
 RETURNS TABLE (kind text, multi boolean, used_on text, used_unit text)
@@ -18,14 +19,13 @@ LANGUAGE sql IMMUTABLE SET search_path = bps, public AS $$
     ('ITEMDOUGH',       'USED',     false, 'Item Management (Dough). The Baker''s Report groups items by dough in this order.', 'items'),
     ('ITEMSHAPE',       'USED',     false, 'Item Management (Shape). The Baker''s Report lists shapes under each dough.', 'items'),
     ('ITEMPACKING',     'USED',     false, 'Item Management (Packing), packing lists.', 'items'),
-    ('ITEMPREP',        'USED',     true,  'Item Management (Allowed and Default preparation), Order Entry and Manage Standing Orders lines, packing labels. Default here = allowed on new items.', 'items allow it'),
     ('CUSTOMERSEGMENT', 'USED',     false, 'Customer Management (Segment), the Dashboard''s sales by segment.', 'customers'),
     ('BLNGTYPE',        'USED',     false, 'Customer Management › Profile (Billing Type), customer import and export.', 'customers'),
     ('BLNGPRD',         'USED',     false, 'Customer Management › Profile (Billing Period), customer import and export.', 'customers')
   ) v(code, kind, multi, used_on, used_unit) WHERE v.code = upper(p_code)
   UNION ALL
   SELECT 'NOT_USED', false, 'Not used yet.', NULL::text
-   WHERE upper(p_code) NOT IN ('ITEMDOUGH','ITEMSHAPE','ITEMPACKING','ITEMPREP','CUSTOMERSEGMENT','BLNGTYPE','BLNGPRD')
+   WHERE upper(p_code) NOT IN ('ITEMDOUGH','ITEMSHAPE','ITEMPACKING','CUSTOMERSEGMENT','BLNGTYPE','BLNGPRD')
 $$;
 
 -- SECURITY DEFINER: counts items and customers for any user who may read the lists (tenant checked).
@@ -39,8 +39,6 @@ BEGIN
       WHEN 'ITEMDOUGH'    THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.dough_type) = upper(v.value))
       WHEN 'ITEMSHAPE'    THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.shape) = upper(v.value))
       WHEN 'ITEMPACKING'  THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.packing) = upper(v.value))
-      WHEN 'ITEMPREP'     THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active
-                                   AND (i.allowed_prep_options ? v.value OR i.default_prep_options ? v.value))
       WHEN 'CUSTOMERSEGMENT' THEN (SELECT count(*) FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.is_active AND c.segment_code = v.value)
       WHEN 'BLNGTYPE'     THEN (SELECT count(*) FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.is_active AND upper(c.billing_type) = upper(v.value))
       WHEN 'BLNGPRD'      THEN (SELECT count(*) FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.is_active AND upper(c.billing_period) = upper(v.value))

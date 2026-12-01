@@ -33,7 +33,7 @@ BEGIN
     EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE x->>'code' = 'ITEMDOUGH' AND x->>'kind' = 'USED'));
   INSERT INTO _t VALUES ('lists: production codes are not listed (Application Settings)',
     NOT EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE x->>'code' = 'PRODUCTIONCODE'));
-  INSERT INTO _t VALUES ('lists: preparation options are multiple choice', EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE x->>'code' = 'ITEMPREP' AND (x->>'multi')::boolean));
+  INSERT INTO _t VALUES ('lists: preparation options are items now, not a lookup list', NOT EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE x->>'code' = 'ITEMPREP'));
 
   c := fnd_lookup_codes_get(200000000002, 'ITEMDOUGH');
   INSERT INTO _t VALUES ('codes: dough in the old BPS order with names (Swt5GrainBread first)', c->'codes'->0->>'label' = 'Swt5GrainBread' AND (c->>'can_edit')::boolean);

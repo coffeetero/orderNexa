@@ -58,8 +58,7 @@ CREATE TABLE IF NOT EXISTS fnd_items (
     is_covered boolean default false,
     is_wrapped boolean default false,
 
-    allowed_prep_options JSONB NOT NULL DEFAULT '[]'::JSONB,
-    default_prep_options JSONB NOT NULL DEFAULT '[]'::JSONB,
+    -- prep options the item allows: fnd_item_prep_options (migration/add_prep_option_fees.sql)
 
     -- Audit (BIGINT user ids — not Supabase auth.uid())
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -73,12 +72,6 @@ CREATE TABLE IF NOT EXISTS fnd_items (
 
 -- Ownership: application tables are owned by bps_owner; runtime access is via grants + RLS.
 ALTER TABLE fnd_items OWNER TO bps_owner;
-
-ALTER TABLE fnd_items
-    ADD COLUMN IF NOT EXISTS allowed_prep_options JSONB NOT NULL DEFAULT '[]'::JSONB;
-
-ALTER TABLE fnd_items
-    ADD COLUMN IF NOT EXISTS default_prep_options JSONB NOT NULL DEFAULT '[]'::JSONB;
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_fnd_items_tenant_id
