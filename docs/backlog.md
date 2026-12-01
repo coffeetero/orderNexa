@@ -392,3 +392,11 @@ Suggest from history was built the same day (Manage Standing Orders › Suggest;
 - At the Alpine demo the screens left space unused at 1920 x 1080. Go through every screen at 1920 x 1080 (owner switches his high-resolution monitor to it) and make them use the width: start with the shared content cap (guidelines §12: main content capped at 1440px) and page caps such as Nutrition Labels' 1800px.
 - Each screen's layout change still needs a mockup / approval per the two-phase rule; shared caps and shell widths are one change.
 - Check against the guidelines' targets too: a 13" 1920 x 1080 laptop at 125–150% scaling is about 1536 x 740 to 1280 x 600 CSS px; iPad for the baker's screen (backlog 21).
+
+## 25. Cutover Differences and nightly transactions refresh (owner 2026-12-01, needed by ~2026-12-16)
+
+- Design in docs/Architecture/cutover-plan.md › Phases (parallel run). Guide for Alpine: "New BPS Testing and Parallel Run Guide" (Claude Docs).
+- Nightly job: datapump the old BPS into staging tables in the cloud, convert new/changed orders, payments and AR for every customer except the five parallel ones, then run the cutover checks.
+- Cutover checks: Health Checks with category Cutover, shown in a new Dashboard section "Cutover Differences", closing by themselves when fixed: master differences (missing customer / item, category, unit, price, route, standing orders) and, for the five customers, missing or different orders by day.
+- Staging tables and cutover checks are migration tooling, dropped at go-live.
+- Open: where the nightly datapump runs (a PC at Alpine with access to the old BPS), the five customers' invoices and payments, expected-differences list.

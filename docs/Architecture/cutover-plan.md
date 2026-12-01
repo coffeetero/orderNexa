@@ -2,6 +2,24 @@
 
 Target go-live: end of January 2027, on a Saturday. The cloud project used for UAT becomes production. Its data is wiped one last time at the final cutover.
 
+## Phases (owner decision 2026-12-01)
+
+1. **Play (from Wednesday 2026-12-02, about two weeks).** Alpine tries the cloud freely. Everything they enter or change is test data and is wiped at the end. Tell them so up front.
+2. **Full refresh (about 2026-12-16).** Datapump, conversion and a full copy to the cloud, as below. This is the last time master and setup data are loaded from the old BPS.
+3. **Parallel run (from the full refresh to go-live, end of January 2027).**
+   - Setup and master changes (customers, items, pricing books, routes, standing orders…) made in the old BPS must also be made by Alpine in the cloud. The cloud's master data is never reloaded again.
+   - Orders are entered in both systems, especially the uploaded ones (Import Orders), and compared day by day.
+   - **Five parallel customers** (owner 2026-12-01), chosen to cover the whole operation; only their orders are entered in both systems and compared. Proposal from the order data of Oct-Nov 2026, Alpine to confirm which send uploads:
+     - uploads (aggregators, many departments): 15700 Featherstone Baking, 28300000 Healthy Bakery NYC (or 27700000 Fifth Ave Foods);
+     - entered by hand with standing orders: 13000 Tom Cat Bakery, 11700 Bel Pane;
+     - a direct end customer ordering daily: 24100000 The Harvard Club.
+   - **Transactions refresh** for every other customer, at least weekly, ideally nightly and automated: the old BPS's new and changed orders (and AR) since the last run are pumped and converted into the cloud. The five parallel customers are left out, since Alpine enters their orders.
+   - **Cutover Differences** (owner 2026-12-01): health-check style checks (category Cutover) that run after each refresh and show in a new dashboard section, closing by themselves once fixed. Examples: "New customer 15930 was not entered in the new BPS", "Item 11674 category differs (old: Rolls, new: Brioche)", "Price differs on pricing book X", "Orders for Tom Cat Bakery on 12/18 were not entered in the new BPS", "Quantity differs: Bel Pane 12/18 Kaiser Roll 12 doz vs 10 doz".
+   - **Automation (design):** the datapump loads the old BPS tables into staging tables in the cloud (today they stay local); the conversion SQL (`seed_om_orders.sql` and friends) runs there for every customer except the five, and the cutover checks compare staging with the real tables. Staging tables and cutover checks are migration tooling, dropped at go-live (they read the legacy tables, which normal database logic never does).
+   - Also needed: a check that every customer and item created in both systems is linked (the cloud copy has no `legacy_id`; link by customer or item number before the final load).
+   - Open: the five customers' invoices and payments (posted in the cloud from their orders, or refreshed from the old BPS); where the datapump runs every night (a PC at Alpine with access to the old BPS); refresh time.
+4. **Final cutover (a Saturday, end of January).** Master and setup stay as they are in the cloud. Transactions (order history, open AR, payments, invoice and order numbers) are loaded from the final datapump, matched to the cloud's customers and items by `legacy_id` (or number for records created during the parallel run). Open: are the parallel-run orders in the cloud kept or replaced by the old BPS's?
+
 ## Before production (every UAT round, and the final cutover)
 
 1. **Datapump**: extract the old BPS (SQL Anywhere) into the local legacy staging tables.
