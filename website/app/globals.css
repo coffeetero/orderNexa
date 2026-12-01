@@ -168,7 +168,7 @@
       background: hsl(var(--bps-head)); color: hsl(0 0% 0%); padding: 1px 6px; margin-bottom: 0;
       border: 1px solid hsl(var(--bps-grid)); border-bottom: 0; border-radius: 3px 3px 0 0;
     }
-    :root[data-bps-theme='bps-classic'] :where(input, textarea, select):not(:disabled) { background-color: hsl(0 0% 100%); }
+    :root[data-bps-theme='bps-classic'] :where(input, textarea, select, button[role='combobox']):not(:disabled) { background-color: hsl(0 0% 100%); }
     :root[data-bps-theme='bps-classic'] .bps-entry { background: hsl(var(--bps-entry)); }
     :root[data-bps-theme='bps-classic'] input.bps-entry:focus { background: hsl(0 0% 100%); font-weight: 600; }
     :root[data-bps-theme='bps-classic'] .bps-hi { background: hsl(var(--bps-hi)); }

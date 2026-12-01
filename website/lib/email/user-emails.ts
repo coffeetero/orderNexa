@@ -4,7 +4,11 @@
  * (fnd_email_sender_get): staff hear from OrderNexa, customers from their bakery.
  */
 export interface Sender { sender_name: string | null; sender_address: string | null; reply_to: string | null }
-export interface Email { from: string; to: string; replyTo?: string; subject: string; html: string; text: string }
+/** attachments: files sent with the email, content base64 (e.g. the Product Specification Sheet PDF). */
+export interface Email {
+  from: string; to: string; replyTo?: string; subject: string; html: string; text: string;
+  attachments?: { filename: string; content: string }[];
+}
 
 /** The OrderNexa address used when a tenancy has no verified address of its own. */
 export const defaultFromAddress = () => process.env.ORDERNEXA_EMAIL_FROM || 'invites@ordernexa.com';
@@ -114,4 +118,27 @@ export function linkOrigin(request: Request, tenantSlug: string | null): string 
 /** Our own landing page for a token from auth.admin.generateLink: the token is used only when the person submits. */
 export function acceptLink(origin: string, tokenHash: string, type: 'invite' | 'recovery'): string {
   return `${origin}/auth/accept?type=${type}&token_hash=${encodeURIComponent(tokenHash)}`;
+}
+
+/**
+ * Product Specification Sheet sent by staff to a customer or prospect (2026-11-30): from the bakery, the PDF attached, with
+ * the staff member's own note when they wrote one.
+ */
+export function specSheetEmail(w: { to: string; tenantName: string; sender: Sender; fallbackAddress: string },
+  itemName: string, note: string | null, pdfBase64: string, filename: string): Email {
+  const paragraphs = [
+    ...(note ? note.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean) : []),
+    `Attached is the Product Specification Sheet for ${itemName}.`,
+  ];
+  return {
+    from: fromHeader(w.sender, w.fallbackAddress),
+    to: w.to,
+    ...(w.sender.reply_to ? { replyTo: w.sender.reply_to } : {}),
+    subject: `Product Specification Sheet: ${itemName}`,
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#222;line-height:1.5">
+${paragraphs.map((p) => `<p style="margin:0 0 12px">${esc(p).replace(/\r?\n/g, '<br>')}</p>`).join('\n')}
+<p style="margin:24px 0 0;font-size:12px;color:#888">${esc(w.tenantName)}</p></div>`,
+    text: `${paragraphs.join('\n\n')}\n\n${w.tenantName}`,
+    attachments: [{ filename, content: pdfBase64 }],
+  };
 }

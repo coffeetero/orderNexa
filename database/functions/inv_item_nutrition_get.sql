@@ -15,7 +15,7 @@ BEGIN
   PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
   IF NOT bps.fnd_has_access('inventory.labels', 'R') THEN RAISE EXCEPTION 'You do not have access to nutrition labels'; END IF;
   SELECT jsonb_build_object('item_id', i.item_id, 'item_number', COALESCE(i.item_number, ''), 'item_name', i.item_name,
-                            'category', (SELECT c.category_code FROM inv_item_categories c WHERE c.category_id = i.category_id), 'item_weight', i.item_weight, 'weight_uom', i.weight_uom, 'is_active', i.is_active)
+                            'category', (SELECT c.category_code FROM inv_item_categories c WHERE c.category_id = i.category_id), 'item_weight', i.item_weight, 'weight_uom', (SELECT w.uom_code FROM bps.fnd_uom w WHERE w.uom_id = i.weight_uom_id), 'is_active', i.is_active)
     INTO v_item FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.item_id = p_item_id;
   IF v_item IS NULL THEN RAISE EXCEPTION 'Item not found'; END IF;
   v_prof := bps.inv_item_nutrition_payload(p_tenant_id, p_item_id);

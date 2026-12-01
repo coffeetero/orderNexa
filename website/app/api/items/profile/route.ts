@@ -88,13 +88,15 @@ export async function GET(request: Request) {
 
   type SetupRows = {
     categories: { category_code: string; category_name: string; is_active: boolean }[];
-    uoms: { uom_code: string; uom_name: string; is_active: boolean }[];
+    uoms: { uom_code: string; uom_name: string; is_active: boolean; uom_category?: string }[];
     boxes: { box_id: number; box_name: string; box_code: string | null; is_active: boolean }[];
   };
   const s = (setup ?? { categories: [], uoms: [], boxes: [] }) as SetupRows;
   const mark = (label: string, active: boolean) => (active ? label : `${label} (inactive)`);
   const categories: LookupOption[] = s.categories.map((r) => ({ value: r.category_code, label: mark(r.category_name, r.is_active) }));
   const units: LookupOption[] = s.uoms.map((r) => ({ value: r.uom_code, label: mark(r.uom_name, r.is_active) }));
+  // Weight Unit offers only the weight units (fnd_uom category WEIGHT: G, KG, OZ, LB)
+  const weightUnits: LookupOption[] = s.uoms.filter((r) => r.uom_category === 'WEIGHT').map((r) => ({ value: r.uom_code, label: `${r.uom_code} – ${r.uom_name}` }));
   const boxRows = s.boxes.map((b) => ({ box_id: b.box_id, box_name: b.box_name, box_code: b.box_code, is_active: b.is_active }));
 
   return NextResponse.json({
@@ -106,6 +108,7 @@ export async function GET(request: Request) {
     shapes: pick('ITEMSHAPE'),
     packings: pick('ITEMPACKING'),
     units,
+    weightUnits,
   });
 }
 
@@ -170,6 +173,23 @@ export async function POST(request: Request) {
     p_scale_qty:            parseNumber(payload.scale_qty) ?? 0,
     p_is_compound:          payload.is_compound === true,
     p_box_id:               parseInteger(payload.box_id),
+    // Specification Sheet fields (2026-11-30); the database checks and stores them
+    p_spec: {
+      spec_product_length:    parseNumber(payload.spec_product_length),
+      spec_product_width:     parseNumber(payload.spec_product_width),
+      spec_product_height:    parseNumber(payload.spec_product_height),
+      spec_case_length:       parseNumber(payload.spec_case_length),
+      spec_case_width:        parseNumber(payload.spec_case_width),
+      spec_case_height:       parseNumber(payload.spec_case_height),
+      spec_net_case_weight:   parseNumber(payload.spec_net_case_weight),
+      spec_gross_case_weight: parseNumber(payload.spec_gross_case_weight),
+      shelf_life_days:        parseInteger(payload.shelf_life_days),
+      shelf_life_storage:     asString(payload.shelf_life_storage),
+      spec_show_in_portal:    payload.spec_show_in_portal === true,
+      spec_unit_weight:       parseNumber(payload.spec_unit_weight),
+      spec_unit_weight_uom:   asString(payload.spec_unit_weight_uom),
+      spec_case_pack:         parseInteger(payload.spec_case_pack),
+    },
   });
 
   if (error) {

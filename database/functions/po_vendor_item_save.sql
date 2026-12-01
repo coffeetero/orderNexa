@@ -50,7 +50,7 @@ BEGIN
   IF length(v_desc) > 150 THEN RAISE EXCEPTION 'The description is limited to 150 characters'; END IF;
   IF length(v_sku) > 50 THEN RAISE EXCEPTION 'The vendor SKU is limited to 50 characters'; END IF;
   IF v_qty IS NULL OR v_qty <= 0 THEN RAISE EXCEPTION 'Enter how much one pack holds'; END IF;
-  IF bps.po_unit_base(v_unit) IS NULL THEN RAISE EXCEPTION 'Unknown pack unit %', v_unit; END IF;
+  IF bps.fnd_uom_find(p_tenant_id, v_unit, ARRAY['WEIGHT', 'VOLUME', 'COUNT']) IS NULL THEN RAISE EXCEPTION 'Unknown pack unit %', v_unit; END IF;
   IF length(v_label) > 30 THEN RAISE EXCEPTION 'The pack name is limited to 30 characters'; END IF;
   IF v_price < 0 THEN RAISE EXCEPTION 'The price cannot be negative'; END IF;
   IF v_minq <= 0 THEN RAISE EXCEPTION 'The minimum order is above 0'; END IF;
@@ -72,13 +72,13 @@ BEGIN
   END IF;
 
   IF v_id IS NULL THEN
-    INSERT INTO po_vendor_items (tenant_id, vendor_id, item_kind, ingredient_id, vendor_sku, description, pack_qty, pack_unit, pack_label,
+    INSERT INTO po_vendor_items (tenant_id, vendor_id, item_kind, ingredient_id, vendor_sku, description, pack_qty, pack_uom_id, pack_label,
                                  pack_price, price_date, min_order_qty, is_preferred, notes, is_active, created_by, updated_by)
-    VALUES (p_tenant_id, v_vendor, v_kind, v_ing, v_sku, v_desc, v_qty, v_unit, v_label, v_price, v_pdate, v_minq, v_pref, v_notes, v_act, v_user, v_user)
+    VALUES (p_tenant_id, v_vendor, v_kind, v_ing, v_sku, v_desc, v_qty, bps.fnd_uom_find(p_tenant_id, v_unit, ARRAY['WEIGHT', 'VOLUME', 'COUNT']), v_label, v_price, v_pdate, v_minq, v_pref, v_notes, v_act, v_user, v_user)
     RETURNING vendor_item_id INTO v_id;
   ELSE
     UPDATE po_vendor_items SET vendor_id = v_vendor, item_kind = v_kind, ingredient_id = v_ing, vendor_sku = v_sku, description = v_desc,
-                               pack_qty = v_qty, pack_unit = v_unit, pack_label = v_label, pack_price = v_price, price_date = v_pdate,
+                               pack_qty = v_qty, pack_uom_id = bps.fnd_uom_find(p_tenant_id, v_unit, ARRAY['WEIGHT', 'VOLUME', 'COUNT']), pack_label = v_label, pack_price = v_price, price_date = v_pdate,
                                min_order_qty = v_minq, is_preferred = v_pref, notes = v_notes, is_active = v_act, updated_by = v_user
      WHERE vendor_item_id = v_id;
   END IF;

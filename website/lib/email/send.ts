@@ -13,6 +13,7 @@ export async function sendEmail(email: Email): Promise<{ sent: boolean; error?: 
     body: JSON.stringify({
       from: email.from, to: [email.to], subject: email.subject, html: email.html, text: email.text,
       ...(email.replyTo ? { reply_to: email.replyTo } : {}),
+      ...(email.attachments?.length ? { attachments: email.attachments } : {}),
     }),
   });
   if (res.ok) return { sent: true };

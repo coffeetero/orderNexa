@@ -263,6 +263,7 @@ export function customerNav(basePath: string): NavMenu[] {
           items: [
             { label: 'Manage Orders', href: `${basePath}/orders` },
             { label: 'Order History', href: `${basePath}/orders/history` },
+            { label: 'Spec Sheets', href: `${basePath}/orders/spec-sheets` },
           ],
         },
       ],

@@ -14,12 +14,13 @@ import { cn } from '@/lib/utils';
 const ITEM_SETUP_SECTIONS = ['categories', 'uoms', 'boxes'] as const;
 export type ItemSetupSection = (typeof ITEM_SETUP_SECTIONS)[number];
 
-type Base = 'PIECE' | 'POUND' | 'NONE' | null;
+type Base = 'PIECE' | 'POUND' | 'GRAM' | 'MILLILITER' | 'NONE' | null;
 interface Row {
   key: string;             // React key: the id, or new-n
   id: number | null;       // null = added on screen
   code: string;            // categories and units: typed only when added
   name: string;
+  fixed: boolean;          // units: a weight unit (G, KG, OZ, LB): only its name and order can change
   baking: boolean;         // categories
   packing: boolean;        // categories
   base: Base;              // units
@@ -35,15 +36,15 @@ interface Loaded { can_edit: boolean; lists: Lists }
 interface ApiData {
   can_edit: boolean;
   categories: { category_id: number; category_code: string; category_name: string; requires_baking: boolean; requires_packing: boolean; is_active: boolean; active_items: number; all_items: number }[];
-  uoms: { uom_id: number; uom_code: string; uom_name: string; base_unit: Base; base_qty: number | null; is_active: boolean; active_items: number; all_items: number }[];
+  uoms: { uom_id: number; uom_code: string; uom_name: string; base_unit: Base; base_qty: number | null; is_active: boolean; uom_category?: string; active_items: number; all_items: number }[];
   boxes: { box_id: number; box_name: string; packing_department: string | null; is_active: boolean; active_items: number; all_items: number }[];
 }
 
-const blank = { code: '', name: '', baking: true, packing: true, base: null as Base, qty: '', dept: '', active: true, activeItems: 0, allItems: 0 };
+const blank = { code: '', name: '', fixed: false, baking: true, packing: true, base: null as Base, qty: '', dept: '', active: true, activeItems: 0, allItems: 0 };
 const toLists = (d: ApiData): Lists => ({
   categories: d.categories.map((c) => ({ ...blank, key: String(c.category_id), id: c.category_id, code: c.category_code, name: c.category_name,
     baking: c.requires_baking, packing: c.requires_packing, active: c.is_active, activeItems: c.active_items, allItems: c.all_items })),
-  uoms: d.uoms.map((u) => ({ ...blank, key: String(u.uom_id), id: u.uom_id, code: u.uom_code, name: u.uom_name, base: u.base_unit,
+  uoms: d.uoms.map((u) => ({ ...blank, key: String(u.uom_id), id: u.uom_id, code: u.uom_code, name: u.uom_name, fixed: u.uom_category === 'WEIGHT', base: u.base_unit,
     qty: u.base_qty == null ? '' : String(u.base_qty), active: u.is_active, activeItems: u.active_items, allItems: u.all_items })),
   boxes: d.boxes.map((b) => ({ ...blank, key: String(b.box_id), id: b.box_id, name: b.box_name, dept: b.packing_department ?? '',
     active: b.is_active, activeItems: b.active_items, allItems: b.all_items })),
@@ -65,7 +66,8 @@ const META: Record<ItemSetupSection, { title: string; about: string; add: string
     about: 'The boxes items are packed in. A box with a packing department is on the Packing Manager’s List; blank means it isn’t. How many items fit is set on each item (Item Management › Details).',
   },
 };
-const BASES: { value: Exclude<Base, null>; label: string }[] = [{ value: 'PIECE', label: 'Piece' }, { value: 'POUND', label: 'Pound' }, { value: 'NONE', label: 'Not counted' }];
+const BASES: { value: Exclude<Base, null>; label: string }[] = [{ value: 'PIECE', label: 'Piece' }, { value: 'POUND', label: 'Pound' }, { value: 'GRAM', label: 'Gram' },
+  { value: 'MILLILITER', label: 'Millilitre' }, { value: 'NONE', label: 'Not counted' }];
 const cellInput = 'h-7 border-transparent bg-transparent shadow-none hover:border-input focus:bg-background';
 
 /**
@@ -137,7 +139,7 @@ export function ItemSetupAdmin({ tenantId, section }: { tenantId: number; sectio
       const bad = edits[s].find((r) => !r.name.trim() || (s !== 'boxes' && r.id === null && !r.code.trim()));
       if (bad) { notify(`${META[s].title}: each ${META[s].thing} needs ${s === 'boxes' ? 'a name' : 'a code and a name'}.`, 'error'); return false; }
       if (s === 'uoms') {
-        const noQty = edits.uoms.find((r) => (r.base === 'PIECE' || r.base === 'POUND') && !(Number(r.qty) > 0));
+        const noQty = edits.uoms.find((r) => r.base !== null && r.base !== 'NONE' && !(Number(r.qty) > 0));
         if (noQty) { notify(`Units of Measure: ${noQty.name || noQty.code} needs how many it holds.`, 'error'); return false; }
       }
     }
@@ -275,7 +277,7 @@ export function ItemSetupAdmin({ tenantId, section }: { tenantId: number; sectio
                     {section === 'uoms' && (
                       <>
                         <td className="px-2 py-0.5">
-                          <select aria-label="Base" disabled={ro} value={r.base ?? ''}
+                          <select aria-label="Base" disabled={ro || r.fixed} title={r.fixed ? 'Weight unit: fixed' : undefined} value={r.base ?? ''}
                             className={cn('h-7 w-full rounded-md border border-transparent bg-transparent px-1.5 text-sm hover:border-input focus:bg-background', need && 'font-semibold text-warning')}
                             onChange={(e) => { const base = (e.target.value || null) as Base; patch(i, { base, qty: base === 'NONE' || base === null ? '' : r.qty }); }}>
                             {r.base === null && <option value="">Needs setting</option>}
@@ -283,8 +285,8 @@ export function ItemSetupAdmin({ tenantId, section }: { tenantId: number; sectio
                           </select>
                         </td>
                         <td className="px-2 py-0.5">
-                          <Input aria-label="Holds" inputMode="decimal" className={cn(cellInput, 'text-right tabular-nums')} disabled={ro || r.base === null || r.base === 'NONE'}
-                            placeholder={r.base === 'PIECE' || r.base === 'POUND' ? '?' : ''} value={r.qty} onChange={(e) => patch(i, { qty: e.target.value.replace(/[^0-9.]/g, '') })} />
+                          <Input aria-label="Holds" inputMode="decimal" className={cn(cellInput, 'text-right tabular-nums')} disabled={ro || r.fixed || r.base === null || r.base === 'NONE'}
+                            placeholder={r.base !== null && r.base !== 'NONE' ? '?' : ''} value={r.qty} onChange={(e) => patch(i, { qty: e.target.value.replace(/[^0-9.]/g, '') })} />
                         </td>
                       </>
                     )}
@@ -295,11 +297,11 @@ export function ItemSetupAdmin({ tenantId, section }: { tenantId: number; sectio
                     )}
                     <td className="px-2 py-0.5 text-right tabular-nums">{r.activeItems}</td>
                     <td className="px-2 py-0.5 text-right tabular-nums text-muted-foreground">{r.allItems}</td>
-                    <td className="px-2 py-0.5 text-center"><Checkbox aria-label="Active" checked={r.active} disabled={ro} onCheckedChange={(v) => patch(i, { active: v === true })} /></td>
+                    <td className="px-2 py-0.5 text-center"><Checkbox aria-label="Active" checked={r.active} disabled={ro || r.fixed} onCheckedChange={(v) => patch(i, { active: v === true })} /></td>
                     <td className="px-1 py-0.5 text-center">
-                      <HoverTip label={r.allItems > 0 ? `In use on ${r.allItems} item${r.allItems === 1 ? '' : 's'}: clear Active instead` : `Delete this ${meta.thing}`}>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" disabled={ro || r.allItems > 0}
-                          aria-label={r.allItems > 0 ? 'Delete (in use)' : 'Delete'} onClick={() => remove(i)}>
+                      <HoverTip label={r.fixed ? 'Weight unit: fixed, it can\'t be deleted' : r.allItems > 0 ? `In use on ${r.allItems} item${r.allItems === 1 ? '' : 's'}: clear Active instead` : `Delete this ${meta.thing}`}>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" disabled={ro || r.fixed || r.allItems > 0}
+                          aria-label={r.fixed ? 'Delete (fixed weight unit)' : r.allItems > 0 ? 'Delete (in use)' : 'Delete'} onClick={() => remove(i)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </HoverTip>

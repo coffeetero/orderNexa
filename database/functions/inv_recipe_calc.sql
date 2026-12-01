@@ -79,8 +79,8 @@ DECLARE
   r           record;
 BEGIN
   IF p_depth > 10 THEN RAISE EXCEPTION 'Sub-recipes are nested too deeply'; END IF;
-  IF v_out NOT IN ('g', 'kg', 'oz', 'lb') THEN RAISE EXCEPTION 'Unknown unit %', v_out; END IF;
-  v_unit_g := bps.inv_unit_grams(1, v_out);
+  v_unit_g := bps.inv_unit_grams(1, v_out);   -- units and sizes from fnd_uom (2026-11-30)
+  IF v_unit_g IS NULL THEN RAISE EXCEPTION 'Unknown unit %', v_out; END IF;
   v_dec := CASE v_out WHEN 'g' THEN 1 WHEN 'oz' THEN 2 ELSE 3 END;
 
   -- Pass 1: each line's grams, flour, liquid, cost and allergens.
@@ -91,7 +91,7 @@ BEGIN
     v_unit := lower(COALESCE(NULLIF(v_e ->> 'unit', ''), 'g'));
     IF (v_ing_id IS NULL) = (v_sub_id IS NULL) THEN RAISE EXCEPTION 'Line %: pick an ingredient or a recipe', v_ord; END IF;
     IF v_qty IS NULL OR v_qty <= 0 THEN RAISE EXCEPTION 'Line %: enter a quantity above 0', v_ord; END IF;
-    IF v_unit NOT IN ('g', 'kg', 'oz', 'lb') THEN RAISE EXCEPTION 'Line %: unknown unit %', v_ord, v_unit; END IF;
+    IF bps.inv_unit_grams(1, v_unit) IS NULL THEN RAISE EXCEPTION 'Line %: unknown unit %', v_ord, v_unit; END IF;
     v_g := bps.inv_unit_grams(v_qty, v_unit);
 
     IF v_ing_id IS NOT NULL THEN
@@ -99,7 +99,7 @@ BEGIN
       IF NOT FOUND THEN RAISE EXCEPTION 'Line %: ingredient not found', v_ord; END IF;
       v_lflour := CASE WHEN v_ing.ingredient_role = 'FLOUR' THEN v_g ELSE 0 END;
       v_lliquid := CASE WHEN v_ing.ingredient_role = 'LIQUID' THEN v_g ELSE 0 END;
-      v_lcost := v_g * v_ing.cost_amount / bps.inv_unit_grams(1, v_ing.cost_unit);
+      v_lcost := v_g * v_ing.cost_amount / bps.inv_unit_grams(1, bps.fnd_uom_key(v_ing.cost_uom_id));
       v_lmissing := CASE WHEN v_ing.cost_amount IS NULL THEN 1 ELSE 0 END;
       v_lalg := v_ing.allergens;
       v_stmt := jsonb_set(v_stmt, ARRAY[v_ing_id::text], to_jsonb(COALESCE((v_stmt ->> v_ing_id::text)::numeric, 0) + v_g));
@@ -113,7 +113,7 @@ BEGIN
       IF NOT FOUND THEN RAISE EXCEPTION 'Line %: recipe not found', v_ord; END IF;
       SELECT sum(f.grams), COALESCE(sum(f.grams) FILTER (WHERE i.ingredient_role = 'FLOUR'), 0),
              COALESCE(sum(f.grams) FILTER (WHERE i.ingredient_role = 'LIQUID'), 0),
-             COALESCE(sum(f.grams * i.cost_amount / bps.inv_unit_grams(1, i.cost_unit)), 0),
+             COALESCE(sum(f.grams * i.cost_amount / bps.inv_unit_grams(1, bps.fnd_uom_key(i.cost_uom_id))), 0),
              count(*) FILTER (WHERE i.cost_amount IS NULL),
              COALESCE((SELECT array_agg(DISTINCT a) FROM inv_recipe_flat(p_tenant_id, v_sub_id) f2
                          JOIN inv_ingredients i2 ON i2.ingredient_id = f2.ingredient_id, unnest(i2.allergens) a), '{}')
@@ -146,7 +146,7 @@ BEGIN
   -- Scale factor.
   IF v_mode NOT IN ('BATCHES', 'DOUGH', 'FLOUR', 'PIECES') THEN RAISE EXCEPTION 'Unknown scaling %', v_mode; END IF;
   IF v_value <= 0 THEN RAISE EXCEPTION 'Enter an amount above 0 to scale by'; END IF;
-  IF v_mode <> 'BATCHES' AND v_vunit NOT IN ('g', 'kg', 'oz', 'lb') THEN RAISE EXCEPTION 'Unknown unit %', v_vunit; END IF;
+  IF v_mode <> 'BATCHES' AND bps.inv_unit_grams(1, v_vunit) IS NULL THEN RAISE EXCEPTION 'Unknown unit %', v_vunit; END IF;
   IF v_total = 0 THEN
     v_factor := CASE WHEN v_mode = 'BATCHES' THEN v_value ELSE 1 END;
   ELSIF v_mode = 'BATCHES' THEN

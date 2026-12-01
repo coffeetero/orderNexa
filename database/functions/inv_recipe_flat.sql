@@ -11,13 +11,13 @@ STABLE
 SET search_path TO 'bps', 'public'
 AS $function$
   WITH RECURSIVE totals AS (
-    SELECT l.recipe_id, sum(bps.inv_unit_grams(l.quantity, l.unit)) AS total_g
+    SELECT l.recipe_id, sum(bps.inv_unit_grams(l.quantity, bps.fnd_uom_key(l.uom_id))) AS total_g
       FROM inv_recipe_lines l WHERE l.tenant_id = p_tenant_id GROUP BY l.recipe_id
   ), t (ingredient_id, sub_recipe_id, grams, depth) AS (
-    SELECT l.ingredient_id, l.sub_recipe_id, bps.inv_unit_grams(l.quantity, l.unit), 1
+    SELECT l.ingredient_id, l.sub_recipe_id, bps.inv_unit_grams(l.quantity, bps.fnd_uom_key(l.uom_id)), 1
       FROM inv_recipe_lines l WHERE l.tenant_id = p_tenant_id AND l.recipe_id = p_recipe_id
     UNION ALL
-    SELECT l.ingredient_id, l.sub_recipe_id, t.grams * bps.inv_unit_grams(l.quantity, l.unit) / tt.total_g, t.depth + 1
+    SELECT l.ingredient_id, l.sub_recipe_id, t.grams * bps.inv_unit_grams(l.quantity, bps.fnd_uom_key(l.uom_id)) / tt.total_g, t.depth + 1
       FROM t
       JOIN totals tt ON tt.recipe_id = t.sub_recipe_id
       JOIN inv_recipe_lines l ON l.recipe_id = t.sub_recipe_id

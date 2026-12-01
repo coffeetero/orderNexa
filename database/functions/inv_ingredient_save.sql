@@ -39,11 +39,11 @@ BEGIN
   END IF;
 
   IF v_id IS NULL THEN
-    INSERT INTO inv_ingredients (tenant_id, ingredient_name, ingredient_role, cost_amount, cost_unit, allergens, notes, is_active, created_by, updated_by)
-    VALUES (p_tenant_id, v_name, v_role, v_cost, v_cunit, v_alg, v_notes, v_act, v_user, v_user)
+    INSERT INTO inv_ingredients (tenant_id, ingredient_name, ingredient_role, cost_amount, cost_uom_id, allergens, notes, is_active, created_by, updated_by)
+    VALUES (p_tenant_id, v_name, v_role, v_cost, bps.fnd_uom_find(p_tenant_id, v_cunit, ARRAY['WEIGHT']), v_alg, v_notes, v_act, v_user, v_user)
     RETURNING ingredient_id INTO v_id;
   ELSE
-    UPDATE inv_ingredients SET ingredient_name = v_name, ingredient_role = v_role, cost_amount = v_cost, cost_unit = v_cunit,
+    UPDATE inv_ingredients SET ingredient_name = v_name, ingredient_role = v_role, cost_amount = v_cost, cost_uom_id = bps.fnd_uom_find(p_tenant_id, v_cunit, ARRAY['WEIGHT']),
                                allergens = v_alg, notes = v_notes, is_active = v_act, updated_by = v_user
      WHERE ingredient_id = v_id;
   END IF;

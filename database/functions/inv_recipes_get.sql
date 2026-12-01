@@ -16,7 +16,7 @@ BEGIN
     SELECT jsonb_agg(jsonb_build_object(
              'recipe_id', r.recipe_id, 'recipe_name', r.recipe_name, 'recipe_type', r.recipe_type, 'dough_code', r.dough_code,
              'is_active', r.is_active, 'version_no', r.version_no,
-             'total_qty', c.calc -> 'totals' -> 'total_qty', 'display_unit', r.display_unit,
+             'total_qty', c.calc -> 'totals' -> 'total_qty', 'display_unit', bps.fnd_uom_key(r.display_uom_id),
              'hydration_pct', c.calc -> 'totals' -> 'hydration_pct',
              'line_count', jsonb_array_length(c.calc -> 'lines'))
            ORDER BY lower(r.recipe_name))

@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils';
 import { ItemPricebooksTab, type ItemPricebooksTabHandle } from './ItemPricebooksTab';
 import { ItemNotesTab } from './ItemNotesTab';
 import { ItemComponentsTab, type ItemComponentsTabHandle } from './ItemComponentsTab';
+import { ItemPicture, ItemSpecSheetSection, type SpecFields, type SpecInfo } from './ItemSpecSheetSection';
+import { ItemNutritionPanel } from './ItemNutritionPanel';
 import type { PrepOption } from '@/lib/types';
 import { useCurrentRecord, useNav, useNavGuard } from '@/components/layout/nav-context';
 import { useDeepLinkId } from '@/lib/use-deep-link';
@@ -51,6 +53,9 @@ interface ItemProfile {
   scale_qty: number;
 }
 
+/** The Specification Sheet fields are part of the profile draft (saved with Save). */
+type ItemProfileWithSpec = ItemProfile & SpecFields;
+
 interface SlimItem {
   item_id: number;
   item_number: string;
@@ -66,7 +71,7 @@ interface ItemProfilePageProps {
   tenantId?: number;
 }
 
-const EMPTY_ITEM: Omit<ItemProfile, 'tenant_id'> = {
+const EMPTY_ITEM: Omit<ItemProfileWithSpec, 'tenant_id'> = {
   item_id: null,
   item_number: '',
   item_name: '',
@@ -92,9 +97,25 @@ const EMPTY_ITEM: Omit<ItemProfile, 'tenant_id'> = {
   weight_adjuster: 0,
   scale_weight: 0,
   scale_qty: 0,
+  spec_product_length: null,
+  spec_product_width: null,
+  spec_product_height: null,
+  spec_case_length: null,
+  spec_case_width: null,
+  spec_case_height: null,
+  spec_net_case_weight: null,
+  spec_gross_case_weight: null,
+  shelf_life_days: null,
+  shelf_life_storage: null,
+  spec_show_in_portal: false,
+  spec_unit_weight: null,
+  spec_unit_weight_uom: null,
+  spec_case_pack: null,
 };
+const EMPTY_SPEC_INFO: SpecInfo = { has_image: false, image_updated_at: null, nutrition_status: null };
+const numOrNull = (v: unknown) => (v == null ? null : Number(v));
 
-function emptyDraft(tenantId: number): ItemProfile {
+function emptyDraft(tenantId: number): ItemProfileWithSpec {
   return { ...EMPTY_ITEM, tenant_id: tenantId };
 }
 
@@ -105,7 +126,7 @@ function normalizePrepCodes(raw: unknown): string[] {
     .filter((v) => v.length > 0);
 }
 
-function normalizeItem(raw: Record<string, unknown>, tenantId: number): ItemProfile {
+function normalizeItem(raw: Record<string, unknown>, tenantId: number): ItemProfileWithSpec {
   return {
     ...EMPTY_ITEM,
     tenant_id: tenantId,
@@ -116,7 +137,7 @@ function normalizeItem(raw: Record<string, unknown>, tenantId: number): ItemProf
     category: raw.category == null ? '' : String(raw.category),
     unit_of_sale: String(raw.unit_of_sale ?? 'PCS'),
     item_weight: raw.item_weight == null ? null : Number(raw.item_weight),
-    weight_uom: raw.weight_uom == null ? 'LB' : String(raw.weight_uom),
+    weight_uom: raw.weight_uom == null ? null : String(raw.weight_uom),
     box_id: raw.box_id == null ? null : Number(raw.box_id),
     box_qty_per_box: raw.box_qty_per_box == null ? null : Number(raw.box_qty_per_box),
     box_capacity_weight: raw.box_capacity_weight == null ? null : Number(raw.box_capacity_weight),
@@ -134,6 +155,20 @@ function normalizeItem(raw: Record<string, unknown>, tenantId: number): ItemProf
     weight_adjuster: raw.weight_adjuster == null ? 0 : Number(raw.weight_adjuster),
     scale_weight: raw.scale_weight == null ? 0 : Number(raw.scale_weight),
     scale_qty: raw.scale_qty == null ? 0 : Number(raw.scale_qty),
+    spec_product_length: numOrNull(raw.spec_product_length),
+    spec_product_width: numOrNull(raw.spec_product_width),
+    spec_product_height: numOrNull(raw.spec_product_height),
+    spec_case_length: numOrNull(raw.spec_case_length),
+    spec_case_width: numOrNull(raw.spec_case_width),
+    spec_case_height: numOrNull(raw.spec_case_height),
+    spec_net_case_weight: numOrNull(raw.spec_net_case_weight),
+    spec_gross_case_weight: numOrNull(raw.spec_gross_case_weight),
+    shelf_life_days: numOrNull(raw.shelf_life_days),
+    shelf_life_storage: raw.shelf_life_storage == null ? null : String(raw.shelf_life_storage),
+    spec_show_in_portal: raw.spec_show_in_portal === true,
+    spec_unit_weight: numOrNull(raw.spec_unit_weight),
+    spec_unit_weight_uom: raw.spec_unit_weight_uom == null ? null : String(raw.spec_unit_weight_uom),
+    spec_case_pack: numOrNull(raw.spec_case_pack),
   };
 }
 
@@ -228,9 +263,11 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
   const [packings, setPackings] = useState<PrepOption[]>([]);
   const [boxes, setBoxes] = useState<{ box_id: number; box_name: string; box_code: string | null; is_active: boolean }[]>([]);
   const [units, setUnits] = useState<PrepOption[]>([]);
+  const [weightUnits, setWeightUnits] = useState<PrepOption[]>([]);
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
-  const [draft, setDraft] = useState<ItemProfile>(() => emptyDraft(tenantId ?? 0));
-  const [originalDraft, setOriginalDraft] = useState<ItemProfile>(() => emptyDraft(tenantId ?? 0));
+  const [draft, setDraft] = useState<ItemProfileWithSpec>(() => emptyDraft(tenantId ?? 0));
+  const [originalDraft, setOriginalDraft] = useState<ItemProfileWithSpec>(() => emptyDraft(tenantId ?? 0));
+  const [specInfo, setSpecInfo] = useState<SpecInfo>(EMPTY_SPEC_INFO);
   const [isPricebooksDirty, setIsPricebooksDirty] = useState(false);
   const [isComponentsDirty, setIsComponentsDirty] = useState(false);
   const [tab, setTab] = useState('profile');
@@ -267,6 +304,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
         packings?: PrepOption[];
         boxes?: { box_id: number; box_name: string; box_code: string | null; is_active: boolean }[];
         units?: PrepOption[];
+        weightUnits?: PrepOption[];
         error?: string;
       };
       if (!response.ok || json.error) {
@@ -281,6 +319,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
       setPackings(Array.isArray(json.packings) ? json.packings : []);
       setBoxes(Array.isArray(json.boxes) ? json.boxes : []);
       setUnits(Array.isArray(json.units) ? json.units : []);
+      setWeightUnits(Array.isArray(json.weightUnits) ? json.weightUnits : []);
     } catch {
       toast.error('Could not load items. Reload the page to try again.', { duration: Infinity });
     } finally {
@@ -309,6 +348,11 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
         const normalized = normalizeItem(json.data, tenantId);
         setDraft(normalized);
         setOriginalDraft(normalized);
+        setSpecInfo({
+          has_image: json.data.has_image === true,
+          image_updated_at: json.data.image_updated_at == null ? null : String(json.data.image_updated_at),
+          nutrition_status: json.data.nutrition_status == null ? null : String(json.data.nutrition_status),
+        });
         setSelectedItemId(itemId);
       }
     } catch (err) {
@@ -356,7 +400,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
     void loadItemDetail(id);
   });
 
-  const set = <K extends keyof ItemProfile>(field: K, value: ItemProfile[K]) =>
+  const set = <K extends keyof ItemProfileWithSpec>(field: K, value: ItemProfileWithSpec[K]) =>
     setDraft((prev) => ({ ...prev, [field]: value }));
 
   const resetAll = useCallback(() => {
@@ -372,6 +416,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
       setSelectedItemId(null);
       setDraft(empty);
       setOriginalDraft(empty);
+      setSpecInfo(EMPTY_SPEC_INFO);
       setIsCreatingNew(false);
       return;
     }
@@ -386,6 +431,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
     setSelectedItemId(null);
     setDraft(empty);
     setOriginalDraft(empty);
+    setSpecInfo(EMPTY_SPEC_INFO);
     setIsCreatingNew(true);
   };
 
@@ -631,7 +677,14 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
             <CardContent className="pt-4">
 
               {/* ── Profile Tab ─────────────────────────────────────── */}
-              <TabsContent value="profile" className="space-y-9">
+              <TabsContent value="profile">
+                {/* item picture upper left (owner request 2026-11-30), the profile fields beside it */}
+                <div className="grid gap-4 md:grid-cols-[180px_minmax(0,1fr)]">
+                {tenantId && (
+                  <ItemPicture tenantId={tenantId} itemId={isCreatingNew ? null : draft.item_id} info={specInfo}
+                    onInfoChange={setSpecInfo} disabled={isFormDisabled} />
+                )}
+                <div className="min-w-0 space-y-9">
 
                 {/* Item Description */}
                 <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
@@ -704,6 +757,8 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                   </div>
                 </fieldset>
 
+                </div>
+                </div>
               </TabsContent>
 
               {/* ── Details Tab ─────────────────────────────────────── */}
@@ -754,7 +809,13 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs font-semibold text-muted-foreground">Weight Unit</Label>
-                      <Input disabled={isFormDisabled} value={draft.weight_uom ?? ''} onChange={(e) => set('weight_uom', e.target.value)} placeholder="LB" />
+                      <Select disabled={isFormDisabled} value={draft.weight_uom || '__none'} onValueChange={(v) => set('weight_uom', v === '__none' ? null : v)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none">None</SelectItem>
+                          {weightUnits.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs font-semibold text-muted-foreground">Box</Label>
@@ -817,6 +878,24 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                     </div>
                   </div>
                 </fieldset>
+
+                {/* Nutrition Label (read-only, 2026-12-01) left of the Specification Sheet (2026-11-30) */}
+                {tenantId && (
+                  <div className="grid items-start gap-4 lg:grid-cols-[auto_minmax(0,1fr)]">
+                  <ItemNutritionPanel tenantId={tenantId} itemId={isCreatingNew ? null : draft.item_id} />
+                  <ItemSpecSheetSection
+                    tenantId={tenantId}
+                    itemId={isCreatingNew ? null : draft.item_id}
+                    itemNumber={draft.item_number}
+                    values={draft}
+                    onChange={(field, value) => set(field, value as ItemProfileWithSpec[typeof field])}
+                    weightUnits={weightUnits}
+                    info={specInfo}
+                    disabled={isFormDisabled}
+                    dirty={isAnythingDirty}
+                  />
+                  </div>
+                )}
 
               </TabsContent>
 

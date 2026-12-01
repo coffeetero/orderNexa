@@ -342,3 +342,51 @@ Suggest from history was built the same day (Manage Standing Orders › Suggest;
 - Laser options priced 2026-11-29: Avery 5163 4" x 2" (5000 for $120, 2.4¢); Avery 5162 4" x 1⅓" (1400 for $13.92, ~1¢) for Box Labels after tightening the layout; Avery 5159 4" x 1½" (Box Labels' current size).
 - Done 2026-11-29: Packing Labels print the bag labels on Avery 5160 (default), 5162, 5163 or the dot-matrix continuous stock (one label per page); Box Labels were folded into Packing Labels. Still open: the stock default per company (today the report's default, 5160) and Alpine's Okidata test print.
 - Volume (owner 2026-11-29): about 5,000 labels a week at peak (a little over a week per 5,000 now). Per year that is roughly $1,400 on dot-matrix continuous, $2,600 on Avery 5162, $6,200 on Avery 5163. Agreed direction: choose the stock per label: Box Labels (most of the volume) on dot-matrix if Alpine's test works, otherwise Avery 5162; Packing Labels stay on Avery 5163 (4" x 2").
+
+## 20. Email orders (agreed 2026-12-01, next up 2026-12-02, not designed)
+
+- Customers email orders to `orders@<tenant>.ordernexa.com` (no setup for the bakery) or the bakery forwards from its own orders mailbox (it keeps a copy if our side has trouble). Try both with Alpine.
+- Orders arrive as text pasted from Excel into the body, CSV attachments or PDFs. All go to the AI with the fields we expect; it maps them and returns JSON. Database functions validate; the result is a pending import in Import Orders (unknown items and customers flagged for staff).
+- Replies: "Received" at once, "Processed" with the formatted order afterwards. Unknown senders go to a hold list and get no reply; no duplicate orders from the same email or PO.
+- Open: staff approval vs automatic for trusted customers; prices on the Processed reply (body or PDF); no delivery date given. A design session ("Email orders: design and plan") was proposed on 2026-12-01.
+
+## 21. Baker's production screen with batch tracking (Alpine meeting 2026-11-30, not designed)
+
+- A screen for the baker showing the Baker's Production Report where each dough / batch can be marked done (who, when).
+- Late orders: customers often call after the cutoff to add items. When the dough an item needs is already finished, Order Entry warns ("This dough is already finished") or refuses the item. Rule to decide with the owner.
+- Related: Estimate Production (Estimated / Completed / Actual / Delta at recipe level), memory estimate-production-direction.
+- Decided 2026-12-01 (Alpine meeting feature 4, same screen): the baker starts around 1pm from the orders so far; at the 3pm cutoff staff run Post Orders to Production. The baker records on the iPad the batches actually made per dough (told 3 batches, made 2: records 2). The Delta to make after posting = what posting requires minus what is already made (Completed), not minus what was planned at 1pm. Columns at dough/recipe level: Started with (1pm), Completed (recorded batches), Required (posted), Delta. If Completed is more than Required, the extra feeds the leftover stock of item 22; orders added after posting raise the Delta again.
+- Decided 2026-12-01: a batch = the recipe's base batch; tracked per production time (AM / PM …); only the baker records, on an iPad screen with big numbers (test on a real iPad). Friday's production covers Saturday, Sunday and Monday.
+- Post Orders to Production becomes a page showing all the orders for the run, where staff can apply a percentage (an estimate) that is recorded. Some tenants work continuously and run several estimates a day, so every estimate is kept (this replaces the 2026-11-29 "one estimate per day/code" rule); the Delta always works from what the baker has Completed.
+- Why it matters (Alpine, 2026-11-30): the bake area has no PC, so today the baker walks to the office for printouts. With the iPad he sees orders arrive live and talks to the office. Ideas: the screen refreshes as orders come in (Supabase realtime), and simple messages between the baker and the office (e.g. "short 1 batch of brioche"), possibly reusing Organizer › Tasks. Owner's picture: a kitchen display like fast-food restaurants, where orders appear on a screen and the crew keeps making them (new orders highlighted, done batches cleared).
+- Decided 2026-12-01, the estimate: usually a percentage of the same weekday last week (e.g. last Tuesday's quantities x 70% to get started while orders come in). The page offers bases to choose from: same weekday last week, or orders entered so far, and shows what is still missing (e.g. "10 customers who usually order on Tuesday have not ordered yet", from their history or standing orders).
+- Open: record batches or weight (asking Alpine); percentage overall or per dough. Decided: the estimate works on item quantities, which roll up to dough (items >> dough), never on dollars.
+
+## 22. Over-production as short-life inventory (Alpine meeting 2026-11-30, not designed)
+
+- The baker makes dough for, say, 10 doz but orders total 8 doz: the 2 doz extra go into finished-goods inventory with a short shelf life (1–2 days).
+- A later order for the same item is filled from that stock first: the Baker's Report leaves it out of the recipe quantities but shows that 2 doz come from inventory, and so do the packing reports.
+- Stock that expires unsold is recorded as waste (feeds the waste reports; the Inventory › Waste Tracking area already exists).
+- Decided 2026-12-01: the extra is computed (dough batch made vs quantity ordered) and the baker can override it. Shelf life is per item (toppings and finishing such as slicing change it), possibly per recipe: owner to check.
+- To settle: the spec sheet's shelf life (`fnd_items.shelf_life_days` + storage, e.g. 90 days frozen) is not the fresh shelf life of leftovers (1–2 days), so leftovers likely need their own field. Leftover stock is probably kept unfinished, since prep options (sliced, wrapped) are applied per order line.
+
+## 23. Prep option fees and item + prep uniqueness (Alpine meeting 2026-11-30, not designed)
+
+- Prep options (Sliced, Wrapped, Covered, tenant-added) get a fee. Order Entry gets a "Prep Fees" column; the database computes the fee into the line and order totals (and invoices).
+- Lookup-vs-entity rule: a fee is something the code acts on, so prep options move from the ITEMPREP lookup list to their own table (e.g. `inv_prep_options`: code, name, fee, fee basis, active, order), like boxes and units did. Existing ITEMPREP codes and the item allowed/default lists carry over.
+- An order line is unique by item + its prep options: the same item may appear twice with different options; the same item with the same options merges or warns. Today the item search finds the first matching line, so the prep options must move onto the entry line (Order Entry is a protected screen: mockup and approval first).
+- Known gap to close at the same time: `om_standing_orders` is unique per customer/day/code/item, so a standing order can't hold the same item twice with different prep options.
+- Decided 2026-12-01:
+  - Fees are per unit: e.g. $0.04 per dozen for slicing; for items sold in bags, per bag.
+  - Owner's idea: each prep option is an item in a "Prep Options" category and gets its price from the pricing books (per customer, effective dates, approval: no new pricing machinery). Then prep options need no table of their own: the item's allowed/default lists point at those items. The category needs flags so these items never appear in item search, Baker's or packing reports.
+  - Order Entry: one Prep Fee column per line = (sum of the chosen options' fees) x quantity, converted to the fee's unit; the line total includes it. Invoices the same.
+  - No merging: 10 rolls bagged and 12 rolls sliced are different lines; the line key is item + options. The same item with the same options entered again goes to the existing line (or warns).
+- Open: unit conversion (fee per DOZ on an item sold in PCS = pieces / 12; a fee per BAG only on items sold in bags?), a customer whose pricing book has no price for the option (free, or flagged unpriced like items).
+- Decided 2026-12-01: prep fees are not taxable. The entry line shows the item's allowed prep items as a dropdown of checkboxes (built from the items, so still customisable), and the prep items' short item numbers (e.g. BG, SLCD, CVRD) can be typed instead, for fast keyboard entry.
+- Idea 2026-12-01: with price and weight, a size could become a prep option. Caution: sizes change dough quantities on the Baker's report, recipes, nutrition and spec sheets, which "finishing only" options never do (decision of 2026-11-29: sizes stay separate items). If wanted, it needs an explicit "changes production" kind of option, decided separately.
+
+## 24. Screen review for 1920 x 1080 (owner, next up 2026-12-02)
+
+- At the Alpine demo the screens left space unused at 1920 x 1080. Go through every screen at 1920 x 1080 (owner switches his high-resolution monitor to it) and make them use the width: start with the shared content cap (guidelines §12: main content capped at 1440px) and page caps such as Nutrition Labels' 1800px.
+- Each screen's layout change still needs a mockup / approval per the two-phase rule; shared caps and shell widths are one change.
+- Check against the guidelines' targets too: a 13" 1920 x 1080 laptop at 125–150% scaling is about 1536 x 740 to 1280 x 600 CSS px; iPad for the baker's screen (backlog 21).

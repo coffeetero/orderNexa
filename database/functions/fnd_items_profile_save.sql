@@ -10,9 +10,15 @@
 
 DROP FUNCTION IF EXISTS bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC);
 DROP FUNCTION IF EXISTS bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN);
+DROP FUNCTION IF EXISTS bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BIGINT);
 -- (p_box_id added 2026-11-29: the box the item is packed in, inv_boxes)
 -- p_category and p_unit_of_sale are codes (2026-11-29): looked up in inv_item_categories / fnd_uom and saved as
 -- category_id / uom_id. A category is required; an unknown or inactive code is refused (an item may keep an inactive one).
+-- p_weight_uom (2026-11-30): a WEIGHT unit code in fnd_uom (G, KG, OZ, LB), saved as weight_uom_id; blank = none.
+-- p_spec added 2026-11-30 (Specification Sheet): { spec_product_length, _width, _height, spec_case_length, _width, _height,
+-- spec_net_case_weight, spec_gross_case_weight (inches / pounds), shelf_life_days, shelf_life_storage, spec_show_in_portal,
+-- spec_unit_weight with spec_unit_weight_uom (a WEIGHT unit code), spec_case_pack (pieces in the bulk case) }.
+-- NULL leaves the spec fields as they are; blank values clear them. The image is set by fnd_item_image_set.
 
 CREATE OR REPLACE FUNCTION bps.fnd_items_profile_save(
   p_tenant_id             BIGINT,
@@ -40,7 +46,8 @@ CREATE OR REPLACE FUNCTION bps.fnd_items_profile_save(
   p_scale_weight          NUMERIC   DEFAULT 0,
   p_scale_qty             NUMERIC   DEFAULT 0,
   p_is_compound           BOOLEAN   DEFAULT FALSE,
-  p_box_id                BIGINT    DEFAULT NULL
+  p_box_id                BIGINT    DEFAULT NULL,
+  p_spec                  JSONB     DEFAULT NULL
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -52,6 +59,8 @@ DECLARE
   v_row_count   INT;
   v_category_id BIGINT;
   v_uom_id      BIGINT;
+  v_weight_uom_id BIGINT;
+  v_spec_uom_id   BIGINT;
 BEGIN
   IF p_tenant_id IS NULL THEN
     RAISE EXCEPTION 'p_tenant_id is required';
@@ -77,12 +86,20 @@ BEGIN
     RAISE EXCEPTION 'Unit of measure % not found', p_unit_of_sale;
   END IF;
 
+  IF NULLIF(btrim(p_weight_uom), '') IS NOT NULL THEN
+    SELECT u.uom_id INTO v_weight_uom_id FROM fnd_uom u
+     WHERE u.tenant_id = p_tenant_id AND u.uom_category = 'WEIGHT' AND u.uom_code = upper(btrim(p_weight_uom));
+    IF v_weight_uom_id IS NULL THEN
+      RAISE EXCEPTION 'Weight unit % not found', p_weight_uom;
+    END IF;
+  END IF;
+
   IF p_item_id IS NULL THEN
     -- ── INSERT ───────────────────────────────────────────────
     INSERT INTO fnd_items (
       tenant_id, item_number, item_name, item_description,
       category_id, uom_id,
-      item_weight, weight_uom,
+      item_weight, weight_uom_id,
       box_qty_per_box, box_capacity_weight, box_capacity_optimal,
       sales_terms_apply, is_active,
       allowed_prep_options, default_prep_options,
@@ -92,7 +109,7 @@ BEGIN
     ) VALUES (
       p_tenant_id, p_item_number, p_item_name, p_item_description,
       v_category_id, v_uom_id,
-      p_item_weight, p_weight_uom,
+      p_item_weight, v_weight_uom_id,
       p_box_qty_per_box, p_box_capacity_weight, p_box_capacity_optimal,
       COALESCE(p_sales_terms_apply, TRUE), COALESCE(p_is_active, TRUE),
       COALESCE(p_allowed_prep_options, '[]'::JSONB),
@@ -116,7 +133,7 @@ BEGIN
       category_id          = v_category_id,
       uom_id               = v_uom_id,
       item_weight          = p_item_weight,
-      weight_uom           = p_weight_uom,
+      weight_uom_id        = v_weight_uom_id,
       box_qty_per_box      = p_box_qty_per_box,
       box_capacity_weight  = p_box_capacity_weight,
       box_capacity_optimal = p_box_capacity_optimal,
@@ -145,9 +162,43 @@ BEGIN
     v_item_id := p_item_id;
   END IF;
 
+  IF p_spec IS NOT NULL THEN
+    IF NULLIF(btrim(p_spec ->> 'shelf_life_storage'), '') IS NOT NULL
+       AND upper(btrim(p_spec ->> 'shelf_life_storage')) NOT IN ('FROZEN', 'REFRIGERATED', 'ROOM_TEMP') THEN
+      RAISE EXCEPTION 'Storage must be Frozen, Refrigerated or Room temperature';
+    END IF;
+    v_spec_uom_id := NULL;
+    IF NULLIF(btrim(p_spec ->> 'spec_unit_weight_uom'), '') IS NOT NULL THEN
+      SELECT u.uom_id INTO v_spec_uom_id FROM fnd_uom u
+       WHERE u.tenant_id = p_tenant_id AND u.uom_category = 'WEIGHT' AND u.uom_code = upper(btrim(p_spec ->> 'spec_unit_weight_uom'));
+      IF v_spec_uom_id IS NULL THEN RAISE EXCEPTION 'Weight unit % not found', p_spec ->> 'spec_unit_weight_uom'; END IF;
+    END IF;
+    BEGIN
+      UPDATE fnd_items SET
+        spec_product_length    = NULLIF(btrim(p_spec ->> 'spec_product_length'), '')::numeric,
+        spec_product_width     = NULLIF(btrim(p_spec ->> 'spec_product_width'), '')::numeric,
+        spec_product_height    = NULLIF(btrim(p_spec ->> 'spec_product_height'), '')::numeric,
+        spec_case_length       = NULLIF(btrim(p_spec ->> 'spec_case_length'), '')::numeric,
+        spec_case_width        = NULLIF(btrim(p_spec ->> 'spec_case_width'), '')::numeric,
+        spec_case_height       = NULLIF(btrim(p_spec ->> 'spec_case_height'), '')::numeric,
+        spec_net_case_weight   = NULLIF(btrim(p_spec ->> 'spec_net_case_weight'), '')::numeric,
+        spec_gross_case_weight = NULLIF(btrim(p_spec ->> 'spec_gross_case_weight'), '')::numeric,
+        shelf_life_days        = NULLIF(btrim(p_spec ->> 'shelf_life_days'), '')::integer,
+        shelf_life_storage     = upper(NULLIF(btrim(p_spec ->> 'shelf_life_storage'), '')),
+        spec_show_in_portal    = COALESCE((p_spec ->> 'spec_show_in_portal')::boolean, false),
+        spec_unit_weight       = NULLIF(btrim(p_spec ->> 'spec_unit_weight'), '')::numeric,
+        spec_unit_weight_uom_id = v_spec_uom_id,
+        spec_case_pack         = NULLIF(btrim(p_spec ->> 'spec_case_pack'), '')::integer
+      WHERE tenant_id = p_tenant_id AND item_id = v_item_id;
+    EXCEPTION
+      WHEN invalid_text_representation THEN RAISE EXCEPTION 'Spec sheet sizes, weights, case pack and shelf life must be numbers (case pack and shelf life whole numbers)';
+      WHEN check_violation THEN RAISE EXCEPTION 'Spec sheet sizes, weights and shelf life cannot be negative';
+    END;
+  END IF;
+
   RETURN jsonb_build_object('item_id', v_item_id);
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BIGINT) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BIGINT) TO authenticated, service_role, bps_dev;
+REVOKE EXECUTE ON FUNCTION bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BIGINT, JSONB) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION bps.fnd_items_profile_save(BIGINT, BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BOOLEAN, JSONB, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC, BOOLEAN, BIGINT, JSONB) TO authenticated, service_role, bps_dev;

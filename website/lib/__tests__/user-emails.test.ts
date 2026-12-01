@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptLink, accessEmail, fromHeader, inviteEmail, requestOrigin, resetEmail, tenantOrigin, type Sender } from '@/lib/email/user-emails';
+import { acceptLink, accessEmail, fromHeader, inviteEmail, requestOrigin, resetEmail, specSheetEmail, tenantOrigin, type Sender } from '@/lib/email/user-emails';
 import { isTenantFreePath } from '@/lib/tenant-session';
 
 const alpine: Sender = { sender_name: 'Alpine Bakery', sender_address: 'orders@alpinebakerynj.com', reply_to: 'office@alpinebakerynj.com' };
@@ -79,5 +79,21 @@ describe('isTenantFreePath', () => {
     expect(isTenantFreePath('/forgot-password')).toBe(true);
     expect(isTenantFreePath('/authors')).toBe(false);
     expect(isTenantFreePath('/dashboard')).toBe(false);
+  });
+});
+
+describe('specSheetEmail', () => {
+  const w = { to: 'buyer@example.com', tenantName: 'Alpine Bakery', sender: { sender_name: 'Alpine Bakery', sender_address: null, reply_to: 'office@alpine.test' }, fallbackAddress: 'invites@ordernexa.com' };
+  it('comes from the bakery with the PDF attached and the note first', () => {
+    const e = specSheetEmail(w, 'Brioche Barbie # 5', 'Hi Sam,\n\nAs promised <b>today</b>.', 'QUJD', 'Spec Sheet - 11674.pdf');
+    expect(e.from).toBe('"Alpine Bakery" <invites@ordernexa.com>');
+    expect(e.replyTo).toBe('office@alpine.test');
+    expect(e.subject).toBe('Product Specification Sheet: Brioche Barbie # 5');
+    expect(e.attachments).toEqual([{ filename: 'Spec Sheet - 11674.pdf', content: 'QUJD' }]);
+    expect(e.text.startsWith('Hi Sam,\n\nAs promised <b>today</b>.\n\nAttached is')).toBe(true);
+    expect(e.html).toContain('&lt;b&gt;today&lt;/b&gt;');
+  });
+  it('works without a note', () => {
+    expect(specSheetEmail(w, 'Rye', null, 'x', 'a.pdf').text).toBe('Attached is the Product Specification Sheet for Rye.\n\nAlpine Bakery');
   });
 });

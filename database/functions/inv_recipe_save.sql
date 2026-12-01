@@ -56,7 +56,10 @@ BEGIN
     RAISE EXCEPTION 'Item not found';
   END IF;
   IF v_piece IS NOT NULL AND v_piece <= 0 THEN RAISE EXCEPTION 'The weight per piece must be above 0'; END IF;
-  IF v_punit NOT IN ('g', 'kg', 'oz', 'lb') OR v_dunit NOT IN ('g', 'kg', 'oz', 'lb') THEN RAISE EXCEPTION 'Units are g, kg, oz or lb'; END IF;
+  -- units are the tenant's weight units in fnd_uom (2026-11-30)
+  IF bps.fnd_uom_find(p_tenant_id, v_punit, ARRAY['WEIGHT']) IS NULL OR bps.fnd_uom_find(p_tenant_id, v_dunit, ARRAY['WEIGHT']) IS NULL THEN
+    RAISE EXCEPTION 'Units are g, kg, oz or lb';
+  END IF;
   IF v_loss < 0 OR v_loss >= 50 THEN RAISE EXCEPTION 'Dough loss must be between 0 and 50%%'; END IF;
   IF v_ddt IS NOT NULL AND (v_ddt < 40 OR v_ddt > 110) THEN RAISE EXCEPTION 'Desired dough temperature must be between 40 and 110 °F'; END IF;
   IF v_fric IS NOT NULL AND (v_fric < 0 OR v_fric > 60) THEN RAISE EXCEPTION 'Friction factor must be between 0 and 60 °F'; END IF;
@@ -102,22 +105,22 @@ BEGIN
 
   -- Write
   IF v_id IS NULL THEN
-    INSERT INTO inv_recipes (tenant_id, recipe_name, recipe_type, dough_code, item_id, piece_weight, piece_unit, loss_pct, ddt_f, friction_f,
-                             display_unit, notes, version_no, is_active, created_by, updated_by)
-    VALUES (p_tenant_id, v_name, v_type, v_code, v_item, v_piece, v_punit, v_loss, v_ddt, v_fric, v_dunit, v_notes, 1, v_active, v_user, v_user)
+    INSERT INTO inv_recipes (tenant_id, recipe_name, recipe_type, dough_code, item_id, piece_weight, piece_uom_id, loss_pct, ddt_f, friction_f,
+                             display_uom_id, notes, version_no, is_active, created_by, updated_by)
+    VALUES (p_tenant_id, v_name, v_type, v_code, v_item, v_piece, bps.fnd_uom_find(p_tenant_id, v_punit, ARRAY['WEIGHT']), v_loss, v_ddt, v_fric, bps.fnd_uom_find(p_tenant_id, v_dunit, ARRAY['WEIGHT']), v_notes, 1, v_active, v_user, v_user)
     RETURNING recipe_id, version_no INTO v_id, v_version;
   ELSE
     UPDATE inv_recipes SET recipe_name = v_name, recipe_type = v_type, dough_code = v_code, item_id = v_item, piece_weight = v_piece,
-                           piece_unit = v_punit, loss_pct = v_loss, ddt_f = v_ddt, friction_f = v_fric, display_unit = v_dunit,
+                           piece_uom_id = bps.fnd_uom_find(p_tenant_id, v_punit, ARRAY['WEIGHT']), loss_pct = v_loss, ddt_f = v_ddt, friction_f = v_fric, display_uom_id = bps.fnd_uom_find(p_tenant_id, v_dunit, ARRAY['WEIGHT']),
                            notes = v_notes, is_active = v_active, version_no = version_no + 1, updated_by = v_user
      WHERE recipe_id = v_id RETURNING version_no INTO v_version;
     DELETE FROM inv_recipe_lines WHERE recipe_id = v_id;
     DELETE FROM inv_recipe_steps WHERE recipe_id = v_id;
   END IF;
 
-  INSERT INTO inv_recipe_lines (tenant_id, recipe_id, line_no, ingredient_id, sub_recipe_id, quantity, unit, note, created_by, updated_by)
+  INSERT INTO inv_recipe_lines (tenant_id, recipe_id, line_no, ingredient_id, sub_recipe_id, quantity, uom_id, note, created_by, updated_by)
   SELECT p_tenant_id, v_id, e.ordinality, NULLIF(e.value ->> 'ingredient_id', '')::bigint, NULLIF(e.value ->> 'sub_recipe_id', '')::bigint,
-         (e.value ->> 'quantity')::numeric, lower(COALESCE(NULLIF(e.value ->> 'unit', ''), 'g')), NULLIF(btrim(e.value ->> 'note'), ''), v_user, v_user
+         (e.value ->> 'quantity')::numeric, bps.fnd_uom_find(p_tenant_id, COALESCE(NULLIF(e.value ->> 'unit', ''), 'g'), ARRAY['WEIGHT']), NULLIF(btrim(e.value ->> 'note'), ''), v_user, v_user
     FROM jsonb_array_elements(v_lines) WITH ORDINALITY e;
 
   INSERT INTO inv_recipe_steps (tenant_id, recipe_id, step_no, step_type, instruction, duration_min, temperature_f, created_by, updated_by)

@@ -134,7 +134,7 @@ async function list1Pdf(data: BakersData): Promise<Uint8Array> {
     for (const s of d.shapes) {
       room(H_SHAPE + H_ITEM);
       const X = COL_X[col];
-      const label = s.unit_weight > 0 ? `${s.shape_name} (${wt(s.unit_weight)} ${s.weight_uom === 'LB' ? 'Lbs' : s.weight_uom})` : s.shape_name;
+      const label = s.unit_weight > 0 ? `${s.shape_name} (${wt(s.unit_weight)} ${s.weight_uom === 'LB' ? 'Lbs' : s.weight_uom.toLowerCase()})` : s.shape_name;
       put(fit(font, label, 10, PCS_R - 36), X + 6, y - 10, 10);
       pcs(s.pieces, s.quantity, X, y - 10);
       put(qty(s.quantity), X + QTY_R - 4, y - 10, 10, font, 'right');
@@ -247,7 +247,7 @@ async function list2Pdf(data: BakersData): Promise<Uint8Array> {
       curTime = t;
       for (const s of t.shapes) {
         room(15 + 13);
-        const label = s.unit_weight > 0 ? `${s.shape_name} (${wt(s.unit_weight)} ${s.weight_uom === 'LB' ? 'Lbs' : s.weight_uom})` : s.shape_name;
+        const label = s.unit_weight > 0 ? `${s.shape_name} (${wt(s.unit_weight)} ${s.weight_uom === 'LB' ? 'Lbs' : s.weight_uom.toLowerCase()})` : s.shape_name;
         put(fit(font, label, 10, L2.pcsR - L2.left - 40), L2.left + 1, y - 10, 10);
         pcs(s.pieces, s.quantity, y - 10);
         put(n(s.quantity), L2.qtyR, y - 10, 10, font, 'right');

@@ -24,3 +24,11 @@
 6. **Units with no count.** Box (14 active items), Case (10) and Sample (1): how many pieces does each hold, or are they not counted in pieces? Until set, the Baker's lists count them as 1. They can be set in Admin › Item Setup › Units of Measure.
 7. **Pretzel Salt 1LB on the reports.** The old Baker's List #1 listed it (2 Lb under Miscellaneous) but the old Item Packing Summary and Item Category Packing by Customer did not. It is now in a new category, Non Baked Goods (packing yes, baking no), so it shows on the packing reports but not on the Item Packing Summary. Should it be on the Baker's lists, and packed with the customer's order?
 8. **Category flags.** All bakery categories are marked Requires Baking and Requires Packing, including RB Bars, RP Toppings, Ckies and RP Cakes. Are any of these bought in (no baking)?
+
+## Next meeting (questions from 2026-12-01)
+
+1. **Leftover stock (backlog 22): customers who must have fresh product.** Leftover items are assumed good for a day or two. Are there customers who must always get product baked that day, so leftovers are never used for them?
+2. **Leftover stock: price.** Is an item filled from the previous day's leftovers invoiced at the normal price, or discounted?
+3. **Leftover stock: fresh shelf life.** Is the shelf life of leftovers set per item (toppings and slicing change it) or per recipe? It is separate from the spec sheet's shelf life (e.g. 90 days frozen).
+4. **Leftover stock: finishing.** Can leftovers be kept unsliced/unwrapped and finished when an order uses them?
+5. **Baker's batch tracking (backlog 21): batches or weight?** On the iPad, would the baker record the number of batches made per dough, or the weighed dough?

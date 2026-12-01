@@ -15,7 +15,7 @@ BEGIN
   RETURN COALESCE((
     SELECT jsonb_agg(jsonb_build_object(
              'ingredient_id', i.ingredient_id, 'ingredient_name', i.ingredient_name, 'ingredient_role', i.ingredient_role,
-             'cost_amount', i.cost_amount, 'cost_unit', i.cost_unit, 'allergens', to_jsonb(i.allergens), 'notes', i.notes,
+             'cost_amount', i.cost_amount, 'cost_unit', bps.fnd_uom_key(i.cost_uom_id), 'allergens', to_jsonb(i.allergens), 'notes', i.notes,
              'is_active', i.is_active,
              'recipe_count', (SELECT count(DISTINCT l.recipe_id) FROM inv_recipe_lines l WHERE l.ingredient_id = i.ingredient_id))
            ORDER BY lower(i.ingredient_name))

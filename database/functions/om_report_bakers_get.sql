@@ -73,21 +73,23 @@ BEGIN
         SELECT q.pc, i.item_id, i.item_number, COALESCE(i.item_name, i.item_description) AS item_name,
                NULLIF(btrim(i.machine_setting), '') AS machine_setting,
                NULLIF(upper(btrim(i.dough_type)), '') AS dough_code, NULLIF(upper(btrim(i.shape)), '') AS shape_code,
-               COALESCE(i.item_weight, 0) AS unit_weight, COALESCE(NULLIF(btrim(i.weight_uom), ''), 'LB') AS weight_uom,
+               COALESCE(i.item_weight, 0) AS unit_weight, COALESCE(w.uom_code, 'LB') AS weight_uom,
                u.uom_name AS unit, CASE WHEN u.base_unit = 'PIECE' THEN trim_scale(u.base_qty) END AS unit_pieces,
-               SUM(q.quantity) AS quantity, SUM(q.quantity) * COALESCE(i.item_weight, 0) AS weight
+               -- weight in pounds: the item's weight unit converted (fnd_uom.base_qty = grams per unit; LB when none), 2026-11-30
+               SUM(q.quantity) AS quantity, SUM(q.quantity) * COALESCE(i.item_weight, 0) * COALESCE(w.base_qty / 453.59237, 1) AS weight
           FROM q JOIN fnd_items i ON i.item_id = q.item_id
           JOIN fnd_uom u ON u.uom_id = i.uom_id
-         GROUP BY q.pc, i.item_id, u.uom_id
+          LEFT JOIN fnd_uom w ON w.uom_id = i.weight_uom_id
+         GROUP BY q.pc, i.item_id, u.uom_id, w.uom_id
         HAVING SUM(q.quantity) <> 0
     ), sh AS (        -- one row per dough, time, shape and unit weight
-        SELECT it.dough_code, it.pc, it.shape_code, it.unit_weight, min(it.weight_uom) AS weight_uom,
+        SELECT it.dough_code, it.pc, it.shape_code, it.unit_weight, it.weight_uom,
                SUM(it.quantity) AS quantity, SUM(it.weight) AS weight,
                CASE WHEN bool_and(it.unit_pieces IS NOT NULL) THEN SUM(it.quantity * it.unit_pieces) END AS pieces,
                jsonb_agg(jsonb_build_object('item_id', it.item_id, 'item_number', it.item_number, 'item_name', it.item_name,
                          'machine_setting', it.machine_setting, 'unit', it.unit, 'unit_pieces', it.unit_pieces, 'quantity', it.quantity,
                          'pieces', trim_scale(it.quantity * it.unit_pieces), 'weight', round(it.weight, 2)) ORDER BY it.item_number) AS items
-          FROM it GROUP BY it.dough_code, it.pc, it.shape_code, it.unit_weight
+          FROM it GROUP BY it.dough_code, it.pc, it.shape_code, it.unit_weight, it.weight_uom
     ), tm AS (        -- one row per dough and time
         SELECT sh.dough_code, sh.pc, SUM(sh.quantity) AS quantity, SUM(sh.weight) AS weight,
                CASE WHEN bool_and(sh.pieces IS NOT NULL) THEN SUM(sh.pieces) END AS pieces,

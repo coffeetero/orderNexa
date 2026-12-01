@@ -117,13 +117,14 @@ BEGIN
     SELECT DISTINCT v_tenant_id, t.unit_of_sale, bps.fnd_unit_label(t.unit_of_sale), 900
       FROM tmp_items t
     ON CONFLICT (tenant_id, uom_code) DO NOTHING;
+    PERFORM bps.fnd_uom_weight_seed(v_tenant_id);   -- G, KG, OZ, LB weight units (legacy weights are in LB)
 
     -- --------------------------------------------------------
     -- 4. Insert fnd_items
     -- --------------------------------------------------------
     INSERT INTO fnd_items (
         tenant_id, legacy_id, item_number, item_name, category_id, uom_id,
-        item_weight, weight_uom, legacy_box_id, box_qty_per_box,
+        item_weight, weight_uom_id, legacy_box_id, box_qty_per_box,
         box_capacity_volume, box_capacity_weight, box_capacity_optimal,
         preorder_days, sales_terms_apply, is_active,
         dough_type, shape, packing, machine_setting, sheeter_setting,
@@ -132,7 +133,7 @@ BEGIN
     )
     SELECT
         v_tenant_id, t.legacy_id, t.item_number, t.item_name, c.category_id, u.uom_id,
-        t.item_weight, t.weight_uom, t.legacy_box_id, t.box_qty_per_box,
+        t.item_weight, w.uom_id, t.legacy_box_id, t.box_qty_per_box,
         t.box_capacity_volume, t.box_capacity_weight, t.box_capacity_optimal,
         t.preorder_days, t.sales_terms_apply, t.is_active,
         t.dough_type, t.shape, t.packing, t.machine_setting, t.sheeter_setting,
@@ -140,7 +141,8 @@ BEGIN
         t.allowed_prep_options, t.default_prep_options
     FROM tmp_items t
     JOIN inv_item_categories c ON c.tenant_id = v_tenant_id AND c.category_code = t.category_code
-    JOIN fnd_uom u ON u.tenant_id = v_tenant_id AND u.uom_code = t.unit_of_sale;
+    JOIN fnd_uom u ON u.tenant_id = v_tenant_id AND u.uom_code = t.unit_of_sale
+    JOIN fnd_uom w ON w.tenant_id = v_tenant_id AND w.uom_code = t.weight_uom AND w.uom_category = 'WEIGHT';
 
     GET DIAGNOSTICS v_inserted = ROW_COUNT;
 

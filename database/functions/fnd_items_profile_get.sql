@@ -79,7 +79,7 @@ BEGIN
         'unit_of_sale',         (SELECT u.uom_code FROM fnd_uom u WHERE u.uom_id = i.uom_id),
         -- Weight
         'item_weight',          i.item_weight,
-        'weight_uom',           i.weight_uom,
+        'weight_uom',           (SELECT w.uom_code FROM fnd_uom w WHERE w.uom_id = i.weight_uom_id),   -- a WEIGHT unit code (2026-11-30)
         -- Box / packaging
         'box_id',               i.box_id,
         'box_qty_per_box',      i.box_qty_per_box,
@@ -101,7 +101,26 @@ BEGIN
         'sheeter_setting',      i.sheeter_setting,
         'weight_adjuster',      COALESCE(i.weight_adjuster, 0),
         'scale_weight',         COALESCE(i.scale_weight, 0),
-        'scale_qty',            COALESCE(i.scale_qty, 0)
+        'scale_qty',            COALESCE(i.scale_qty, 0),
+        -- Specification sheet (2026-11-30): inches, pounds, shelf life; the image itself is read through /api/items/image
+        'spec_product_length',    i.spec_product_length,
+        'spec_product_width',     i.spec_product_width,
+        'spec_product_height',    i.spec_product_height,
+        'spec_case_length',       i.spec_case_length,
+        'spec_case_width',        i.spec_case_width,
+        'spec_case_height',       i.spec_case_height,
+        'spec_net_case_weight',   i.spec_net_case_weight,
+        'spec_gross_case_weight', i.spec_gross_case_weight,
+        'shelf_life_days',        i.shelf_life_days,
+        'shelf_life_storage',     i.shelf_life_storage,
+        'spec_show_in_portal',    i.spec_show_in_portal,
+        'spec_unit_weight',       i.spec_unit_weight,
+        'spec_unit_weight_uom',   (SELECT w.uom_code FROM fnd_uom w WHERE w.uom_id = i.spec_unit_weight_uom_id),
+        'spec_case_pack',         i.spec_case_pack,
+        'has_image',              i.image_path IS NOT NULL,
+        'image_updated_at',       i.image_updated_at,
+        -- the item's Nutrition Label status (DRAFT / APPROVED), NULL when none or not visible to the caller
+        'nutrition_status',       (SELECT n.status FROM inv_item_nutrition n WHERE n.tenant_id = p_tenant_id AND n.item_id = i.item_id)
     )
       INTO v_result
       FROM fnd_items i

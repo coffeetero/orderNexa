@@ -8,6 +8,7 @@ import {
   ChevronDown,
   LayoutGrid,
   CircleHelp as HelpCircle,
+  Info,
   LogOut,
   Menu,
   Palette,
@@ -47,6 +48,8 @@ import {
   MenubarTrigger,
 } from '@/components/ui/menubar';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { APP_NAME, APP_VERSION } from '@/lib/version';
 
 const supabase = createClient();
 
@@ -100,6 +103,7 @@ export function TopNav({
   const router = useRouter();
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const { tenantId, setQuickButtonsOpen, quickHrefs } = useNav();
   const isMac = useIsMac();
 
@@ -277,6 +281,10 @@ export function TopNav({
               Help
               <SoonBadge />
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setAboutOpen(true)}>
+              <Info className="mr-2 h-4 w-4" />
+              About
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push('/')}>
               <Wheat className="mr-2 h-4 w-4" />
               Back to Site
@@ -288,6 +296,22 @@ export function TopNav({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
+        <DialogContent className="max-w-xs">
+          <DialogHeader>
+            <DialogTitle>About</DialogTitle>
+            <DialogDescription className="sr-only">Application name and version</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1 text-sm">
+            <p className="font-semibold text-foreground">{APP_NAME}</p>
+            <p className="text-muted-foreground">Version <span className="tabular-nums text-foreground">{APP_VERSION}</span></p>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setAboutOpen(false)}>OK</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Mobile drawer */}
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>

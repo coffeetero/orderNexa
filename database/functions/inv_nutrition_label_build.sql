@@ -49,7 +49,9 @@ DECLARE
   f        numeric;
 BEGIN
   PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
-  IF NOT bps.fnd_has_access('inventory.labels', 'R') THEN RAISE EXCEPTION 'You do not have access to nutrition labels'; END IF;
+  -- signed-in callers need Nutrition Labels access; a SECURITY DEFINER caller that has checked access itself (current_user is then
+  -- its owner, e.g. fnd_item_spec_sheet_get for portal customers) may build the label (2026-11-30)
+  IF current_user = 'authenticated' AND NOT bps.fnd_has_access('inventory.labels', 'R') THEN RAISE EXCEPTION 'You do not have access to nutrition labels'; END IF;
   IF jsonb_typeof(v_in) <> 'object' THEN RAISE EXCEPTION 'nutrients must be an object'; END IF;
   IF v_format NOT IN ('STANDARD', 'TABULAR', 'LINEAR') THEN RAISE EXCEPTION 'Label format must be Standard, Tabular or Linear'; END IF;
 

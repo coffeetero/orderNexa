@@ -27,7 +27,7 @@ BEGIN
         FROM inv_item_categories c WHERE c.tenant_id = p_tenant_id), '[]'::jsonb),
     'uoms', COALESCE((
       SELECT jsonb_agg(jsonb_build_object('uom_id', u.uom_id, 'uom_code', u.uom_code, 'uom_name', u.uom_name,
-               'base_unit', u.base_unit, 'base_qty', trim_scale(u.base_qty), 'is_active', u.is_active,
+               'base_unit', u.base_unit, 'base_qty', trim_scale(u.base_qty), 'is_active', u.is_active, 'uom_category', u.uom_category,
                'active_items', (SELECT count(*) FROM fnd_items i WHERE i.uom_id = u.uom_id AND i.is_active),
                'all_items', (SELECT count(*) FROM fnd_items i WHERE i.uom_id = u.uom_id))
              ORDER BY u.sort_order, u.uom_name)
@@ -98,8 +98,8 @@ BEGIN
       FROM jsonb_array_elements(COALESCE(p_payload -> 'uoms', '[]')) WITH ORDINALITY x(e, ord);
     UPDATE tmp_uom SET qty = NULL WHERE base IS NULL OR base = 'NONE';
     IF EXISTS (SELECT 1 FROM tmp_uom WHERE name = '' OR (id IS NULL AND code = '')) THEN RAISE EXCEPTION 'Each unit needs a code and a name'; END IF;
-    IF EXISTS (SELECT 1 FROM tmp_uom WHERE base IN ('PIECE', 'POUND') AND (qty IS NULL OR qty <= 0)) THEN
-      RAISE EXCEPTION 'A unit counted in pieces or pounds needs how many it holds';
+    IF EXISTS (SELECT 1 FROM tmp_uom WHERE base IN ('PIECE', 'POUND', 'GRAM', 'MILLILITER') AND (qty IS NULL OR qty <= 0)) THEN
+      RAISE EXCEPTION 'A unit counted in pieces, pounds, grams or millilitres needs how many it holds';
     END IF;
     IF EXISTS (SELECT 1 FROM tmp_uom t WHERE t.id IS NULL AND EXISTS (SELECT 1 FROM fnd_uom u WHERE u.tenant_id = p_tenant_id AND u.uom_code = t.code))
        OR EXISTS (SELECT 1 FROM tmp_uom WHERE id IS NULL GROUP BY code HAVING count(*) > 1) THEN

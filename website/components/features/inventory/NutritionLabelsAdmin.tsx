@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -11,6 +12,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { adminCall, adminDelete, adminPost, useBanner } from '@/components/features/admin/adminShared';
 import { NutritionFactsLabel, type NutritionLabelData } from '@/components/features/inventory/NutritionFactsLabel';
 import { cn } from '@/lib/utils';
+import { EntityComboBox } from '@/components/bps/EntityComboBox';
+import { useNav } from '@/components/layout/nav-context';
 
 type Status = 'NONE' | 'DRAFT' | 'APPROVED';
 interface ItemRow { item_id: number; item_number: string; item_name: string; category: string | null; is_active: boolean; status: Status }
@@ -66,10 +69,9 @@ function StatusPill({ status }: { status: Status }) {
 
 export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
   const { notify, banner } = useBanner();
+  const { sidebarSlot } = useNav(); // docked sidebar: the item list lives there (owner request 2026-11-30)
   const [items, setItems] = useState<ItemRow[]>([]);
-  const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Status | 'ALL'>('ALL');
-  const [checked, setChecked] = useState<Set<number>>(new Set());
   const [detail, setDetail] = useState<Detail | null>(null);
   const [form, setForm] = useState<Form>(formFrom(null));
   const [baseline, setBaseline] = useState('');
@@ -132,49 +134,42 @@ export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
   };
   const print = (ids: number[]) => window.open(`/inventory/labels/print?ids=${ids.join(',')}`, '_blank', 'noopener');
 
-  const shown = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    return items.filter((i) => (filter === 'ALL' || i.status === filter) && (!t || `${i.item_number} ${i.item_name} ${i.category ?? ''}`.toLowerCase().includes(t)));
-  }, [items, q, filter]);
-  const withLabel = shown.filter((i) => i.status !== 'NONE');
-  const printable = Array.from(checked).filter((id) => items.some((i) => i.item_id === id && i.status !== 'NONE'));
+  const shown = useMemo(() => items.filter((i) => filter === 'ALL' || i.status === filter), [items, filter]);
   const sources = items.filter((i) => i.status !== 'NONE' && i.item_id !== detail?.item.item_id);
   const setN = (code: string, v: string) => setForm((f) => ({ ...f, nutrients: { ...f.nutrients, [code]: v } }));
   const setA = (k: Allergen, v: boolean) => setForm((f) => ({ ...f, allergens: { ...f.allergens, [k]: v } }));
   const ro = !detail?.can_write;
 
-  return (
-    <div className="mx-auto max-w-[1800px] space-y-4 p-2 sm:p-3">
-      <p className="max-w-3xl text-sm text-muted-foreground">
-        Enter each item&apos;s nutrition values per serving from a lab or nutrition tool. Rounding and % Daily Values follow FDA rules (21 CFR 101.9) and are worked out for you.
-      </p>
-      {banner}
-      <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
-        <Card><CardContent className="space-y-2 p-0">
-          <div className="space-y-2 border-b p-3">
-            <h1 className="text-xl font-semibold">Nutrition Labels</h1>
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search items" aria-label="Search items" />
-            <div className="flex gap-2">
-              <select aria-label="Label status" className={selectCls} value={filter} onChange={(e) => setFilter(e.target.value as Status | 'ALL')}>
-                {FILTERS.map((f) => <option key={f} value={f}>{f === 'ALL' ? 'All items' : STATUS_LABEL[f]}</option>)}
-              </select>
-              <Button size="sm" variant="outline" className="h-9 shrink-0 gap-1" disabled={printable.length === 0} onClick={() => print(printable)}>
-                <Printer className="h-4 w-4" />Print{printable.length ? ` (${printable.length})` : ''}
-              </Button>
-            </div>
-            {withLabel.length > 0 && (
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Checkbox checked={withLabel.every((i) => checked.has(i.item_id))}
-                  onCheckedChange={(v) => setChecked(v === true ? new Set(withLabel.map((i) => i.item_id)) : new Set())} />
-                Select all with a label ({withLabel.length})
-              </label>
-            )}
+  // the item list: in the docked sidebar when there is one, otherwise beside the editor
+  const listBody = (
+    <>
+          <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
+            <h1 className={cn('text-xl font-semibold', sidebarSlot && 'sr-only')}>Nutrition Labels</h1>
+            {/* the item search used in Enter Orders (owner request 2026-11-30) */}
+            <EntityComboBox<ItemRow>
+              items={shown}
+              value={detail?.item.item_id ?? null}
+              onChange={(item) => { if (item && item.item_id !== detail?.item.item_id) void open(item.item_id); }}
+              getId={(item) => item.item_id}
+              getLabel={(item) => `${item.item_number} ${item.item_name}`}
+              getSearchText={(item) => `${item.item_number} ${item.item_name} ${item.category ?? ''}`}
+              getItemTrailing={(item) => STATUS_LABEL[item.status]}
+              getParentId={() => null}
+              getSortKey={(item) => item.item_number}
+              placeholder="Search items…"
+              emptyText="No items found."
+              clearable
+              alwaysOpen
+              collapseOnSelect
+              initialListCollapsed
+            />
+            <select aria-label="Label status" className={selectCls} value={filter} onChange={(e) => setFilter(e.target.value as Status | 'ALL')}>
+              {FILTERS.map((f) => <option key={f} value={f}>{f === 'ALL' ? 'All items' : STATUS_LABEL[f]}</option>)}
+            </select>
           </div>
-          <ul className="max-h-[72vh] divide-y overflow-y-auto">
+          <ul className={cn('divide-y overflow-y-auto', sidebarSlot ? 'min-h-0 flex-1 border-t' : 'max-h-[72vh]')}>
             {shown.map((i) => (
               <li key={i.item_id} className={cn('flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted', detail?.item.item_id === i.item_id && 'bg-accent', !i.is_active && 'text-muted-foreground')}>
-                <Checkbox disabled={i.status === 'NONE'} checked={checked.has(i.item_id)} aria-label={`Select ${i.item_name} to print`}
-                  onCheckedChange={(v) => setChecked((c) => { const n = new Set(c); if (v === true) n.add(i.item_id); else n.delete(i.item_id); return n; })} />
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => void open(i.item_id)}>
                   <span className="block truncate"><span className="text-muted-foreground">{i.item_number}</span> {i.item_name}</span>
                 </button>
@@ -183,7 +178,23 @@ export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
             ))}
             {shown.length === 0 && <li className="px-3 py-4 text-sm text-muted-foreground">No items.</li>}
           </ul>
-        </CardContent></Card>
+    </>
+  );
+
+  return (
+    <div className="mx-auto max-w-[1800px] space-y-4 p-2 sm:p-3">
+      <p className="max-w-3xl text-sm text-muted-foreground">
+        Enter each item&apos;s nutrition values per serving from a lab or nutrition tool. Rounding and % Daily Values follow FDA rules (21 CFR 101.9) and are worked out for you.
+      </p>
+      {banner}
+      <div className={cn('grid gap-4', !sidebarSlot && 'lg:grid-cols-[22rem_minmax(0,1fr)]')}>
+        {sidebarSlot
+          ? createPortal(<section aria-label="Nutrition label items" className="flex min-h-0 flex-1 flex-col border-t border-border pt-3">
+            {listBody}
+          </section>, sidebarSlot)
+          : <Card><CardContent className="space-y-2 p-0">
+            {listBody}
+          </CardContent></Card>}
 
         {!detail ? (
           <Card><CardContent className="flex min-h-[40vh] items-center justify-center p-6 text-center text-sm text-muted-foreground">Select an item to enter or review its label.</CardContent></Card>

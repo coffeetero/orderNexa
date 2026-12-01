@@ -1,0 +1,209 @@
+<title>Item Spec Sheet Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Inventory › Item Management › Details in the Hearth theme, with a new "Specification Sheet" section under Production:
+   item image on the left, spec fields on the right, Preview / Print / Email on the section's title row.
+   Below: the Product Specification Sheet PDF in fixed print colours (black on white), modelled on Alpine's sheet. */
+:root{--bg:#f5f3f0;--surface:#fffefc;--muted:#f8f6f3;--line:#e1dbd3;--line2:#cfc7bc;--text:#1e1915;--text2:#544a41;--text3:#7a6e63;--accent:#a3451c;--accent-fg:#fff;--pos:#2d6e3e;--pos-soft:#e6f1e8;--warn:#8f5a00;--warn-soft:#fbf0dc;--new:#fdf3ec;--focus:#a3451c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161310;--surface:#1f1b17;--muted:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--pos-soft:#1f2e22;--warn:#e0aa4a;--warn-soft:#33281a;--new:#2a1f18;--focus:#e58d60;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161310;--surface:#1f1b17;--muted:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--pos-soft:#1f2e22;--warn:#e0aa4a;--warn-soft:#33281a;--new:#2a1f18;--focus:#e58d60;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.wrap{max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:18px;font-weight:600;margin:0}
+h2{font-size:14px;font-weight:600;margin:0}
+.muted{color:var(--text3)}
+.note{font-size:12px;color:var(--text2);max-width:80ch;margin:0}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.sm{height:32px;font-size:13px}
+.tabs{display:flex;gap:2px}
+.tab{padding:8px 14px;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;background:var(--muted);color:var(--text3);font-weight:500}
+.tab.on{background:var(--surface);color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:0 8px 8px 8px;padding:16px;display:flex;flex-direction:column;gap:28px}
+fieldset{border:1px solid var(--line);border-radius:8px;background:var(--muted);padding:12px 16px 16px;margin:0;min-width:0}
+legend{font-size:12px;font-weight:600;color:var(--text3);padding:0 4px}
+fieldset.new{border-color:var(--accent);background:var(--new)}
+.tag{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.tag.lay{background:var(--warn-soft);color:var(--warn)}
+.tag.wf{background:var(--pos-soft);color:var(--pos)}
+.grid{display:grid;gap:12px 16px}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lab{display:block;font-size:12px;font-weight:600;color:var(--text3);margin-bottom:4px}
+.in{height:36px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);padding:0 10px;width:100%;min-width:0;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.in.ro{background:transparent;border-style:dashed;color:var(--text2)}
+.in.r{justify-content:flex-end}
+.dims{display:flex;align-items:center;gap:4px}
+.dims .in{justify-content:flex-end;padding:0 8px}
+.dims span{color:var(--text3);font-size:12px}
+.collapsed{display:flex;align-items:center;justify-content:space-between;color:var(--text3);font-size:12px}
+.spec{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;margin-top:-2px}
+.spechead{display:flex;justify-content:flex-end;gap:8px;margin:-6px 0 10px}
+.img{display:flex;flex-direction:column;gap:8px}
+.drop{aspect-ratio:1;max-width:100%;border:1px dashed var(--line2);border-radius:8px;background:#fff;display:grid;place-items:center;position:relative;overflow:hidden}
+.bun{width:46%;aspect-ratio:1.6;border-radius:50%;background:radial-gradient(ellipse at 40% 35%,#e9a964 0%,#c97a35 55%,#9a5520 100%);box-shadow:0 8px 10px -6px rgb(0 0 0 / .35)}
+.bun2{position:absolute;width:34%;aspect-ratio:1.5;border-radius:50%;right:16%;top:42%;transform:rotate(-24deg);background:radial-gradient(ellipse at 45% 30%,#efb470 0%,#cf8240 55%,#a05a22 100%);box-shadow:0 8px 10px -6px rgb(0 0 0 / .35)}
+.imgbtns{display:flex;gap:6px}
+.imgbtns .btn{flex:1;justify-content:center}
+.hint{font-size:11px;color:var(--text3)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--pos-soft);color:var(--pos)}
+.pill.dr{background:var(--warn-soft);color:var(--warn)}
+.chk{display:flex;align-items:center;gap:8px;height:36px}
+.chk b{width:16px;height:16px;border-radius:4px;background:var(--accent);display:grid;place-items:center;color:var(--accent-fg);font-size:11px}
+.warnbox{border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:6px 10px;font-size:12px}
+/* the PDF: fixed print colours, Letter portrait */
+.paperwrap{overflow-x:auto}
+.paper{width:816px;min-height:1056px;margin:0 auto;background:#fff;color:#000;padding:48px 52px;font-family:Helvetica,Arial,sans-serif;box-shadow:0 2px 10px rgb(0 0 0 / .15)}
+.p-head{border:3px solid #222;text-align:center;padding:10px 0 14px}
+.p-head .co{font-size:34px;font-weight:700;letter-spacing:.5px}
+.p-head .ti{font-size:13px;font-weight:700;margin-top:14px}
+.p-body{display:grid;grid-template-columns:1fr 1px 1fr;gap:20px;margin-top:22px}
+.p-rule{background:#555}
+.p-cap{text-align:center;font-weight:700;font-size:15px;margin:6px 0 14px}
+.p-img{border:2px solid #777;background:#f0f0f0;aspect-ratio:1.45;display:grid;place-items:center;position:relative}
+.p-img .inner{width:55%;aspect-ratio:.9;background:#fff;display:grid;place-items:center;position:relative}
+.p-name{font-size:30px;font-weight:700;margin:4px 0 14px}
+.p-row{border-bottom:1px solid #999;padding:5px 0 4px}
+.p-row b{display:block;font-size:12px}
+.p-row span{font-size:15px}
+.nf{border:1px solid #000;padding:3px 6px;width:250px;margin:0 auto;font-size:11px;line-height:1.35}
+.nf .t{font-size:26px;font-weight:900;border-bottom:1px solid #000;line-height:1.1}
+.nf .bar10{border-top:8px solid #000;margin:2px 0}
+.nf .bar5{border-top:4px solid #000;margin:2px 0}
+.nf .r{display:flex;justify-content:space-between;border-top:1px solid #000;padding:1px 0}
+.nf .cal{display:flex;justify-content:space-between;align-items:flex-end;font-weight:900}
+.nf .cal .k{font-size:20px}.nf .cal .v{font-size:30px}
+.nf .i1{padding-left:12px}.nf .i2{padding-left:24px}
+.nf .fn{font-size:9px;border-top:1px solid #000;padding-top:2px}
+.ing{width:250px;margin:8px auto 0;font-size:11px;line-height:1.35}
+.list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--text2)}
+.list b{color:var(--text)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+@media (max-width:1100px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:720px){.spec{grid-template-columns:1fr}.g6,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.drop{max-width:220px}}
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Item Management</h1>
+      <div class="muted" style="font-size:12px">11674 · BRIOCHE BARBIE # 5</div>
+    </div>
+    <div class="btns"><button class="btn sm" id="b-item">+ Item</button><button class="btn sm" id="b-cancel">Cancel</button><button class="btn sm pri" id="b-save">Save</button></div>
+  </div>
+
+  <div>
+    <div class="tabs"><span class="tab">Profile</span><span class="tab on">Details</span><span class="tab">Compound Items</span><span class="tab">Pricebooks</span><span class="tab">Notes</span></div>
+    <div class="card">
+      <fieldset><legend>Preparation</legend><div class="collapsed">Allowed / Default Prep Options · Eligible for discount <span>unchanged</span></div></fieldset>
+
+      <fieldset><legend>Dimensions</legend>
+        <div class="grid g6">
+          <div><span class="lab">Weight</span><div class="in r">0.16</div></div>
+          <div><span class="lab">Weight Unit</span><div class="in">LB</div></div>
+          <div><span class="lab">Box</span><div class="in">#5 Box</div></div>
+          <div><span class="lab">Qty / Box</span><div class="in r">&nbsp;</div></div>
+          <div><span class="lab">Box Wt. Cap.</span><div class="in r">0</div></div>
+          <div><span class="lab">Box Opt. Cap.</span><div class="in r">0</div></div>
+        </div>
+      </fieldset>
+
+      <fieldset><legend>Production</legend><div class="collapsed">Packing · Machine / Sheeter Setting · Weight Adjuster · Scale Weight / Qty <span>unchanged</span></div></fieldset>
+
+      <fieldset class="new"><legend>Specification Sheet <span class="tag lay">new · layout</span></legend>
+        <div class="spechead">
+          <span class="pill ok" style="margin-right:auto"><i></i>Nutrition label approved</span>
+          <button class="btn sm" id="b-prev">Preview</button>
+          <button class="btn sm" id="b-print">Print</button>
+          <button class="btn sm" id="b-email">Email…</button>
+        </div>
+        <div style="max-width:560px">
+          <div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span class="lab" style="margin:0">Product Code</span><div><span>11674</span></div></div>
+          <div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span class="lab" style="margin:0">Product Dimensions (in)</span><div><div class="dims" style="max-width:360px"><div class="in">1.5</div><span>×</span><div class="in">1.5</div><span>×</span><div class="in">0.75</div></div></div></div>
+          <div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span class="lab" style="margin:0">Unit Weight (1 pc)</span><div><div class="dims"><div class="in r" style="max-width:110px">10</div><div class="in" style="max-width:64px;justify-content:space-between">g <span class="muted">▾</span></div></div></div></div>
+          <div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span class="lab" style="margin:0">Net Case Weight (lb)</span><div><div class="in r" style="max-width:110px">14.86</div></div></div>
+          <div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span class="lab" style="margin:0">Gross Case Weight (lb)</span><div><div class="in r" style="max-width:110px">16.36</div></div></div>
+          <div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span class="lab" style="margin:0">Case Pack (pcs)</span><div><div class="in r" style="max-width:110px">600</div></div></div>
+          <div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span class="lab" style="margin:0">Case Dimensions (in)</span><div><div class="dims" style="max-width:360px"><div class="in">20.25</div><span>×</span><div class="in">20.25</div><span>×</span><div class="in">6.5</div></div></div></div>
+          <div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span class="lab" style="margin:0">Shelf Life</span><div><div class="dims"><div class="in r" style="max-width:72px">90</div><span>days</span><div class="in" style="max-width:170px;justify-content:space-between">Frozen <span class="muted">▾</span></div></div></div></div>
+          <div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span class="lab" style="margin:0">Customer portal</span><div><div class="chk"><b>✓</b>Show spec sheet to customers</div></div></div>
+          <div class="note" style="margin-top:8px">Fields follow the printed sheet. The item's Nutrition Facts label shows read-only to the left of this section; the picture is on the Profile tab.</div>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 style="margin-bottom:8px">What changes</h2>
+    <ul class="list">
+      <li><b>Details tab, layout:</b> a new Specification Sheet section under Production. Nothing else on the tab moves.</li>
+      <li><b>New item fields:</b> product L × W × H, case L × W × H (inches), unit weight of one piece (with its unit), case pack (pcs), net and gross case weight (lb), shelf life days, storage (Frozen / Refrigerated / Room temperature), image, show in portal.</li>
+      <li><b>Picture:</b> on the Profile tab, upper left, beside Item Description and Classification.</li>
+      <li><b>Reused:</b> Product Code = Item Number, name = Item Name, Nutrition Facts, Ingredients and Contains from the approved Nutrition Label.</li>
+      <li><b>Workflow <span class="tag wf">new</span>:</b> Preview opens the PDF; Print opens it ready to print; Email asks for the address (the customer's email if one is picked) and a note, then sends the PDF attached. The Save button above still saves the fields; the image uploads as soon as it's chosen.</li>
+      <li><b>Customer portal <span class="tag wf">new</span>:</b> a new Orders › Spec Sheets page lists the items marked Show that the customer can order (picture, code, name), each opening the same PDF.</li>
+    </ul>
+  </div>
+
+  <div>
+    <h2 style="margin-bottom:8px">Product Specification Sheet (PDF, Letter)</h2>
+    <div class="paperwrap"><div class="paper">
+      <div class="p-head"><div class="co">ALPINE BAKERY</div><div class="ti">PRODUCT SPECIFICATION SHEET</div></div>
+      <div class="p-body">
+        <div>
+          <div class="p-cap">PRODUCT IMAGE</div>
+          <div class="p-img"><div class="inner"><div class="bun" style="width:70%"></div></div></div>
+          <div class="p-cap" style="margin-top:40px">NUTRITION FACTS / INGREDIENTS</div>
+          <div class="nf">
+            <div class="t">Nutrition Facts</div>
+            <div>1 serving per container</div>
+            <div style="display:flex;justify-content:space-between;font-weight:700"><span>Serving size</span><span>1.8 oz (50g)</span></div>
+            <div class="bar10"></div>
+            <div style="font-weight:700;font-size:10px">Amount per serving</div>
+            <div class="cal"><span class="k">Calories</span><span class="v">150</span></div>
+            <div class="bar5"></div>
+            <div style="text-align:right;font-weight:700;font-size:10px">% Daily Value*</div>
+            <div class="r"><span><b>Total Fat</b> 4.5g</span><b>6%</b></div>
+            <div class="r i1"><span>Saturated Fat 1.5g</span><b>8%</b></div>
+            <div class="r i1"><span><i>Trans</i> Fat 0g</span><span></span></div>
+            <div class="r"><span><b>Cholesterol</b> 0mg</span><b>0%</b></div>
+            <div class="r"><span><b>Sodium</b> 170mg</span><b>7%</b></div>
+            <div class="r"><span><b>Total Carbohydrate</b> 24g</span><b>9%</b></div>
+            <div class="r i1"><span>Dietary Fiber &lt;1g</span><b>3%</b></div>
+            <div class="r i1"><span>Total Sugars 5g</span><span></span></div>
+            <div class="r i2"><span>Includes 3g Added Sugars</span><b>7%</b></div>
+            <div class="r"><span><b>Protein</b> 3g</span><span></span></div>
+            <div class="bar10"></div>
+            <div class="r" style="border-top:none"><span>Vitamin D 0mcg</span><span>0%</span></div>
+            <div class="r"><span>Calcium 20mg</span><span>2%</span></div>
+            <div class="r"><span>Iron 1.4mg</span><span>8%</span></div>
+            <div class="r"><span>Potassium 70mg</span><span>2%</span></div>
+            <div class="bar5"></div>
+            <div class="fn">* The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.</div>
+          </div>
+          <div class="ing">Ingredients: Wheat Flour (Untreated/Unbleached/Unbromated), Water, Trans Fat Free Margarine (Contains Soy), Sugar, Yeast, Milk, Salt, Turmeric (For Color)<br><br>Contains: Milk, Wheat, Soy</div>
+        </div>
+        <div class="p-rule"></div>
+        <div>
+          <div class="p-name">Brioche Barbie # 5</div>
+          <div class="p-row"><b>Product Code</b><span>11674</span></div>
+          <div class="p-row"><b>Product Dimensions</b><span>1.5" x 1.5" x 0.75"</span></div>
+          <div class="p-row"><b>Unit Weight</b><span>10 g</span></div>
+          <div class="p-row"><b>Net Case Weight</b><span>14.86 lb</span></div>
+          <div class="p-row"><b>Gross Case Weight</b><span>16.36 lb</span></div>
+          <div class="p-row"><b>Case Pack</b><span>600 pcs</span></div>
+          <div class="p-row"><b>Case Dimensions</b><span>20.25" x 20.25" x 6.5"</span></div>
+          <div class="p-row"><b>Shelf Life</b><span>90 days (Frozen)</span></div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</div>
