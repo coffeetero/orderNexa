@@ -51,6 +51,7 @@ type CustomerRow = {
   is_cost_on_invoice: boolean;
   is_cost_on_bill_of_lading: boolean;
   is_returns_allowed: boolean;
+  dept_event_own_codes: boolean;
   /** CUSTOMERSEGMENT value set on accounts; null = Unassigned */
   segment_code: string | null;
   /** BLNGTYPE / BLNGPRD lookup codes (Account / COD; Daily, Weekly, …); null = not set */
@@ -75,6 +76,7 @@ type CustomerFormState = {
   is_cost_on_invoice: boolean;
   is_cost_on_bill_of_lading: boolean;
   is_returns_allowed: boolean;
+  dept_event_own_codes: boolean;
   segment_code: string;
   billing_type: string;
   billing_period: string;
@@ -153,6 +155,7 @@ function emptyForm(tenantId: number): CustomerFormState {
     is_cost_on_invoice: false,
     is_cost_on_bill_of_lading: false,
     is_returns_allowed: true,
+    dept_event_own_codes: false,
     segment_code: '',
     billing_type: '',
     billing_period: '',
@@ -177,6 +180,7 @@ function toFormState(customer: CustomerRow): CustomerFormState {
     is_cost_on_invoice: customer.is_cost_on_invoice,
     is_cost_on_bill_of_lading: customer.is_cost_on_bill_of_lading,
     is_returns_allowed: customer.is_returns_allowed,
+    dept_event_own_codes: customer.dept_event_own_codes,
     segment_code: customer.segment_code ?? '',
     billing_type: customer.billing_type ?? '',
     billing_period: customer.billing_period ?? '',
@@ -215,6 +219,7 @@ function mergeFullCustomerJson(hier: CustomerRow, full: unknown): CustomerRow {
     is_cost_on_invoice: toBoolean(o.is_cost_on_invoice, false),
     is_cost_on_bill_of_lading: toBoolean(o.is_cost_on_bill_of_lading, false),
     is_returns_allowed: toBoolean(o.is_returns_allowed, true),
+    dept_event_own_codes: toBoolean(o.dept_event_own_codes),
     segment_code: o.segment_code ? String(o.segment_code) : null,
     billing_type: o.billing_type ? String(o.billing_type) : null,
     billing_period: o.billing_period ? String(o.billing_period) : null,
@@ -250,6 +255,7 @@ function normalizeCustomerRows(rows: unknown[]): CustomerRow[] {
         is_cost_on_invoice: toBoolean(candidate.is_cost_on_invoice, false),
         is_cost_on_bill_of_lading: toBoolean(candidate.is_cost_on_bill_of_lading, false),
         is_returns_allowed: toBoolean(candidate.is_returns_allowed, true),
+        dept_event_own_codes: toBoolean(candidate.dept_event_own_codes),
         segment_code: candidate.segment_code ?? null,
         billing_type: candidate.billing_type ?? null,
         billing_period: candidate.billing_period ?? null,
@@ -494,6 +500,7 @@ export function CustomerManagementPage({
       is_cost_on_invoice: formState.is_cost_on_invoice,
       is_cost_on_bill_of_lading: formState.is_cost_on_bill_of_lading,
       is_returns_allowed: formState.is_returns_allowed,
+      dept_event_own_codes: formState.dept_event_own_codes,
       segment_code: formState.segment_code || null,
       billing_type: formState.billing_type || null,
       billing_period: formState.billing_period || null,
@@ -1015,6 +1022,15 @@ export function CustomerManagementPage({
                       disabled={isDepartment}
                     />
                     Returns Allowed
+                  </label>
+                  <label className={cn('flex items-center gap-2 text-sm', !isAccount && 'cursor-not-allowed opacity-50')}
+                    title="Order files: a Dept/Event that is not one of this account's departments is kept as the order's event without a warning">
+                    <Checkbox
+                      checked={formState.dept_event_own_codes}
+                      onCheckedChange={(checked) => toggleField('dept_event_own_codes', checked === true)}
+                      disabled={!isAccount}
+                    />
+                    Dept/Event holds the customer&rsquo;s own codes
                   </label>
                 </div>
 

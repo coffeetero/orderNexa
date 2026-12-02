@@ -8,6 +8,7 @@ const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{
 /**
  * GET  /api/orders/import?tenant_id=n&from=YYYY-MM-DD&to=YYYY-MM-DD → imports in that production date range (om_order_imports_get)
  * GET  /api/orders/import?tenant_id=n&id=n                          → one import with its rows and orders (om_order_import_get)
+ * GET  /api/orders/import?tenant_id=n&waiting=1                     → imports not approved yet, any date (om_order_imports_waiting_get)
  * POST /api/orders/import { tenant_id, customer_id, production_date, production_code, file_name, layout, file_total, rows }
  *      layout 'standard': rows [{cus_no, customer_name, department_event, production_date, production_time, po_number, item_number,
  *        item_desc, qty, prep_options, notes}], file_total = the optional Total row; otherwise rows [{cus_no, customer_name,
@@ -19,6 +20,7 @@ export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const id = q.get('id');
   if (id) return adminRpc(q.get('tenant_id'), 'om_order_import_get', { p_order_import_id: Number(id) });
+  if (q.get('waiting') === '1') return adminRpc(q.get('tenant_id'), 'om_order_imports_waiting_get', {});
   const from = q.get('from');
   const to = q.get('to');
   if ((from && !isDate(from)) || (to && !isDate(to))) return NextResponse.json({ error: 'from and to must be YYYY-MM-DD' }, { status: 400 });

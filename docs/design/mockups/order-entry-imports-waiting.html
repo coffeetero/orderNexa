@@ -1,0 +1,178 @@
+<title>Enter Orders Imports Waiting</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Enter Orders (protected) in the Hearth theme: the docked sidebar (260px, from 1280px) gets "Imports Waiting Approval"
+   above the Call Up List. Each entry is one import that is not approved yet (uploaded or emailed); a click opens Import
+   Orders with that import open. The Call Up List and the Enter Orders form are unchanged. Sample data, not real figures. */
+:root{--bg:#f5f3f0;--surface:#fffefc;--side:#ede9e3;--line:#e1dbd3;--line2:#cfc7bc;--text:#1e1915;--text2:#544a41;--text3:#7a6e63;--accent:#a3451c;--accent-fg:#fff;--pos:#2d6e3e;--warn:#8f5a00;--info:#2a5fa8;--neg:#b3312a;--focus:#a3451c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--warn:#e0aa4a;--info:#7fb0ee;--neg:#ee8177;--focus:#e58d60;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--warn:#e0aa4a;--info:#7fb0ee;--neg:#ee8177;--focus:#e58d60;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/20px Inter,system-ui,sans-serif;margin:0;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.demo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:12px;color:var(--text3);padding:8px 12px;border:1px dashed var(--line2);border-radius:8px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:0 10px;min-height:28px;cursor:pointer;font-size:12px;font-weight:500;color:var(--text2)}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button.on{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.app{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);box-shadow:0 1px 2px rgb(0 0 0 / .04)}
+.top{height:44px;display:flex;align-items:center;gap:18px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px;color:var(--text2);overflow:hidden;white-space:nowrap}
+.top b{color:var(--text);font-weight:700}
+.crumb{height:34px;display:flex;align-items:center;padding:0 14px;font-size:13px;color:var(--text2);border-bottom:1px solid var(--line);background:var(--bg)}
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:620px}
+/* sidebar */
+.side{background:var(--side);border-right:1px solid var(--line);min-width:0;display:flex;flex-direction:column;padding-top:8px}
+.sec{padding:0 8px}
+.sec h2{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:0;padding:0 4px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)}
+.sec h2 .cnt{text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+.sec h2 a{color:var(--accent);text-transform:none;letter-spacing:0;font-weight:600;text-decoration:none}
+.sec h2 a:hover{text-decoration:underline}
+.new{outline:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:3px;border-radius:6px;margin:4px 4px 10px;padding:4px 0 2px}
+.imp{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:1px;max-height:232px;overflow-y:auto}
+.imp a{display:block;padding:4px 6px;border-radius:4px;color:inherit;text-decoration:none}
+.imp a:hover{background:color-mix(in srgb,var(--accent) 8%,var(--side))}
+.imp .l1{display:flex;align-items:center;gap:6px}
+.imp .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:500}
+.imp a:hover .nm{color:var(--accent);text-decoration:underline}
+.imp .l2{font-size:11px;line-height:15px;color:var(--text3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imp .past{color:var(--neg);font-weight:600}
+.pill{flex:none;font-size:10.5px;font-weight:600;line-height:16px;padding:0 6px;border-radius:8px}
+.p-ready{color:var(--info);background:color-mix(in srgb,var(--info) 13%,transparent)}
+.p-iss{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.more{display:block;padding:3px 6px 0;font-size:11.5px;font-weight:600;color:var(--accent);text-decoration:none}
+.more:hover{text-decoration:underline}
+.none{padding:3px 6px 0;font-size:12px;color:var(--text3)}
+.call{border-top:1px solid var(--line);padding-top:10px;flex:1;display:flex;flex-direction:column}
+.call label{display:flex;align-items:center;gap:6px;margin:6px 4px 0;font-size:12px;color:var(--text3)}
+.cl{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:1px}
+.cl li{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:4px}
+.cl li:hover{background:color-mix(in srgb,var(--accent) 6%,var(--side))}
+.cl .nm{font-size:12px;font-weight:500}
+.cl .l2{font-size:11px;color:var(--text3);font-variant-numeric:tabular-nums}
+.cl input{margin:2px 0 0 auto}
+/* Enter Orders placeholder (unchanged) */
+.main{padding:12px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.mh h1{margin:0;font-size:16px;font-weight:600}
+.ph{background:var(--surface);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px;text-align:center;padding:12px}
+.toast{position:relative;margin:0 0 4px;padding:8px 12px;border-radius:6px;background:var(--surface);border:1px solid var(--line2);font-size:12.5px;color:var(--text2)}
+.toast b{color:var(--text)}
+/* notes */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.card h3{margin:0 0 6px;font-size:13px;font-weight:600}
+.card ul,.card ol{margin:0;padding-left:18px;font-size:12.5px;line-height:19px;color:var(--text2)}
+.card li+li{margin-top:4px}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:0 5px;border-radius:4px;margin-right:4px;border:1px solid var(--line2);color:var(--text2)}
+.t-lay{color:var(--info);border-color:color-mix(in srgb,var(--info) 40%,var(--line2))}
+.t-wf{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line2))}
+.t-data{color:var(--pos);border-color:color-mix(in srgb,var(--pos) 40%,var(--line2))}
+@media (max-width:820px){.shell{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <div class="demo">
+    <span>Mockup, sample state:</span>
+    <div class="seg" role="group" aria-label="Sample state">
+      <button id="st-wait" class="on" data-s="wait">Imports waiting</button>
+      <button id="st-none" data-s="none">None waiting</button>
+    </div>
+    <span>Click an import to see where it goes. The dashed outline marks what is new.</span>
+  </div>
+
+  <div class="app">
+    <div class="top"><b>OrderNexa</b><span>Operations</span><span>Customers</span><span>Inventory</span><span>Financials</span><span>Admin</span></div>
+    <div class="crumb">Operations › Enter Orders</div>
+    <div class="shell">
+      <aside class="side" aria-label="Sidebar">
+        <section class="sec new" aria-label="Imports Waiting Approval">
+          <h2><span>Imports Waiting Approval</span><span class="cnt" id="cnt">4</span></h2>
+          <div id="waiting">
+            <ul class="imp">
+              <li><a href="#" data-c="FEATHERSTONE BAKING" data-d="Fri 12/05 AM">
+                <div class="l1"><span class="nm">FEATHERSTONE BAKING</span><span class="pill p-iss">2 errors</span></div>
+                <div class="l2"><span class="past">Thu 12/04 AM</span> · 3 orders · emailed 12/03 6:10 PM</div></a></li>
+              <li><a href="#" data-c="FEATHERSTONE BAKING" data-d="Fri 12/05 AM">
+                <div class="l1"><span class="nm">FEATHERSTONE BAKING</span><span class="pill p-ready">Ready</span></div>
+                <div class="l2">Fri 12/05 AM · 2 orders · emailed 7:42 AM</div></a></li>
+              <li><a href="#" data-c="HARBOR STREET CAFE" data-d="Fri 12/05 PM">
+                <div class="l1"><span class="nm">HARBOR STREET CAFE</span><span class="pill p-ready">Ready</span></div>
+                <div class="l2">Fri 12/05 PM · 1 order · uploaded 9:15 AM</div></a></li>
+              <li><a href="#" data-c="ST. MARK'S SCHOOL" data-d="Mon 12/08 AM">
+                <div class="l1"><span class="nm">ST. MARK'S SCHOOL</span><span class="pill p-iss">1 error</span></div>
+                <div class="l2">Mon 12/08 AM · 6 orders · emailed 10:03 AM</div></a></li>
+            </ul>
+            <a class="more" href="#">Open Import Orders</a>
+          </div>
+          <p class="none" id="none" hidden>None waiting.</p>
+        </section>
+
+        <section class="sec call" aria-label="Call Up List">
+          <h2><span>Call Up List</span><span class="cnt">1 of 3 called</span></h2>
+          <label><input type="checkbox" id="hide-called"> Hide already called</label>
+          <ul class="cl">
+            <li><div><div class="nm">CORNER DELI</div><div class="l2">AM $212.40 · 973-555-0142</div></div><input type="checkbox" aria-label="Called CORNER DELI"></li>
+            <li><div><div class="nm">RIVERSIDE GRILL</div><div class="l2">not posted · 973-555-0187</div></div><input type="checkbox" aria-label="Called RIVERSIDE GRILL"></li>
+            <li style="opacity:.55"><div><div class="nm">MAIN ST MARKET</div><div class="l2">AM $96.00 · PM $40.50</div></div><input type="checkbox" checked aria-label="Called MAIN ST MARKET"></li>
+          </ul>
+        </section>
+      </aside>
+
+      <main class="main">
+        <div class="mh"><h1>Enter Orders</h1></div>
+        <div class="toast" id="toast" hidden></div>
+        <div class="ph" style="height:120px">Customer, Dept/Event, Production Date, Production Time, PO … (unchanged)</div>
+        <div class="ph" style="flex:1;min-height:360px">Item row and order lines (unchanged)</div>
+      </main>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="card">
+      <h3>What changes</h3>
+      <ul>
+        <li><span class="tag t-lay">Layout</span>A new section at the top of the Enter Orders sidebar, above the Call Up List. It holds up to about 5 entries and scrolls inside itself after that, so the Call Up List keeps the rest of the sidebar.</li>
+        <li><span class="tag t-lay">Layout</span>Each entry: customer, then production day, date and time, the number of orders, and when it came in (emailed or uploaded). A pill says Ready or how many rows have errors. A production date already past is red.</li>
+        <li><span class="tag t-wf">Workflow</span>Clicking an entry opens Import Orders with that import open (its file rows), where staff check and approve it as today. Approving stays in Import Orders.</li>
+        <li><span class="tag t-data">Data</span>A small database function lists the imports not yet approved, with the customer, date and time, orders, errors and the time it came in. The sidebar reads it when Enter Orders opens and again after each save.</li>
+        <li>Shown only to people who may use Import Orders. Below 1280px it sits in the sidebar drawer with the Call Up List. The Enter Orders form is untouched.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Owner decisions (2026-12-01)</h3>
+      <ol>
+        <li>Every waiting import is listed, whatever its date, oldest production date first. A production date already past is red.</li>
+        <li>When nothing is waiting, the section shows one muted line: "None waiting".</li>
+        <li>No dollar total. Entries stay at two short lines.</li>
+        <li>Imports with errors are listed too, with an "n errors" pill.</li>
+      </ol>
+      <p style="margin:8px 0 0;font-size:12px;color:var(--text3)">Waiting for the owner's go-ahead to build (protected screen).</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var waiting = document.getElementById('waiting'), none = document.getElementById('none'), cnt = document.getElementById('cnt');
+  var toast = document.getElementById('toast');
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      var w = b.dataset.s === 'wait';
+      waiting.hidden = !w; none.hidden = w; cnt.textContent = w ? '4' : '0'; toast.hidden = true;
+    });
+  });
+  document.querySelectorAll('.imp a, .more').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      toast.innerHTML = a.dataset.c
+        ? 'Goes to <b>Import Orders</b> with the <b>' + a.dataset.c + '</b> import open, showing its file rows and the Approve button.'
+        : 'Goes to <b>Import Orders › Email Orders</b>.';
+      toast.hidden = false;
+    });
+  });
+})();
+</script>

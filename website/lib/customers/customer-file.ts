@@ -88,6 +88,11 @@ function cellText(v: ExcelJS.CellValue): string {
 
 /** First worksheet of an .xlsx workbook → import rows. */
 export function readCustomerSheet(wb: ExcelJS.Workbook): CustomerFileRow[] {
+  return toCustomerRows(sheetCells(wb));
+}
+
+/** First worksheet of an .xlsx workbook → rows of cell text (dates as YYYY-MM-DD). */
+export function sheetCells(wb: ExcelJS.Workbook): string[][] {
   const ws = wb.worksheets[0];
   if (!ws) throw new Error('The workbook has no sheets');
   const cells: string[][] = [];
@@ -96,7 +101,7 @@ export function readCustomerSheet(wb: ExcelJS.Workbook): CustomerFileRow[] {
     for (let c = 1; c <= ws.columnCount; c++) out.push(cellText(row.getCell(c).value));
     cells[n - 1] = out;
   });
-  return toCustomerRows(Array.from(cells, (r) => r ?? []));
+  return Array.from(cells, (r) => r ?? []);
 }
 
 /** Export rows → a workbook with one sheet; every value is written as text so customer numbers keep their form. */

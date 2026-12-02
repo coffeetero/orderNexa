@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { readOrderFile, standardTemplateCsv } from '@/lib/orders/import-csv';
+import { useDeepLinkId } from '@/lib/use-deep-link';
 
 interface Code { value: string; label: string }
 type Status = 'IMPORTED' | 'ISSUES' | 'APPROVED';
@@ -60,10 +61,9 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
   const [recent, setRecent] = useState<ImportSummary[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [view, setView] = useState<'file' | 'orders'>('file');
-  const [tab, setTab] = useState<'upload' | 'email' | 'hold'>('upload');
-  const [counts, setCounts] = useState<[number, number]>([0, 0]);
-  const onCounts = useCallback((w: number, h: number) => setCounts([w, h]), []);
-  useEffect(() => { emailCounts(tenantId).then(setCounts).catch(() => undefined); }, [tenantId]);
+  const [tab, setTab] = useState<'upload' | 'email'>('upload');
+  const [emailCount, setEmailCount] = useState(0);
+  useEffect(() => { emailCounts(tenantId).then(setEmailCount).catch(() => undefined); }, [tenantId]);
 
   const loadRecent = useCallback(() => {
     call<ImportSummary[]>(`/api/orders/import?tenant_id=${tenantId}&from=${isoDay(-14)}&to=${isoDay(30)}`)
@@ -112,6 +112,9 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
     finally { setBusy(false); }
   };
 
+  // Opened from the Enter Orders sidebar (Imports Waiting Approval): /orders/import?import=<id>
+  useDeepLinkId('import', true, (id) => { setTab('upload'); void open(id, 'file'); });
+
   const approve = async () => {
     if (!detail) return;
     setBusy(true); setMessage(null);
@@ -158,7 +161,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
       </div>
 
       <div role="tablist" aria-label="Import source" className="flex gap-1 border-b">
-        {([['upload', 'Upload file'], ['email', `Email${counts[0] ? ` (${counts[0]} new)` : ''}`], ['hold', `Hold list${counts[1] ? ` (${counts[1]})` : ''}`]] as const).map(([t, label]) => (
+        {([['upload', 'Upload Orders'], ['email', `Email Orders${emailCount ? ` (${emailCount} new)` : ''}`]] as const).map(([t, label]) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === t ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             {label}
@@ -166,7 +169,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
         ))}
       </div>
 
-      {tab !== 'upload' && <EmailInbox tenantId={tenantId} hold={tab === 'hold'} customers={customers} openImport={open} onCounts={onCounts} />}
+      {tab === 'email' && <EmailInbox tenantId={tenantId} customers={customers} openImport={open} onCount={setEmailCount} />}
 
       {tab === 'upload' && <>
       <Card><CardContent className="space-y-4 pt-6">
@@ -195,7 +198,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
             <Download className="h-3.5 w-3.5" />Download the template
           </button>
         </p>
-        <p className="text-xs text-muted-foreground">Six-column files (Cus no, Customer, Department/Event, Item no, Item description, Qty, the Export Orders layout) still work and use the production date and code picked above. A header row is optional. Customer may be blank; when filled it is compared with the customer&rsquo;s name. Rows with different Dept/Events or PO numbers become separate orders. Customer numbers must be the account or its departments and sites.</p>
+        <p className="text-xs text-muted-foreground">Six-column files (Cus no, Customer, Department/Event, Item no, Item description, Qty, the Export Orders layout) still work and use the production date and code picked above. A header row is optional. Customer may be blank; when filled it is compared with the customer&rsquo;s name. Rows with different Dept/Events or PO numbers become separate orders; in the standard layout a Dept/Event that is a department&rsquo;s number or name puts the row on that department. Customer numbers must be the account or its departments and sites; a blank Cus no means the account picked above (for emailed files: the sender&rsquo;s customer).</p>
         {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       </CardContent></Card>
 

@@ -34,7 +34,10 @@ const isHeader = (r: string[]) => !/^\s*\d+(\.\d+)?\s*$/.test(r[5] ?? '') && !/\
 
 /** File text → import rows (six columns, trimmed). A row with fewer than six columns is refused (e.g. the old 4-column layout). The database checks each value. */
 export function toImportRows(text: string): ImportRow[] {
-  const rows = parseCsv(text);
+  return importRowsFromCells(parseCsv(text));
+}
+
+function importRowsFromCells(rows: string[][]): ImportRow[] {
   const data = rows.length > 0 && isHeader(rows[0]) ? rows.slice(1) : rows;
   const short = data.findIndex((r) => r.length < IMPORT_COLUMNS.length);
   if (short >= 0) {
@@ -69,10 +72,15 @@ export type OrderFile =
 /** File text → rows in either layout. Nine or more columns (or a header naming a production column) is the standard layout,
  *  missing trailing cells (Prep Options, Notes) count as blank; otherwise the six-column Export Orders layout. */
 export function readOrderFile(text: string): OrderFile {
-  const rows = parseCsv(text);
+  return readOrderCells(parseCsv(text));
+}
+
+/** The same for cells already split (an Excel sheet). Blank rows are skipped. */
+export function readOrderCells(cells: string[][]): OrderFile {
+  const rows = cells.filter((r) => r.some((c) => c.trim() !== ''));
   const first = rows[0] ?? [];
   const standard = Math.max(0, ...rows.map((r) => r.length)) >= 9 || first.some((c) => /production/i.test(c));
-  if (!standard) return { layout: 'export', rows: toImportRows(text), file_total: null };
+  if (!standard) return { layout: 'export', rows: importRowsFromCells(rows), file_total: null };
   const header = !/^\s*\d+(\.\d+)?\s*$/.test(first[8] ?? '') && !/\d/.test(first[0] ?? '');
   let data = header ? rows.slice(1) : rows;
   let file_total: string | null = null;

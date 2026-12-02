@@ -1,7 +1,16 @@
 -- ============================================================
 -- om_order_import_upload
 -- Imports a customer's order file for one account. Staff only (row security applies).
--- p_payload: { customer_id (the ACCOUNT), file_name, layout, production_date, production_code, file_total, rows: [...] }
+-- p_payload: { customer_id (the ACCOUNT), sender_customer_id, file_name, layout, production_date, production_code, file_total, rows: [...] }
+--   sender_customer_id: an emailed file's approved sender's customer (the account, a site or a department). It is the
+--   customer for rows with a blank Cus no, and the sender's reach: rows may only be for it or customers under it (owner
+--   2026-12-01: a contact on a department orders for that department, on a site for its departments, on the account for
+--   all). When not given (an upload in Import Orders), the account.
+--   Dept/Event (standard layout): when it is the customer number (exact, any case) or else the only name (any case) of a
+--   department or site of the account, the row is for that department (blank event); it must be the row's customer or
+--   under it and inside the sender's reach, else an ERROR. An inactive department, or no match, keeps the text as the
+--   order's event; with a WARNING unless the account's dept_event_own_codes is on (codes of the customer's own, e.g.
+--   Featherstone's C-2003).
 --   rows are the data rows only, in file order. Two layouts:
 --   layout 'standard' (email orders, backlog 20; owner decisions 2026-12-01):
 --     Cus no | Customer | Dept/Event | Production date | Production time | PO Number | Item no | Item description | Qty |
@@ -9,7 +18,7 @@
 --     rows: [{ cus_no, customer_name, department_event, production_date, production_time, po_number, item_number, item_desc,
 --              qty, prep_options, notes }]
 --     Every row needs its production date (YYYY-MM-DD, M/D/YYYY or M/D/YY, om_import_date) and production time (a production
---     code or its label, e.g. MORNING or AM); a missing or unknown one refuses the file, naming the rows. The payload's
+--     code or its label, e.g. MORNING or AM); a missing or unknown one refuses the file, one line per distinct problem with its rows. The payload's
 --     production_date and production_code are not used.
 --     file_total: the optional last row "Total, <qty>"; when it differs from the sum of the rows' quantities, a WARNING on
 --     the file's last row (staff can still approve).
@@ -49,6 +58,9 @@ DECLARE
     v_standard boolean := COALESCE(p_payload ->> 'layout', '') = 'standard';
     v_rows     jsonb   := COALESCE(p_payload -> 'rows', '[]'::jsonb);
     v_total    text    := NULLIF(btrim(p_payload ->> 'file_total'), '');
+    v_reach    bigint  := COALESCE(NULLIF(p_payload ->> 'sender_customer_id', '')::bigint, v_account);
+    v_acc_name text;
+    v_own_codes boolean;
     v_src      jsonb;
     v_bad      text;
     v_slot     record;
@@ -69,6 +81,10 @@ BEGIN
                                            AND upper(btrim(customer_type)) = 'ACCOUNT') THEN
         RAISE EXCEPTION 'Pick the customer account the file is for';
     END IF;
+    SELECT customer_name, dept_event_own_codes INTO v_acc_name, v_own_codes FROM fnd_customers WHERE customer_id = v_account;
+    IF v_reach <> v_account AND NOT EXISTS (SELECT 1 FROM fnd_customers WHERE tenant_id = p_tenant_id AND customer_id = v_reach AND top_customer_id = v_account) THEN
+        RAISE EXCEPTION 'The sender''s customer is not part of this account';
+    END IF;
     IF jsonb_typeof(v_rows) <> 'array' OR jsonb_array_length(v_rows) = 0 THEN
         RAISE EXCEPTION 'The file has no rows';
     END IF;
@@ -84,16 +100,22 @@ BEGIN
                                      ORDER BY (pc.production_code = upper(btrim(x.r ->> 'production_time'))) DESC LIMIT 1))
                          ORDER BY x.ord)
           INTO v_src FROM jsonb_array_elements(v_rows) WITH ORDINALITY AS x(r, ord);
-        SELECT string_agg('row ' || (e ->> 'row_number') || ': ' || CASE
-                   WHEN NULLIF(btrim(e ->> 'production_date'), '') IS NULL THEN 'production date is missing'
-                   WHEN e ->> 'p_date' IS NULL THEN 'production date ' || btrim(e ->> 'production_date') || ' is not a date'
-                   WHEN NULLIF(btrim(e ->> 'production_time'), '') IS NULL THEN 'production time is missing'
-                   ELSE 'production time ' || btrim(e ->> 'production_time') || ' is not a production code' END, '; ')
+        -- one line per distinct problem with its rows: "Production date is not a date (e.g. 150): 108 rows (rows 1–108)"
+        SELECT string_agg(g.reason || COALESCE(' (e.g. ' || g.example || ')', '') || ': ' || bps.om_rows_note(g.rows), E'\n' ORDER BY g.first_row)
           INTO v_bad
-          FROM (SELECT e FROM jsonb_array_elements(v_src) e WHERE e ->> 'p_date' IS NULL OR e ->> 'p_code' IS NULL
-                 ORDER BY (e ->> 'row_number')::int LIMIT 10) b;
+          FROM (SELECT b.reason, (array_agg(b.val ORDER BY b.rn))[1] AS example, array_agg(b.rn) AS rows, min(b.rn) AS first_row
+                  FROM (SELECT (e ->> 'row_number')::int AS rn,
+                               CASE WHEN NULLIF(btrim(e ->> 'production_date'), '') IS NULL THEN 'Production date is missing'
+                                    WHEN e ->> 'p_date' IS NULL THEN 'Production date is not a date'
+                                    WHEN NULLIF(btrim(e ->> 'production_time'), '') IS NULL THEN 'Production time is missing'
+                                    ELSE 'Production time is not a production time' END AS reason,
+                               CASE WHEN NULLIF(btrim(e ->> 'production_date'), '') IS NULL THEN NULL
+                                    WHEN e ->> 'p_date' IS NULL THEN left(btrim(e ->> 'production_date'), 40)
+                                    ELSE left(NULLIF(btrim(e ->> 'production_time'), ''), 40) END AS val
+                          FROM jsonb_array_elements(v_src) e WHERE e ->> 'p_date' IS NULL OR e ->> 'p_code' IS NULL) b
+                 GROUP BY b.reason) g;
         IF v_bad IS NOT NULL THEN
-            RAISE EXCEPTION 'Every row needs a production date and time. Fix %', v_bad;
+            RAISE EXCEPTION E'The file was rejected: every row needs a production date and time.\n%', v_bad;
         END IF;
     ELSE
         IF NULLIF(p_payload ->> 'production_date', '') IS NULL OR NULLIF(btrim(p_payload ->> 'production_code'), '') IS NULL THEN
@@ -132,9 +154,14 @@ BEGIN
         RETURNING order_import_id INTO v_import;
         v_imports := v_imports || v_import;
 
-        -- the rows, matched to customers (inside the account: the account itself and its departments/sites) and items
-        WITH RECURSIVE tree(customer_id) AS (
+        -- the rows, matched to customers (acct: the account and its departments/sites; tree: the sender's reach) and items
+        WITH RECURSIVE acct(customer_id) AS (
             SELECT v_account
+            UNION ALL
+            SELECT c.customer_id FROM fnd_customers c JOIN acct ON c.customer_parent_id = acct.customer_id
+             WHERE c.tenant_id = p_tenant_id AND upper(btrim(c.customer_type)) <> 'ACCOUNT'
+        ), tree(customer_id) AS (
+            SELECT v_reach
             UNION ALL
             SELECT c.customer_id FROM fnd_customers c JOIN tree ON c.customer_parent_id = tree.customer_id
              WHERE c.tenant_id = p_tenant_id AND upper(btrim(c.customer_type)) <> 'ACCOUNT'
@@ -152,22 +179,45 @@ BEGIN
         INSERT INTO om_order_import_rows (tenant_id, order_import_id, row_number, cus_no, customer_name, item_number, item_desc, qty_text, department_event,
                                           production_date_text, production_time, po_number, prep_options_text, notes,
                                           customer_id, item_id, quantity, severity, issue)
-        SELECT p_tenant_id, v_import, s.row_number, s.cus_no, s.customer_name, s.item_number, s.item_desc, s.qty_text, s.department_event,
+        SELECT p_tenant_id, v_import, s.row_number, s.cus_no, s.customer_name, s.item_number, s.item_desc, s.qty_text,
+               CASE WHEN dm.is_active AND dm.in_reach AND du.under THEN NULL ELSE s.department_event END,
                s.production_date_text, s.production_time, s.po_number, s.prep_options_text, s.notes,
-               cin.customer_id, it.item_id, q.qty,
+               CASE WHEN dm.is_active AND dm.in_reach AND du.under THEN dm.customer_id ELSE cin.customer_id END, it.item_id, q.qty,
                CASE WHEN e.issue IS NOT NULL THEN 'ERROR' WHEN w.issue IS NOT NULL THEN 'WARNING' END,
                COALESCE(e.issue, w.issue)
           FROM src s
-          LEFT JOIN LATERAL (SELECT c.customer_id, c.customer_name FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.customer_number = s.cus_no
+          LEFT JOIN LATERAL (SELECT c.customer_id, c.customer_name FROM fnd_customers c WHERE c.tenant_id = p_tenant_id
+                                AND CASE WHEN s.cus_no IS NULL THEN c.customer_id = v_reach ELSE c.customer_number = s.cus_no END
                                 AND c.customer_id IN (SELECT customer_id FROM tree) LIMIT 1) cin ON TRUE
-          LEFT JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.customer_number = s.cus_no) AS found) cany ON TRUE
+          LEFT JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.customer_number = s.cus_no) AS found,
+                                    EXISTS (SELECT 1 FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.customer_number = s.cus_no
+                                               AND c.customer_id IN (SELECT customer_id FROM acct)) AS in_account) cany ON TRUE
+          -- Dept/Event naming a department or site of the account: its customer number first, else its name when only one has it
+          LEFT JOIN LATERAL (SELECT d.customer_id, d.customer_name, d.is_active, d.customer_id IN (SELECT customer_id FROM tree) AS in_reach
+                               FROM fnd_customers d
+                              WHERE v_standard AND s.department_event IS NOT NULL
+                                AND d.customer_id = COALESCE(
+                                      (SELECT x.customer_id FROM fnd_customers x WHERE x.tenant_id = p_tenant_id AND x.customer_id <> v_account
+                                          AND x.customer_id IN (SELECT customer_id FROM acct) AND upper(btrim(x.customer_number)) = s.department_event LIMIT 1),
+                                      (SELECT min(x.customer_id) FROM fnd_customers x WHERE x.tenant_id = p_tenant_id AND x.customer_id <> v_account
+                                          AND x.customer_id IN (SELECT customer_id FROM acct)
+                                          AND upper(regexp_replace(btrim(x.customer_name), '\s+', ' ', 'g')) = regexp_replace(s.department_event, '\s+', ' ', 'g')
+                                       HAVING count(*) = 1))) dm ON TRUE
+          LEFT JOIN LATERAL (SELECT EXISTS (WITH RECURSIVE up(id) AS (SELECT dm.customer_id
+                                                                     UNION ALL
+                                                                     SELECT c.customer_parent_id FROM fnd_customers c JOIN up ON c.customer_id = up.id
+                                                                      WHERE c.customer_parent_id IS NOT NULL)
+                                            SELECT 1 FROM up WHERE up.id = cin.customer_id) AS under) du ON TRUE
           LEFT JOIN LATERAL (SELECT i.item_id, i.item_name, i.is_active FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.item_number = s.item_number
                               ORDER BY i.is_active DESC LIMIT 1) it ON TRUE
           LEFT JOIN LATERAL (SELECT CASE WHEN s.qty_text ~ '^\d+(\.\d+)?$' THEN s.qty_text::numeric END AS qty) q ON TRUE
           LEFT JOIN LATERAL (SELECT CASE
-                 WHEN s.cus_no IS NULL THEN 'Customer number is missing'
+                 WHEN s.cus_no IS NULL AND cin.customer_id IS NULL THEN 'Customer number is missing'
+                 WHEN cin.customer_id IS NULL AND cany.in_account THEN 'Customer number ' || s.cus_no || ' is outside what this sender may order for'
                  WHEN cin.customer_id IS NULL AND cany.found THEN 'Customer number ' || s.cus_no || ' belongs to another account'
                  WHEN cin.customer_id IS NULL THEN 'Customer number ' || s.cus_no || ' not found'
+                 WHEN dm.is_active AND NOT dm.in_reach THEN 'Dept/Event ' || s.department_event || ' (' || dm.customer_name || ') is outside what this sender may order for'
+                 WHEN dm.is_active AND NOT du.under THEN 'Dept/Event ' || s.department_event || ' (' || dm.customer_name || ') is not under customer ' || cin.customer_name
                  WHEN s.item_number IS NULL THEN 'Item number is missing'
                  WHEN it.item_id IS NULL THEN 'Item ' || s.item_number || ' not found'
                  WHEN NOT it.is_active THEN 'Item ' || s.item_number || ' is not active'
@@ -183,7 +233,12 @@ BEGIN
                               btrim(regexp_replace(regexp_replace(upper(replace(x.a, '&', ' AND ')), '[^A-Z0-9]+', ' ', 'g'), '\s+', ' ', 'g')) AS a
                          FROM (SELECT COALESCE(s.customer_name, '') AS f, COALESCE(cin.customer_name, '') AS c,
                                       COALESCE((SELECT customer_name FROM fnd_customers WHERE customer_id = v_account), '') AS a) x) nm) wn ON TRUE
-          LEFT JOIN LATERAL (SELECT NULLIF(concat_ws('; ', wn.name_issue, CASE WHEN s.item_desc IS NOT NULL AND it.item_name IS NOT NULL
+          LEFT JOIN LATERAL (SELECT NULLIF(concat_ws('; ',
+                                     CASE WHEN dm.customer_id IS NOT NULL AND NOT dm.is_active
+                                            THEN 'Dept/Event ' || s.department_event || ' is an inactive department; kept as an event'
+                                          WHEN v_standard AND s.department_event IS NOT NULL AND dm.customer_id IS NULL AND NOT COALESCE(v_own_codes, false)
+                                            THEN 'Dept/Event ' || s.department_event || ' is not a department of ' || v_acc_name || '; kept as an event' END,
+                                     wn.name_issue, CASE WHEN s.item_desc IS NOT NULL AND it.item_name IS NOT NULL
                                           AND upper(regexp_replace(s.item_desc, '\s+', ' ', 'g')) <> upper(regexp_replace(it.item_name, '\s+', ' ', 'g'))
                                          THEN 'Description differs from the item name (' || it.item_name || ')' END), '') AS issue) w ON TRUE;
 

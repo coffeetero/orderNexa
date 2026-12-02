@@ -45,6 +45,7 @@ import type {
 } from '@/lib/types';
 import { OrderPickSheet } from './OrderPickSheet';
 import { CallUpPanel, type CallUpOrder, type CallUpRow } from './CallUpPanel';
+import { ImportsWaitingPanel } from './ImportsWaitingPanel';
 import { CopyOrderSheet, type CopyPick } from './CopyOrderSheet';
 
 function normalizeOrderHeaderRow(raw: Record<string, unknown>): OrderHeaderListRow | null {
@@ -1393,15 +1394,22 @@ export function OrderEntryForm({
 
   return (
     <div className="flex h-full bg-background overflow-hidden">
-      {/* The day's Call Up List in the docked sidebar */}
+      {/* Imports waiting approval, then the day's Call Up List, in the docked sidebar */}
       {sidebarSlot && tenantId && createPortal(
-        <CallUpPanel
-          tenantId={tenantId}
-          date={draft.production_date}
-          refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
-          codeLabel={(code) => productionCodes.find((c) => c.value === code)?.label ?? code}
-          onOpen={handleCallUpOpen}
-        />,
+        <>
+          <ImportsWaitingPanel
+            tenantId={tenantId}
+            refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
+            codeLabel={(code) => productionCodes.find((c) => c.value === code)?.label ?? code}
+          />
+          <CallUpPanel
+            tenantId={tenantId}
+            date={draft.production_date}
+            refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
+            codeLabel={(code) => productionCodes.find((c) => c.value === code)?.label ?? code}
+            onOpen={handleCallUpOpen}
+          />
+        </>,
         sidebarSlot,
       )}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">

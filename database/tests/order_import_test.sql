@@ -189,6 +189,33 @@ BEGIN
   INSERT INTO _t VALUES ('export needs an account (not a department)', d);
 END $$;
 
+-- 6b) Enter Orders sidebar: om_order_imports_waiting_get lists imports not approved yet, oldest date first; approving removes one
+DO $$
+DECLARE
+  t bigint := 200000000002; acc bigint := (SELECT v FROM _v WHERE k = 'account')::bigint; i1 text := (SELECT v FROM _v WHERE k = 'item1');
+  a bigint; b bigint; w jsonb;
+BEGIN
+  a := (bps.om_order_import_upload(t, jsonb_build_object('customer_id', acc, 'production_date', '2033-05-03', 'production_code', 'MORNING', 'file_name', 'w1.csv',
+        'rows', jsonb_build_array(jsonb_build_object('cus_no', '15702', 'item_number', i1, 'qty', '2')))) ->> 'order_import_id')::bigint;
+  b := (bps.om_order_import_upload(t, jsonb_build_object('customer_id', acc, 'production_date', '2033-05-02', 'production_code', 'MORNING', 'file_name', 'w2.csv',
+        'rows', jsonb_build_array(jsonb_build_object('cus_no', '15702', 'item_number', 'NOPE-1', 'qty', '1'),
+                                  jsonb_build_object('cus_no', '15703', 'item_number', i1, 'qty', '1')))) ->> 'order_import_id')::bigint;
+  w := bps.om_order_imports_waiting_get(t);
+  INSERT INTO _t VALUES ('waiting list holds both new imports, the earlier production date first',
+     (SELECT min(o) FROM jsonb_array_elements(w) WITH ORDINALITY x(e, o) WHERE (e ->> 'order_import_id')::bigint = b)
+   < (SELECT min(o) FROM jsonb_array_elements(w) WITH ORDINALITY x(e, o) WHERE (e ->> 'order_import_id')::bigint = a));
+  INSERT INTO _t VALUES ('waiting entry: customer, orders, errors, uploaded source and received time',
+     EXISTS (SELECT 1 FROM jsonb_array_elements(w) e WHERE (e ->> 'order_import_id')::bigint = b AND e ->> 'customer_number' = '15700'
+       AND (e ->> 'order_count')::int = 1 AND (e ->> 'error_count')::int = 1 AND e ->> 'import_status' = 'ISSUES' AND e ->> 'source' = 'UPLOAD'
+       AND e ->> 'received_at' IS NOT NULL AND (e ->> 'is_past')::boolean = false));
+  INSERT INTO _t VALUES ('is_past is true exactly for production dates before today, and no approved import is listed',
+     NOT EXISTS (SELECT 1 FROM jsonb_array_elements(w) e WHERE (e ->> 'is_past')::boolean <> ((e ->> 'production_date')::date < current_date)
+       OR e ->> 'import_status' = 'APPROVED'));
+  PERFORM bps.om_order_import_approve(t, a);
+  INSERT INTO _t VALUES ('an approved import leaves the waiting list',
+     NOT EXISTS (SELECT 1 FROM jsonb_array_elements(bps.om_order_imports_waiting_get(t)) e WHERE (e ->> 'order_import_id')::bigint = a));
+END $$;
+
 -- 7) a customer user cannot see imports
 RESET ROLE;
 SELECT set_config('request.jwt.claims', (bps.bps_access_token_hook(jsonb_build_object('user_id', '006f6c23-5efa-4f31-b0f3-b36ad4d587e7',
@@ -202,6 +229,7 @@ BEGIN
   INSERT INTO _t VALUES ('customer user cannot upload', d);
   BEGIN PERFORM bps.om_order_export_get(200000000002, (SELECT v FROM _v WHERE k = 'account')::bigint, DATE '2033-03-14', 'MORNING'); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('customer user cannot export', d);
+  INSERT INTO _t VALUES ('customer user gets no waiting imports', bps.om_order_imports_waiting_get(200000000002) = '[]'::jsonb);
 END $$;
 
 RESET ROLE;

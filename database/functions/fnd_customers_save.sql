@@ -93,6 +93,7 @@ BEGIN
       is_cost_on_invoice,
       is_cost_on_bill_of_lading,
       is_returns_allowed,
+      dept_event_own_codes,
       segment_code,
       created_by,
       updated_by
@@ -116,6 +117,7 @@ BEGIN
       coalesce((p_payload ->> 'is_cost_on_invoice')::boolean, false),
       coalesce((p_payload ->> 'is_cost_on_bill_of_lading')::boolean, false),
       coalesce((p_payload ->> 'is_returns_allowed')::boolean, true),
+      coalesce((p_payload ->> 'dept_event_own_codes')::boolean, false),
       nullif(p_payload ->> 'segment_code', ''),
       v_app_user_id,
       v_app_user_id
@@ -188,6 +190,7 @@ BEGIN
       is_cost_on_invoice = CASE WHEN p_payload ? 'is_cost_on_invoice' THEN (p_payload ->> 'is_cost_on_invoice')::boolean ELSE cus.is_cost_on_invoice END,
       is_cost_on_bill_of_lading = CASE WHEN p_payload ? 'is_cost_on_bill_of_lading' THEN (p_payload ->> 'is_cost_on_bill_of_lading')::boolean ELSE cus.is_cost_on_bill_of_lading END,
       is_returns_allowed = CASE WHEN p_payload ? 'is_returns_allowed' THEN (p_payload ->> 'is_returns_allowed')::boolean ELSE cus.is_returns_allowed END,
+      dept_event_own_codes = CASE WHEN p_payload ? 'dept_event_own_codes' THEN (p_payload ->> 'dept_event_own_codes')::boolean ELSE cus.dept_event_own_codes END,
       segment_code = CASE WHEN p_payload ? 'segment_code' THEN nullif(p_payload ->> 'segment_code', '') ELSE cus.segment_code END,
       updated_by = v_app_user_id
     WHERE cus.tenant_id = p_tenant_id

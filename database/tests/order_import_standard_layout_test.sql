@@ -2,10 +2,10 @@
 -- SQL tests for the standard order file layout (email orders phase 1, backlog 20):
 --   Cus no | Customer | Dept/Event | Production date | Production time | PO Number | Item no | Item description | Qty | Prep Options | Notes
 -- one import per production date and time, PO splits orders, prep options by name, notes on the line, the Total row,
--- required date and time, replacing a pending import per slot. One transaction, ROLLED BACK; local DB only:
+-- required date and time, replacing a pending import per slot, Dept/Event naming a department, the sender's reach. One transaction, ROLLED BACK; local DB only:
 --   docker exec -i supabase_db_bps-local psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < database/tests/order_import_standard_layout_test.sql
 -- Assumes the Alpine Bakery migration with migration/add_prep_option_fees.sql and add_order_import_standard_layout.sql applied;
--- staff user 200000174045. Uses production dates 2034-07-10 and 2034-07-11, which have no other orders.
+-- add_order_emails_sender.sql applied; staff user 200000174045. Uses production dates 2034-07-10 to 2034-07-15, which have no other orders.
 -- ============================================================
 BEGIN;
 SET search_path = bps, public;
@@ -34,6 +34,13 @@ BEGIN
   INSERT INTO fnd_pricebook_items (tenant_id, pricebook_id, item_id, item_price, is_active) VALUES (t, pb, ia, 6, true), (t, pb, ib, 3, true), (t, pb, sl, 0.04, true);
   INSERT INTO fnd_customer_pricebooks (tenant_id, customer_id, pricebook_id, assignment_type, status, effective_start_date, is_active, precedence)
   VALUES (t, acc, pb, 'Default', 'Approved', '2026-01-01', true, 1);
+  -- for Dept/Event: site ZZE200 with department ZZE201 "zz Email Cafe"; inactive ZZE102; two departments named "zz Twin"
+  INSERT INTO fnd_customers (tenant_id, customer_name, customer_number, customer_type, customer_parent_id, top_customer_id, is_active)
+  VALUES (t, 'zz Email Campus', 'ZZE200', 'SITE', acc, acc, true);
+  INSERT INTO fnd_customers (tenant_id, customer_name, customer_number, customer_type, customer_parent_id, top_customer_id, is_active)
+  VALUES (t, 'zz Email Cafe', 'ZZE201', 'DEPARTMENT', (SELECT customer_id FROM fnd_customers WHERE tenant_id = t AND customer_number = 'ZZE200'), acc, true),
+         (t, 'zz Email Old', 'ZZE102', 'DEPARTMENT', acc, acc, false),
+         (t, 'zz Twin', 'ZZE103', 'DEPARTMENT', acc, acc, true), (t, 'zz Twin', 'ZZE104', 'DEPARTMENT', acc, acc, true);
   INSERT INTO _id VALUES ('acc', acc), ('dep', dep), ('ia', ia), ('ib', ib), ('sl', sl);
 END $$;
 
@@ -119,10 +126,65 @@ BEGIN
     msg := NULL;
   EXCEPTION WHEN OTHERS THEN msg := SQLERRM;
   END;
-  INSERT INTO _t VALUES ('missing or unknown production date or time refuses the file, naming each row',
-    msg = 'Every row needs a production date and time. Fix row 2: production date is missing; row 3: production date 2/30/2034 is not a date; '
-          || 'row 4: production time is missing; row 5: production time NOON is not a production code');
+  INSERT INTO _t VALUES ('missing or unknown production date or time refuses the file: one line per problem with its rows',
+    msg = E'The file was rejected: every row needs a production date and time.\n'
+          || E'Production date is missing: 1 row (row 2)\nProduction date is not a date (e.g. 2/30/2034): 1 row (row 3)\n'
+          || E'Production time is missing: 1 row (row 4)\nProduction time is not a production time (e.g. NOON): 1 row (row 5)');
   INSERT INTO _t VALUES ('a refused file changes nothing', (SELECT count(*) FROM om_order_imports WHERE customer_id = acc) = 2);
+END $$;
+
+-- ── Dept/Event and the sender's reach ──
+DO $$
+DECLARE
+  t bigint := 200000000002; acc bigint := (SELECT v FROM _id WHERE k = 'acc'); dep bigint := (SELECT v FROM _id WHERE k = 'dep');
+  site bigint := (SELECT customer_id FROM fnd_customers WHERE tenant_id = 200000000002 AND customer_number = 'ZZE200');
+  cafe bigint := (SELECT customer_id FROM fnd_customers WHERE tenant_id = 200000000002 AND customer_number = 'ZZE201');
+  r jsonb; imp bigint;
+  base jsonb := jsonb_build_object('customer_id', acc, 'file_name', 'dept.csv', 'layout', 'standard');
+  row0 jsonb := jsonb_build_object('cus_no', '', 'production_date', '2034-07-12', 'production_time', 'MORNING', 'item_number', 'ZZEA', 'qty', '1');
+BEGIN
+  r := bps.om_order_import_upload(t, base || jsonb_build_object('rows', jsonb_build_array(
+         row0 || '{"department_event":"zze101"}', row0 || '{"department_event":"ZZ EMAIL  CAFE"}', row0 || '{"department_event":"ZZE102"}',
+         row0 || '{"department_event":"zz twin"}', row0 || '{"department_event":"C-2003"}', row0 || '{"cus_no":"ZZE200","department_event":"ZZE101"}')));
+  imp := (r ->> 'order_import_id')::bigint;
+  INSERT INTO _t VALUES ('Dept/Event by customer number (any case) or by name: the row is for that department, with no event',
+    (SELECT customer_id = dep AND department_event IS NULL AND severity IS NULL FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 1)
+    AND (SELECT customer_id = cafe AND department_event IS NULL AND severity IS NULL FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 2));
+  INSERT INTO _t VALUES ('an inactive department, a name two departments share, or another code: kept as the event with a warning',
+    (SELECT customer_id = acc AND department_event = 'ZZE102' AND severity = 'WARNING' AND issue = 'Dept/Event ZZE102 is an inactive department; kept as an event'
+       FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 3)
+    AND (SELECT department_event = 'ZZ TWIN' AND issue = 'Dept/Event ZZ TWIN is not a department of zz Email Orders; kept as an event'
+           FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 4)
+    AND (SELECT severity = 'WARNING' FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 5));
+  INSERT INTO _t VALUES ('a Dept/Event department that is not under the row''s Cus no is an error',
+    (SELECT severity = 'ERROR' AND issue = 'Dept/Event ZZE101 (zz Email Kitchen) is not under customer zz Email Campus'
+       FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 6));
+
+  PERFORM bps.fnd_customers_save(t, acc, 'update', '{"dept_event_own_codes": true}'::jsonb);
+  r := bps.om_order_import_upload(t, base || jsonb_build_object('rows', jsonb_build_array(row0 || '{"production_date":"2034-07-13","department_event":"C-2003"}')));
+  INSERT INTO _t VALUES ('with "Dept/Event holds the customer''s own codes" on, another code is kept as the event silently',
+    (SELECT department_event = 'C-2003' AND severity IS NULL FROM om_order_import_rows WHERE order_import_id = (r ->> 'order_import_id')::bigint)
+    AND (SELECT dept_event_own_codes FROM fnd_customers WHERE customer_id = acc));
+
+  -- a sender registered on the site: the site and its departments only
+  r := bps.om_order_import_upload(t, base || jsonb_build_object('sender_customer_id', site, 'rows', jsonb_build_array(
+         row0 || '{"production_date":"2034-07-14","department_event":"ZZE201"}', row0 || '{"production_date":"2034-07-14","cus_no":"ZZE101"}',
+         row0 || '{"production_date":"2034-07-14","department_event":"ZZE101"}', row0 || '{"production_date":"2034-07-14"}')));
+  imp := (r ->> 'order_import_id')::bigint;
+  INSERT INTO _t VALUES ('sender on a site: its department is fine, a blank Cus no is the site',
+    (SELECT customer_id = cafe AND severity IS NULL FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 1)
+    AND (SELECT customer_id = site AND severity IS NULL FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 4));
+  INSERT INTO _t VALUES ('sender on a site: a Cus no or Dept/Event outside the site is an error',
+    (SELECT issue = 'Customer number ZZE101 is outside what this sender may order for' FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 2)
+    AND (SELECT issue = 'Dept/Event ZZE101 (zz Email Kitchen) is outside what this sender may order for' FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 3));
+
+  -- a sender registered on a department: that department only
+  r := bps.om_order_import_upload(t, base || jsonb_build_object('sender_customer_id', dep, 'rows', jsonb_build_array(
+         row0 || '{"production_date":"2034-07-15","cus_no":"ZZE100"}', row0 || '{"production_date":"2034-07-15"}')));
+  imp := (r ->> 'order_import_id')::bigint;
+  INSERT INTO _t VALUES ('sender on a department: the account''s number is an error, a blank Cus no is the department',
+    (SELECT severity = 'ERROR' FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 1)
+    AND (SELECT customer_id = dep AND severity IS NULL FROM om_order_import_rows WHERE order_import_id = imp AND row_number = 2));
 END $$;
 
 RESET ROLE;
