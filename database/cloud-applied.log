@@ -278,3 +278,6 @@
 2026-12-02 04:14:20Z  d1f602e  OK      database/functions/om_order_imports_waiting_get.sql
 2026-12-02 04:43:24Z  633a199  OK      database/functions/om_inbound_emails.sql
 2026-12-02 04:43:25Z  633a199  OK      database/functions/om_inbound_emails_export.sql
+2026-12-02 16:21:23Z  977fb86  OK      database/migration/add_inbox_messages.sql
+2026-12-02 16:21:25Z  977fb86  OK      database/functions/fnd_inbox_messages.sql
+2026-12-02 16:21:27Z  977fb86  OK      database/functions/fnd_inbox.sql
