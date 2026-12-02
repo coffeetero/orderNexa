@@ -33,3 +33,5 @@
 4. **Leftover stock: finishing.** Can leftovers be kept unsliced/unwrapped and finished when an order uses them?
 5. **Baker's batch tracking (backlog 21): batches or weight?** On the iPad, would the baker record the number of batches made per dough, or the weighed dough?
 6. **Emailed orders: how far ahead?** Should emailed orders be refused when the production date is more than 3 days in the future? (owner 2026-12-01, confirm with Alpine before building)
+7. **Email orders for all customers?** Would Alpine encourage every customer to email orders in the template (orders arrive priced; staff only approve)? Which customers first? (owner 2026-12-02)
+8. **Tom Cat and overflow work.** Alpine bakes for Tom Cat. How would Alpine feel about OrderNexa approaching Tom Cat, and about an overflow network where bigger bakeries send excess orders to smaller OrderNexa bakeries (Alpine could receive work)? (owner 2026-12-02)
