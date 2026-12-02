@@ -1,0 +1,356 @@
+<title>Organizer Inbox</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Organizer › Inbox in the Hearth theme, plus the top-bar Messages icon, the Dashboard panel and Admin › Inbox Topics.
+   Layout: views + topics rail | message list | message pane (like Organizer › Tasks). */
+:root{--bg:#f5f3f0;--surface:#fffefc;--side:#ede9e3;--line:#e1dbd3;--line2:#cfc7bc;--text:#1e1915;--text2:#544a41;--text3:#7a6e63;--accent:#a3451c;--accent-fg:#fff;--pos:#2d6e3e;--warn:#8f5a00;--info:#2a5fa8;--neg:#b3312a;--focus:#a3451c;--top:#fffefc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--warn:#e0aa4a;--info:#7fb0ee;--neg:#ee8177;--focus:#e58d60;--top:#1f1b17;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--warn:#e0aa4a;--info:#7fb0ee;--neg:#ee8177;--focus:#e58d60;--top:#1f1b17;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.wrap{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font-size:18px;font-weight:600;margin:0}
+.sect{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin:0 0 6px}
+.muted{color:var(--text3)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 2px rgb(0 0 0 / .04);min-width:0}
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--line2);background:var(--surface);font-weight:500;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.sm{height:28px;padding:0 10px;font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:0 8px;height:20px;border-radius:10px;border:1px solid var(--line2);white-space:nowrap;color:var(--text2)}
+.pill.new{color:var(--info);border-color:color-mix(in srgb,var(--info) 40%,transparent);background:color-mix(in srgb,var(--info) 8%,transparent)}
+.pill.call{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.pill.known{color:var(--pos);border-color:color-mix(in srgb,var(--pos) 40%,transparent);background:color-mix(in srgb,var(--pos) 8%,transparent)}
+.pill.err{color:var(--neg);border-color:color-mix(in srgb,var(--neg) 40%,transparent)}
+
+/* top bar */
+.topbar{height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--top);border:1px solid var(--line);border-radius:8px;position:relative}
+.brand{font-weight:700}
+.env{font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;color:var(--info);background:color-mix(in srgb,var(--info) 12%,transparent)}
+.menus{display:flex;gap:18px;color:var(--text2);font-weight:500;margin-left:16px}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.iconbtn{width:36px;height:36px;border-radius:8px;border:0;background:none;display:grid;place-items:center;cursor:pointer;position:relative;color:var(--text2)}
+.iconbtn:hover{background:var(--side)}
+.iconbtn .ico{width:20px;height:20px}
+.badge{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--neg);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;border:2px solid var(--top)}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--side);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--text2)}
+.drop{position:absolute;right:56px;top:52px;width:380px;max-width:calc(100vw - 48px);z-index:5}
+.drop .dh{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:600}
+.drop .it{display:block;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.drop .it:hover{background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.drop .df{padding:8px 12px;text-align:center}
+.drop .df a{color:var(--accent);font-weight:500;text-decoration:none}
+.l1{display:flex;gap:8px;align-items:center}
+.l1 .who{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.l1 .when{font-size:12px;color:var(--text3)}
+.l2{font-size:13px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* inbox */
+.page-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr) 420px;gap:12px;height:600px}
+.rail{padding:8px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.rail .sec{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);padding:10px 8px 4px}
+.nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:6px;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+.nav:hover{background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.nav.sel{background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:500}
+.nav .n{margin-left:auto;font-size:12px;color:var(--text3)}
+.nav .n.b{color:var(--info);font-weight:600}
+.main{display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;border-bottom:1px solid var(--line);min-height:40px}
+.ph h2{font-size:14px;font-weight:600;margin:0}
+.search{flex:1;min-width:140px;height:32px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);padding:0 10px}
+.list{overflow:auto;flex:1}
+.row{padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px}
+.row:hover{background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.row.sel{background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
+.row .unread{width:8px;height:8px;border-radius:50%;background:var(--info);margin-top:6px;flex:none}
+.row .unread.off{background:transparent}
+.row .b{flex:1;min-width:0}
+.row.isnew .who{font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.detail{display:flex;flex-direction:column;min-height:0}
+.dh2{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.dh2 .t{font-size:16px;font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.dbody{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 12px;font-size:13px}
+.kv dt{color:var(--text3)}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.kv a{color:var(--accent);text-decoration:none;font-weight:500}
+.msg{white-space:pre-wrap;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:color-mix(in srgb,var(--side) 35%,var(--surface))}
+.lab{display:block;font-size:12px;font-weight:600;color:var(--text3);margin-bottom:4px}
+.sel-in{height:32px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);padding:0 8px;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.foot{padding:8px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--text3)}
+
+/* dashboard */
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.dpanel .dhd{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--line)}
+.dpanel .dhd b{font-weight:600}
+.dpanel .dhd a{color:var(--accent);font-weight:500;text-decoration:none;font-size:13px}
+.dpanel table{width:100%;border-collapse:collapse;font-size:13px}
+.dpanel td{padding:6px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.dpanel tr:hover td{background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.ghost{opacity:.55}
+
+/* setup */
+.tablewrap{overflow-x:auto}
+table.grid{width:100%;border-collapse:collapse;font-size:13px;min-width:980px}
+.grid th{font-size:12px;font-weight:600;color:var(--text3);background:color-mix(in srgb,var(--side) 50%,var(--surface));padding:6px 8px;text-align:center;vertical-align:bottom;border-bottom:1px solid var(--line)}
+.grid td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.grid td.c{text-align:center}
+.grid input[type=text]{height:30px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);padding:0 8px;width:100%}
+.grid input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+.grip{color:var(--text3);cursor:grab;user-select:none}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);font-size:12px;font-weight:500}
+.chip button{border:0;background:none;padding:0;cursor:pointer;color:var(--text3);line-height:1}
+.addchip{height:24px;border:1px dashed var(--line2);border-radius:12px;background:none;font-size:12px;padding:0 8px;cursor:pointer;color:var(--text2)}
+.trash{border:0;background:none;color:var(--text3);cursor:pointer}
+.trash:hover{color:var(--neg)}
+.trash[disabled]{opacity:.4;cursor:not-allowed}
+.sethead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.sethead .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+/* notes */
+.notes table{width:100%;border-collapse:collapse;font-size:13px}
+.notes td,.notes th{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.notes th{font-size:12px;color:var(--text3);font-weight:600}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:9px;border:1px solid var(--line2);color:var(--text2)}
+@media (max-width:1100px){.app{grid-template-columns:200px minmax(0,1fr);height:auto}.detail{grid-column:1/-1}.list{max-height:420px}.menus{display:none}}
+@media (max-width:640px){.app{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.drop{right:8px}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9M10 13h4"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="m9 17-5-5 5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <h1>Inbox: mockup</h1>
+    <p class="muted" style="margin:4px 0 0">Organizer › Inbox, the Messages icon in the top bar, the Dashboard panel and the topic setup. Sample messages are made up. Click a message, a view or the envelope to try it.</p>
+  </header>
+
+  <!-- 1. top bar -->
+  <section>
+    <p class="sect">1 · Top bar: Messages icon</p>
+    <div class="topbar">
+      <span class="brand">OrderNexa</span><span class="env">LOCAL</span>
+      <nav class="menus"><span>Customers</span><span>Inventory</span><span>Operations</span><span>Financials</span><span>Organizer</span></nav>
+      <div class="tb-right">
+        <button class="iconbtn" id="envBtn" aria-label="Messages: 3 new" aria-expanded="true" aria-controls="drop">
+          <svg class="ico"><use href="#i-mail"/></svg><span class="badge">3</span>
+        </button>
+        <span class="avatar">GM</span>
+      </div>
+      <div class="panel drop" id="drop">
+        <div class="dh"><span>Messages · 3 new</span><span class="muted" style="font-weight:400;font-size:12px">for you and your roles</span></div>
+        <div id="dropList"></div>
+        <div class="df"><a href="#inbox">Open Inbox</a></div>
+      </div>
+    </div>
+    <div style="height:290px"></div>
+  </section>
+
+  <!-- 2. inbox -->
+  <section id="inbox">
+    <p class="sect">2 · Organizer › Inbox</p>
+    <div class="page-head"><h1>Inbox</h1><span class="muted">Messages from the website Contact us form (and, later, the customer portal).</span></div>
+    <div class="app">
+      <aside class="panel rail" id="rail" aria-label="Inbox views"></aside>
+      <div class="panel main">
+        <div class="ph">
+          <h2 id="viewTitle">For me and my roles</h2>
+          <input class="search" id="q" placeholder="Search name, company, email, order no." aria-label="Search messages">
+        </div>
+        <div class="list" id="list" role="listbox" aria-label="Messages"></div>
+      </div>
+      <article class="panel detail" id="detail" aria-live="polite"></article>
+    </div>
+  </section>
+
+  <!-- 3. dashboard -->
+  <section>
+    <p class="sect">3 · Dashboard panel</p>
+    <div class="dash">
+      <div class="panel dpanel">
+        <div class="dhd"><b>New messages <span class="pill new" style="margin-left:6px">3</span></b><a href="#inbox">Open Inbox</a></div>
+        <table id="dashTable"></table>
+      </div>
+      <div class="panel dpanel ghost" aria-hidden="true">
+        <div class="dhd"><b>Today's Orders</b><span class="muted">existing panel</span></div>
+        <table><tr><td>…</td></tr><tr><td>…</td></tr><tr><td>…</td></tr></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. setup -->
+  <section>
+    <p class="sect">4 · Admin › Company Settings › Inbox Topics</p>
+    <div class="panel">
+      <div class="sethead">
+        <b>Inbox Topics</b><span class="muted">What visitors pick under Topic, who sees each topic and who is emailed.</span>
+        <div class="right"><span class="muted" id="unsaved"></span><button class="btn">Cancel</button><button class="btn pri">Save</button></div>
+      </div>
+      <div class="sethead" style="border-bottom:0;padding-bottom:0">
+        <span class="muted" style="font-size:12px">Drag ⋮⋮ to set the order: the first topic is the form's default.</span>
+        <div class="right"><button class="btn sm">+ Topic</button></div>
+      </div>
+      <div class="tablewrap">
+        <table class="grid" id="topicGrid">
+          <thead><tr>
+            <th style="width:28px"></th><th style="text-align:center">Topic</th><th>Website</th><th>Portal</th><th>Asks<br>order no.</th><th>Company<br>required</th>
+            <th>Roles who see it</th><th>Also email</th><th>Messages</th><th>Active</th><th style="width:36px"></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- notes -->
+  <section class="panel notes">
+    <div style="padding:10px 12px;font-weight:600">What changes</div>
+    <table>
+      <tr><th>Change</th><th>Kind</th><th>Notes</th></tr>
+      <tr><td>Organizer › Inbox (new screen)</td><td><span class="tag">layout</span> <span class="tag">workflow</span></td><td>Views: For me and my roles (default), Assigned to me, All, Unassigned, Call backs, Archived; then one line per topic with its new count. Opening a message marks it Read. Actions: Reply by email (opens the sender's address), Call (tel: link for call backs), Assign to (a staff member), Topic (move it), Archive / Restore, Mark unread.</td></tr>
+      <tr><td>Who sees a message</td><td><span class="tag">data</span></td><td>A message is visible to the roles set on its topic, to the staff member it is assigned to, and to company administrators. No roles on a topic = administrators only. Needs a new table, topic → roles (approval for the cloud), and a new Company Roles checkbox "Inbox" so the menu entry shows.</td></tr>
+      <tr><td>Messages icon (top bar, every page)</td><td><span class="tag">layout</span></td><td>Envelope left of the avatar, red badge = New messages for me or my roles (hidden at 0, "9+" above 9). Click: the latest 5 and Open Inbox. Refreshes when a page opens and every few minutes.</td></tr>
+      <tr><td>Dashboard panel</td><td><span class="tag">layout</span></td><td>"New messages" with the count: topic, name and company, when, Call back flag; a row opens the message. Shown only to people who can see the inbox; nothing new shows "No new messages".</td></tr>
+      <tr><td>Inbox Topics setup (Admin › Company Settings)</td><td><span class="tag">layout</span> <span class="tag">data</span></td><td>One grid: order (drag), name, Website, Portal, Asks order no., Company required, Roles who see it, Also email (addresses, comma separated), message count, Active, trash can (only when no messages use it). Cancel / Save top right. Emails go to the topic's addresses plus everyone in its roles? See question 2.</td></tr>
+      <tr><td>Email to the bakery</td><td><span class="tag">workflow</span></td><td>Unchanged: still sent to the topic's addresses (info@alpinebakerynj.com today), Reply-To the visitor.</td></tr>
+    </table>
+    <div style="padding:10px 12px" class="muted">Open questions: 1) Should "Mark read" be per person (each staff member has their own read state) or shared (once anyone opens it, it is read for all)? Shared is simpler and matches a shared mailbox. 2) Should everyone in a topic's roles also get the email, or only the addresses in "Also email"? 3) Reply inside the app (sent from the bakery, saved in the thread) later, or only Reply by email for now?</div>
+  </section>
+</div>
+
+<script>
+const M = [
+  { id: 1, status: 'NEW', topic: 'Delivery', name: 'Maria Lopez', company: 'Hudson Grill', email: 'maria@hudsongrill.test', phone: '(201) 555-0147', when: 'Today 8:12 AM', ago: '12 min', order: '418230', current: true, known: 'Hudson Grill (11240)', reply: 'CALL', best: 'before 11 am', msg: 'Two trays of brioche buns missing from this morning\'s delivery. Can someone call me?', roles: 'Office', assigned: '' },
+  { id: 2, status: 'NEW', topic: 'New Account Inquiry', name: 'Daniel Kim', company: 'Kim\'s Kitchen', email: 'dan@kimskitchen.test', phone: '', when: 'Today 7:40 AM', ago: '44 min', order: '', current: false, known: null, reply: 'EMAIL', best: '', msg: 'Hi, I\'m interested in buying your products for my business.\nProducts I\'m interested in: ciabatta, pretzel rolls\nAbout how much per week: 20 dozen\nDelivery area / town: Hoboken', roles: 'Sales', assigned: '' },
+  { id: 3, status: 'NEW', topic: 'Billing / invoices', name: 'Priya Shah', company: 'Liberty Catering', email: 'ap@libertycatering.test', phone: '(973) 555-0110', when: 'Yesterday 4:55 PM', ago: '1 day', order: '417905', current: true, known: null, reply: 'EMAIL', best: '', msg: 'Invoice for order 417905 shows 30 baguettes, we received 24. Please send a corrected invoice.', roles: 'Office', assigned: 'Glen Mora' },
+  { id: 4, status: 'READ', topic: 'Samples', name: 'Tom Reyes', company: 'Reyes Deli', email: 'tom@reyesdeli.test', phone: '', when: 'Mon 11:02 AM', ago: '2 days', order: '', current: false, known: null, reply: 'EMAIL', best: '', msg: 'Could we get samples of the 9 grain demi baguette? We open a second location next month.', roles: 'Sales', assigned: '' },
+  { id: 5, status: 'ARCHIVED', topic: 'Orders', name: 'Ana Ruiz', company: 'Cafe Sol', email: 'ana@cafesol.test', phone: '', when: 'Nov 28', ago: '4 days', order: '416877', current: true, known: 'Cafe Sol (10388)', reply: 'EMAIL', best: '', msg: 'Please add 2 dozen kaiser rolls to Saturday\'s order.', roles: 'Office', assigned: '' },
+];
+const TOPICS = [
+  { name: 'New Account Inquiry', web: true, portal: false, order: false, company: false, roles: ['Sales'], also: 'info@alpinebakerynj.com', count: 1 },
+  { name: 'Orders', web: true, portal: true, order: true, company: true, roles: ['Office'], also: 'info@alpinebakerynj.com', count: 1 },
+  { name: 'Billing / invoices', web: true, portal: true, order: true, company: true, roles: ['Office', 'Company Administrator'], also: 'info@alpinebakerynj.com', count: 1 },
+  { name: 'Samples', web: true, portal: true, order: true, company: true, roles: ['Sales'], also: 'info@alpinebakerynj.com', count: 1 },
+  { name: 'Delivery', web: true, portal: true, order: true, company: true, roles: ['Office', 'Drivers'], also: 'info@alpinebakerynj.com', count: 1 },
+  { name: 'Other / not sure', web: true, portal: true, order: true, company: false, roles: [], also: 'info@alpinebakerynj.com', count: 0 },
+];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let view = 'mine', sel = 1;
+const VIEWS = [['mine', 'For me and my roles'], ['me', 'Assigned to me'], ['all', 'All'], ['un', 'Unassigned'], ['call', 'Call backs'], ['arch', 'Archived']];
+function inView(m, v) {
+  if (v === 'arch') return m.status === 'ARCHIVED';
+  if (m.status === 'ARCHIVED') return false;
+  if (v === 'me') return m.assigned === 'Glen Mora';
+  if (v === 'un') return !m.assigned;
+  if (v === 'call') return m.reply === 'CALL';
+  if (v.startsWith('t:')) return m.topic === v.slice(2);
+  return true;
+}
+const newCount = (f) => M.filter((m) => m.status === 'NEW' && f(m)).length;
+function tags(m) {
+  return `<span class="pill">${esc(m.topic)}</span>${m.status === 'NEW' ? '<span class="pill new">New</span>' : ''}${m.reply === 'CALL' ? '<span class="pill call">Call back</span>' : ''}${m.known ? '<span class="pill known">Known contact</span>' : m.current ? '<span class="pill">Says current customer</span>' : ''}`;
+}
+function render() {
+  const rail = document.getElementById('rail');
+  rail.innerHTML = '<div class="sec">Views</div>' + VIEWS.map(([k, l]) => {
+    const n = k === 'arch' ? '' : newCount((m) => inView(m, k));
+    return `<button class="nav ${view === k ? 'sel' : ''}" data-v="${k}">${l}<span class="n ${n ? 'b' : ''}">${n || ''}</span></button>`;
+  }).join('') + '<div class="sec">Topics</div>' + TOPICS.map((t) => {
+    const k = 't:' + t.name, n = newCount((m) => m.topic === t.name);
+    return `<button class="nav ${view === k ? 'sel' : ''}" data-v="${esc(k)}">${esc(t.name)}<span class="n ${n ? 'b' : ''}">${n || ''}</span></button>`;
+  }).join('');
+  const title = (VIEWS.find(([k]) => k === view) || [0, view.slice(2)])[1];
+  document.getElementById('viewTitle').textContent = title;
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const rows = M.filter((m) => inView(m, view) && (!q || [m.name, m.company, m.email, m.order].join(' ').toLowerCase().includes(q)));
+  document.getElementById('list').innerHTML = rows.length ? rows.map((m) => `
+    <div class="row ${m.id === sel ? 'sel' : ''} ${m.status === 'NEW' ? 'isnew' : ''}" data-id="${m.id}" role="option" aria-selected="${m.id === sel}" tabindex="0">
+      <span class="unread ${m.status === 'NEW' ? '' : 'off'}"></span>
+      <div class="b"><div class="l1"><span class="who">${esc(m.name)}${m.company ? ' · ' + esc(m.company) : ''}</span><span class="when">${esc(m.when)}</span></div>
+      <div class="l2">${esc(m.msg.split('\n')[0])}</div><div class="tags">${tags(m)}</div></div>
+    </div>`).join('') : '<p class="muted" style="padding:16px">No messages here.</p>';
+  const m = M.find((x) => x.id === sel);
+  document.getElementById('detail').innerHTML = !m ? '<p class="muted" style="padding:16px">Pick a message.</p>' : `
+    <div class="dh2">
+      <div class="t">${esc(m.name)}${m.company ? ' · ' + esc(m.company) : ''}</div>
+      <div class="tags" style="margin:0">${tags(m)}</div>
+      <div class="acts">
+        <a class="btn sm pri" href="#inbox"><svg class="ico"><use href="#i-reply"/></svg>Reply by email</a>
+        ${m.phone ? `<a class="btn sm" href="#inbox"><svg class="ico"><use href="#i-phone"/></svg>Call</a>` : ''}
+        <button class="btn sm" data-act="arch"><svg class="ico"><use href="#i-archive"/></svg>${m.status === 'ARCHIVED' ? 'Restore' : 'Archive'}</button>
+        ${m.status === 'READ' ? '<button class="btn sm" data-act="unread">Mark unread</button>' : ''}
+      </div>
+    </div>
+    <div class="dbody">
+      <div class="msg">${esc(m.msg)}</div>
+      <dl class="kv">
+        <dt>Received</dt><dd>${esc(m.when)} · website Contact us</dd>
+        <dt>Email</dt><dd>${esc(m.email)}</dd>
+        <dt>Phone</dt><dd>${m.phone ? esc(m.phone) : '<span class="muted">none</span>'}</dd>
+        <dt>Answer by</dt><dd>${m.reply === 'CALL' ? 'Call back' + (m.best ? ', best ' + esc(m.best) : '') : 'Email'}</dd>
+        <dt>Current customer</dt><dd>${m.current ? 'Yes' : 'No'}</dd>
+        <dt>Registered contact</dt><dd>${m.known ? `<a href="#inbox">${esc(m.known)}</a> <span class="muted">(opens the customer)</span>` : '<span class="muted">Not matched</span>'}</dd>
+        ${m.order ? `<dt>Existing Order No.</dt><dd><a href="#inbox">${esc(m.order)}</a> <span class="muted">(opens the order)</span></dd>` : ''}
+        <dt>Emailed to</dt><dd>info@alpinebakerynj.com</dd>
+      </dl>
+      <div class="two">
+        <div><label class="lab" for="asg">Assigned to</label><select class="sel-in" id="asg"><option ${!m.assigned ? 'selected' : ''}>Nobody (topic roles)</option><option ${m.assigned === 'Glen Mora' ? 'selected' : ''}>Glen Mora</option><option>Maria (Office)</option><option>Joe (Sales)</option></select></div>
+        <div><label class="lab" for="tp">Topic</label><select class="sel-in" id="tp">${TOPICS.map((t) => `<option ${t.name === m.topic ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
+      </div>
+      <p class="muted" style="margin:0;font-size:12px">Seen by: ${esc(m.roles)}${m.assigned ? ', ' + esc(m.assigned) : ''} and company administrators.</p>
+    </div>
+    <div class="foot">Opening a message marks it Read for everyone (question 1).</div>`;
+  const news = M.filter((x) => x.status === 'NEW');
+  document.getElementById('dropList').innerHTML = news.slice(0, 5).map((x) => `
+    <a class="it" href="#inbox" data-open="${x.id}"><div class="l1"><span class="who">${esc(x.name)}${x.company ? ' · ' + esc(x.company) : ''}</span><span class="when">${esc(x.ago)}</span></div>
+    <div class="l2">${esc(x.topic)}${x.reply === 'CALL' ? ' · Call back' : ''} · ${esc(x.msg.split('\n')[0])}</div></a>`).join('') || '<p class="muted" style="padding:12px;margin:0">No new messages.</p>';
+  document.querySelector('.badge').textContent = news.length || '';
+  document.querySelector('.badge').hidden = !news.length;
+  document.getElementById('dashTable').innerHTML = news.length ? news.slice(0, 5).map((x) => `
+    <tr data-open="${x.id}" style="cursor:pointer"><td><b>${esc(x.name)}</b>${x.company ? ' · ' + esc(x.company) : ''}<div class="muted">${esc(x.topic)}${x.reply === 'CALL' ? ' · <span style="color:var(--warn);font-weight:500">Call back</span>' : ''}</div></td><td style="text-align:right;white-space:nowrap" class="muted">${esc(x.ago)}</td></tr>`).join('')
+    : '<tr><td class="muted">No new messages.</td></tr>';
+}
+function renderTopics() {
+  document.querySelector('#topicGrid tbody').innerHTML = TOPICS.map((t, i) => `
+    <tr>
+      <td class="c"><span class="grip" title="Drag to reorder, or Alt+Up / Alt+Down" tabindex="0" aria-label="Drag to reorder, or Alt+Up / Alt+Down">⋮⋮</span></td>
+      <td style="min-width:170px"><input type="text" id="tn${i}" value="${esc(t.name)}" aria-label="Topic name"></td>
+      <td class="c"><input type="checkbox" ${t.web ? 'checked' : ''} aria-label="Website"></td>
+      <td class="c"><input type="checkbox" ${t.portal ? 'checked' : ''} aria-label="Portal"></td>
+      <td class="c"><input type="checkbox" ${t.order ? 'checked' : ''} aria-label="Asks order no."></td>
+      <td class="c"><input type="checkbox" ${t.company ? 'checked' : ''} aria-label="Company required"></td>
+      <td style="min-width:220px"><div class="chips">${t.roles.map((r) => `<span class="chip">${esc(r)}<button aria-label="Remove ${esc(r)}">×</button></span>`).join('') || '<span class="muted" style="font-size:12px">Administrators only</span>'}<button class="addchip">+ Role</button></div></td>
+      <td style="min-width:200px"><input type="text" id="ta${i}" value="${esc(t.also)}" aria-label="Also email"></td>
+      <td class="c">${t.count}</td>
+      <td class="c"><input type="checkbox" checked aria-label="Active"></td>
+      <td class="c"><button class="trash" ${t.count ? 'disabled title="In use on ' + t.count + ' message: clear Active instead"' : 'title="Delete topic"'} aria-label="Delete topic"><svg class="ico"><use href="#i-trash"/></svg></button></td>
+    </tr>`).join('');
+}
+document.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-v]'); if (v) { view = v.dataset.v; const f = M.find((m) => inView(m, view)); sel = f ? f.id : 0; render(); return; }
+  const r = e.target.closest('.row[data-id]'); if (r) { sel = +r.dataset.id; const m = M.find((x) => x.id === sel); if (m.status === 'NEW') m.status = 'READ'; render(); return; }
+  const o = e.target.closest('[data-open]'); if (o) { sel = +o.dataset.open; view = 'mine'; const m = M.find((x) => x.id === sel); if (m.status === 'NEW') m.status = 'READ'; render(); return; }
+  const a = e.target.closest('[data-act]'); if (a) { const m = M.find((x) => x.id === sel); if (a.dataset.act === 'arch') m.status = m.status === 'ARCHIVED' ? 'READ' : 'ARCHIVED'; if (a.dataset.act === 'unread') m.status = 'NEW'; render(); return; }
+  if (e.target.closest('#envBtn')) { const d = document.getElementById('drop'); d.hidden = !d.hidden; e.target.closest('#envBtn').setAttribute('aria-expanded', String(!d.hidden)); }
+});
+document.addEventListener('keydown', (e) => { const r = e.target.closest && e.target.closest('.row[data-id]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } });
+document.getElementById('q').addEventListener('input', render);
+render(); renderTopics();
+</script>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { ArrowRight, Award, Wheat } from 'lucide-react';
+import { ArrowRight, Award } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ContactDialog } from '@/components/features/home/ContactDialog';
 
 export function HeroSection() {
   return (
@@ -22,7 +23,7 @@ export function HeroSection() {
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 backdrop-blur-sm">
             <Award className="h-3.5 w-3.5 text-amber-300" />
             <span className="text-xs font-medium text-white/90 tracking-wide uppercase">
-              European Artisan Tradition Since 1987
+              Wholesale Bakery · Union City, NJ · Since 1997
             </span>
           </div>
 
@@ -30,39 +31,38 @@ export function HeroSection() {
             className="mb-6 text-5xl font-bold leading-tight tracking-tight text-white sm:text-6xl lg:text-7xl"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
           >
-            Baked with{' '}
-            <em className="not-italic text-amber-300">Patience.</em>
-            <br />
-            Delivered with Pride.
+            Where quality meets{' '}
+            <em className="not-italic text-amber-300">craftsmanship.</em>
           </h1>
 
           <p className="mb-10 text-lg text-white/75 leading-relaxed max-w-lg">
-            Slow-fermented sourdoughs, hand-laminated viennoiseries, and stone-baked artisan loaves.
-            Crafted daily for the finest restaurants, hotels, and food service businesses.
+            Elevate your menu with our artisanal quality. European-style breads delivered fresh every day
+            to restaurants, hotels, cafés and caterers across the New York City metro area.
           </p>
 
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button asChild size="lg" className="bg-amber-600 hover:bg-amber-700 text-white border-0 font-medium group">
               <Link href="/login">
-                Order Now
+                Log in to order
                 <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
             </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:border-white/50 backdrop-blur-sm"
-            >
-              <Link href="/#products">View Products</Link>
-            </Button>
+            <ContactDialog>
+              <Button
+                size="lg"
+                variant="outline"
+                className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:border-white/50 backdrop-blur-sm"
+              >
+                Contact us
+              </Button>
+            </ContactDialog>
           </div>
 
           <div className="mt-12 flex items-center gap-8 border-t border-white/15 pt-8">
             {[
-              { value: '200+', label: 'B2B Clients' },
-              { value: '40+', label: 'Artisan Products' },
-              { value: '6 days', label: 'Weekly Delivery' },
+              { value: '1997', label: 'Baking since' },
+              { value: 'Daily', label: 'Fresh delivery' },
+              { value: 'NYC', label: 'Metro area' },
             ].map((stat) => (
               <div key={stat.label} className="text-white">
                 <div

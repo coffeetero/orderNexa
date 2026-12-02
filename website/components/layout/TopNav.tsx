@@ -51,6 +51,7 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { APP_NAME, APP_VERSION } from '@/lib/version';
 import { EnvBadge } from '@/components/layout/EnvBadge';
+import { InboxEnvelope } from '@/components/layout/InboxEnvelope';
 
 const supabase = createClient();
 
@@ -235,10 +236,7 @@ export function TopNav({
       {/* Right-hand controls */}
       <div className="flex items-center gap-1">
         {healthHref && <HealthHeart href={healthHref} />}
-        <Button variant="ghost" size="icon" className="relative hidden h-9 w-9 text-muted-foreground sm:inline-flex" aria-label="Notifications">
-          <Bell className="h-4 w-4" />
-          <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-primary" />
-        </Button>
+        <InboxEnvelope tenantId={tenantId} />
         <ThemeToggle />
 
         <DropdownMenu>

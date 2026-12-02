@@ -6,6 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import { SecurityTodo, type SecuritySignal } from '@/components/features/dashboard/SecurityTodo';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentTenantId } from '@/lib/supabase/tenant';
+import { inboxLink, timeAgo, type InboxBadge } from '@/lib/organizer/inbox';
 
 interface TodayOrder { order_id: number; order_number: string; customer_name: string | null; production_code: string | null; quantity: number | null; amount: number | null; line_count?: number; status?: string }
 interface TodayOrders { today: string; order_count: number; total_amount: number; orders: TodayOrder[] }
@@ -143,14 +144,16 @@ export default async function TenantDashboardPage() {
   const supabase = await createClient();
   const tenantId = await getCurrentTenantId();
   if (tenantId !== null) void loadAr(tenantId);   // start the AR read now; its panels wait for it, the rest of the page does not
-  const [areasRes, ordersRes, todoRes, metricsRes] = tenantId === null
-    ? [null, null, null, null]
+  const [areasRes, ordersRes, todoRes, metricsRes, inboxRes] = tenantId === null
+    ? [null, null, null, null, null]
     : await Promise.all([
         supabase.rpc('fnd_my_areas'),
         supabase.rpc('om_orders_today_get', { p_tenant_id: tenantId, p_limit: 8 }),
         supabase.rpc('fnd_todos_get', { p_tenant_id: tenantId }),
         supabase.rpc('om_dashboard_metrics_get', { p_tenant_id: tenantId }),
+        supabase.rpc('fnd_inbox_badge_get', { p_tenant_id: tenantId }),
       ]);
+  const inbox = (inboxRes?.data ?? null) as InboxBadge | null;
   const areas = Array.isArray(areasRes?.data) ? (areasRes!.data as string[]) : [];
   const todays = (ordersRes?.data ?? null) as TodayOrders | null;
   const m = (metricsRes?.data ?? null) as Metrics | null;
@@ -226,6 +229,27 @@ export default async function TenantDashboardPage() {
               </li>
             ))}
           </ul>
+        </Panel>
+      )}
+
+      {inbox?.enabled && (
+        <Panel title="New messages" sub={inbox.new_count > 0 ? `${inbox.new_count} for you and your roles` : undefined} href="/organizer/inbox" linkLabel="Open Inbox">
+          {inbox.latest.length === 0 ? <p className={EMPTY}>No new messages.</p> : (
+            <ul className="divide-y divide-border">
+              {inbox.latest.map((x) => (
+                <li key={x.inbox_message_id}>
+                  <Link href={inboxLink(x.inbox_message_id)} className="flex items-baseline gap-3 px-4 py-1.5 text-sm hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                    <span className="min-w-0 flex-1 truncate"><span className="font-medium">{x.sender_name}</span>{x.company_name ? ` · ${x.company_name}` : ''}
+                      <span className="text-muted-foreground"> · {x.topic_name}</span>
+                      {x.reply_preference === 'CALL' && <span className="ml-2 rounded bg-warning-soft px-1.5 py-0.5 text-xs font-medium text-warning">Call back</span>}
+                    </span>
+                    <span className="hidden min-w-0 flex-1 truncate text-muted-foreground md:block">{x.first_line}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(x.received_at)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
       )}
 

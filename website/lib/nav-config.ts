@@ -178,10 +178,11 @@ export const tenantNav: NavMenu[] = [
   },
   {
     label: 'Organizer',
-    requiresAnyArea: ['organizer.sheets', 'organizer.contacts', 'organizer.calendar', 'organizer.tasks'],
+    requiresAnyArea: ['organizer.inbox', 'organizer.sheets', 'organizer.contacts', 'organizer.calendar', 'organizer.tasks'],
     groups: [
       {
         items: [
+          { label: 'Inbox', href: '/organizer/inbox', area: 'organizer.inbox' },
           { label: 'Sheets', href: '/organizer/sheets', area: 'organizer.sheets' },
           { label: 'Documents', href: '/organizer/documents', soon: true },
           { label: 'Calendar', href: '/organizer/calendar', area: 'organizer.calendar' },
@@ -222,6 +223,7 @@ export const tenantNav: NavMenu[] = [
           { label: 'Users', href: '/admin/users', area: 'admin.users' },
           { label: 'Phone & Messaging', href: '/admin/channels', area: 'admin.channels' },
           { label: 'Email Orders', href: '/admin/email-orders', area: 'admin.channels' }, // order files emailed in (backlog 20)
+          { label: 'Inbox Topics', href: '/admin/inbox-topics', area: 'admin.channels' }, // Contact us topics, who sees them, who is emailed
           { label: 'Lookup Codes', href: '/admin/lookup-codes', area: 'admin.production' }, // code lists for items, customers, orders (2026-11-29)
           {
             label: 'Item Setup', // item categories, units of measure and boxes: their own tables (owner decision 2026-11-29)

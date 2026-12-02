@@ -13,8 +13,9 @@ const supabase = createClient();
 
 const navLinks = [
   { label: 'Home', href: '/' },
-  { label: 'New Products', href: '/#products' },
+  { label: 'Products', href: '/#products' },
   { label: 'About Us', href: '/#about' },
+  { label: 'Contact', href: '/#contact' },
 ];
 
 export function Navbar() {
