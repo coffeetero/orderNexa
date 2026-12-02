@@ -154,10 +154,6 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
     <div className="mx-auto max-w-6xl space-y-4 p-2 sm:p-3">
       <div>
         <h1 className="text-2xl font-semibold">Import Orders</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Upload a customer&rsquo;s order file, or work the order files customers email in. Each row is checked and priced from the customer&rsquo;s pricing book;
-          the orders stay out of production until you approve them. A file becomes one import per production date and time; uploading again for the same customer, date and time replaces an import that is not approved yet.
-        </p>
       </div>
 
       <div role="tablist" aria-label="Import source" className="flex gap-1 border-b">
@@ -192,13 +188,11 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
           <Button onClick={upload} disabled={busy || !account || !file || !code} className="gap-1.5"><Upload className="h-4 w-4" />{busy ? 'Working…' : 'Upload'}</Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Standard columns: Cus no, Customer, Dept/Event, Production date, Production time, PO Number, Item no, Item description, Qty, Prep Options, Notes, and an optional last row Total, &lt;qty&gt;.
-          Every row needs its production date and time (e.g. MORNING or AM); Prep Options are names separated by commas (sliced,bagged).{' '}
+          Customer is determined from the selected customer.{' '}
           <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Download className="h-3.5 w-3.5" />Download the template
+            <Download className="h-3.5 w-3.5" />Download Sample Template
           </button>
         </p>
-        <p className="text-xs text-muted-foreground">Six-column files (Cus no, Customer, Department/Event, Item no, Item description, Qty, the Export Orders layout) still work and use the production date and code picked above. A header row is optional. Customer may be blank; when filled it is compared with the customer&rsquo;s name. Rows with different Dept/Events or PO numbers become separate orders; in the standard layout a Dept/Event that is a department&rsquo;s number or name puts the row on that department. Customer numbers must be the account or its departments and sites; a blank Cus no means the account picked above (for emailed files: the sender&rsquo;s customer).</p>
         {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       </CardContent></Card>
 
