@@ -18,7 +18,7 @@ type Address = {
   geocode_status: string | null; latitude: number | null; longitude: number | null;
 };
 type Addresses = { pickup: boolean; inherited_from: { customer_id: number; customer_name: string } | null; addresses: Address[]; missing_bill: boolean; missing_ship: boolean };
-type Point = { contact_point_id: number | null; type: string; value: string; label: string; sequence: number; is_primary: boolean; is_active?: boolean; do_not_contact?: boolean; use_as_shipping?: boolean; country_dial_code?: string };
+type Point = { contact_point_id: number | null; type: string; value: string; label: string; sequence: number; is_primary: boolean; is_active?: boolean; do_not_contact?: boolean; use_as_shipping?: boolean; country_dial_code?: string; can_send_orders?: boolean };
 type Contact = { contact_id: number; contact_type: string; card_name: string; display_name: string; first_name: string; last_name: string; job_title: string; department: string; is_primary: boolean; contact_points: Point[] };
 type Note = { note_id: number; note_title: string | null; note_text: string; note_type: string | null; is_important: boolean; is_pinned: boolean; visibility: string; author_name: string; created_at: string };
 
@@ -412,12 +412,21 @@ export const CustomerContactRecords = forwardRef<CustomerContactsTabHandle, { te
                       <div className="flex flex-col gap-1.5">
                         <span className="text-xs font-semibold text-muted-foreground">Phone, email…</span>
                         {f.points.map((p, i) => (
-                          <div key={i} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[110px_minmax(0,50%)_auto]">
+                          <div key={i}>
+                          <div className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[110px_minmax(0,50%)_auto]">
                             <select aria-label="Type" value={p.type} onChange={(e) => setPt(i, { type: e.target.value })} className="h-8 rounded-md border border-input bg-transparent px-2 text-sm">
                               {PERSON_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
                             </select>
                             <Input className="h-8" aria-label={TYPE_LABEL[p.type] ?? 'Value'} value={p.value} onChange={(e) => setPt(i, { value: e.target.value })} />
                             <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0" title="Remove" onClick={() => setF({ points: f.points.filter((_, k) => k !== i) })}><Trash2 className="h-4 w-4" /></Button>
+                          </div>
+                          {/* email orders (backlog 20): only approved addresses may send orders by email */}
+                          {p.type === 'EMAIL' && (
+                            <label className="ml-[118px] mt-1 flex w-fit cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                              <input type="checkbox" className="h-3.5 w-3.5 accent-[hsl(var(--primary))]" checked={!!p.can_send_orders} onChange={(e) => setPt(i, { can_send_orders: e.target.checked })} />
+                              Approved to send orders by email
+                            </label>
+                          )}
                           </div>
                         ))}
                         <div><Button type="button" variant="ghost" size="sm" className="h-7 gap-1 text-xs"
