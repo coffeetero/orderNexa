@@ -52,6 +52,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { APP_NAME, APP_VERSION } from '@/lib/version';
 import { EnvBadge } from '@/components/layout/EnvBadge';
 import { InboxEnvelope } from '@/components/layout/InboxEnvelope';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 const supabase = createClient();
 
@@ -68,6 +69,8 @@ type TopNavProps = {
   /** Logo target (staff dashboard, or the customer's own dashboard). */
   homeHref: string;
   brand: string;
+  /** Show the company logo instead of the wheat icon and brand name. */
+  logo?: boolean;
   userName?: string | null;
   /** Staff-only user-menu entries. Omit for customer users. */
   profileHref?: string;
@@ -97,6 +100,7 @@ export function TopNav({
   menus,
   homeHref,
   brand,
+  logo = false,
   userName,
   profileHref,
   healthHref,
@@ -166,14 +170,18 @@ export function TopNav({
       </Button>
 
       {/* Brand */}
-      <Link href={homeHref} className="mr-1 flex items-center gap-2 lg:mr-4">
-        <Wheat className="h-5 w-5 text-primary" />
-        <span
-          className="hidden text-base font-semibold sm:inline"
-          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-        >
-          {brand}
-        </span>
+      <Link href={homeHref} className="mr-1 flex items-center gap-2 lg:mr-4" aria-label={logo ? brand : undefined}>
+        {logo ? <BrandLogo alt="" className="h-11 w-auto" /> : (
+          <>
+            <Wheat className="h-5 w-5 text-primary" />
+            <span
+              className="hidden text-base font-semibold sm:inline"
+              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            >
+              {brand}
+            </span>
+          </>
+        )}
       </Link>
       <EnvBadge />
 
@@ -285,7 +293,7 @@ export function TopNav({
               <Info className="mr-2 h-4 w-4" />
               About
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push('/')}>
+            <DropdownMenuItem onClick={() => router.push('/?site')}>
               <Wheat className="mr-2 h-4 w-4" />
               Back to Site
             </DropdownMenuItem>
@@ -320,10 +328,14 @@ export function TopNav({
           <SheetDescription className="sr-only">Site navigation menu</SheetDescription>
 
           <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
-            <Wheat className="h-5 w-5 text-primary" />
-            <span className="text-base font-semibold" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
-              {brand}
-            </span>
+            {logo ? <BrandLogo alt={brand} className="h-11 w-auto" /> : (
+              <>
+                <Wheat className="h-5 w-5 text-primary" />
+                <span className="text-base font-semibold" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                  {brand}
+                </span>
+              </>
+            )}
           </div>
 
           <nav aria-label="Mobile navigation" className="flex-1 overflow-y-auto px-2 py-3">
@@ -397,7 +409,7 @@ export function TopNav({
 
           <div className="shrink-0 border-t border-border p-2">
             <SheetClose asChild>
-              <Link href="/" className="flex h-10 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+              <Link href="/?site" className="flex h-10 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
                 <Wheat className="h-4 w-4" />
                 Back to Site
               </Link>

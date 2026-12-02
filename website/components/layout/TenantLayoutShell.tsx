@@ -134,6 +134,7 @@ export function TenantLayoutShell({
           menus={visibleMenus(tenantNav, areas)}
           homeHref={sidebarHomeHref}
           brand="Alpine Bakery"
+          logo
           userName={userName}
           profileHref="/tenant/profile"
           appearanceHref="/profile/appearance"

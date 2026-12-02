@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { Menu, X, Wheat } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 import { useRouter, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
@@ -69,12 +70,7 @@ export function Navbar() {
 
         {/* LOGO */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 group-hover:bg-primary/20 transition-colors">
-            <Wheat className="h-4 w-4 text-primary" />
-          </div>
-          <span className="font-serif text-xl font-semibold tracking-tight text-foreground">
-            Alpine<span className="text-primary"> Bakery</span>
-          </span>
+          <BrandLogo alt="Alpine Bakery" className="h-12 w-auto" />
         </Link>
 
         {/* DESKTOP NAV */}
