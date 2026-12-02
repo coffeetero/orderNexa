@@ -50,6 +50,7 @@ import {
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { APP_NAME, APP_VERSION } from '@/lib/version';
+import { EnvBadge } from '@/components/layout/EnvBadge';
 
 const supabase = createClient();
 
@@ -173,6 +174,7 @@ export function TopNav({
           {brand}
         </span>
       </Link>
+      <EnvBadge />
 
       {/* Desktop navigation */}
       <Menubar
