@@ -356,6 +356,8 @@ Suggest from history was built the same day (Manage Standing Orders › Suggest;
 - **Later (owner 2026-12-01):** the Enter Orders sidebar lists every customer with import orders waiting for approval (Enter Orders is protected: mockup and approval first).
 - **Phases:** 1 standard layout and template; 2 intake (webhook, email table, tenant setting, approved senders, hold list, Email view in Import Orders after a mockup); 3 saved layouts per customer and AI mapping; 4 reply emails.
 - **Business idea (owner):** a low tier for small bakeries just for email orders (and nutrition facts); they download the orders in a layout their current system imports, so they need not switch right away (Export Orders with saved layouts per tenant, later).
+- **Files read (2026-12-01):** CSV/text, the first sheet of .xlsx, and PDFs whose text has the standard header row (columns found from the header's positions; wrapped lines join the row above; repeated page headers skipped). Scanned PDFs and old .xls are not read. Upload Orders reads .xlsx/.pdf through `/api/orders/import/read`.
+- **Local instances (2026-12-01, owner):** Postmark cannot post to a machine without a public address and its API does not return attachment contents, so a local instance's **Get Emails** button (`/api/email/pull`) pulls what the cloud received from `/api/email/export` and processes each new email exactly as the webhook would. Cloud env: `EMAIL_RELAY_SECRET` (32+ chars) and `EMAIL_RELAY_TENANT_ID` (only that tenant's emails go out); local env: `EMAIL_RELAY_URL` and the same secret. The tenant's given address is added to the recipients so the local database finds the same tenant.
 
 ## 21. Baker's production screen with batch tracking (Alpine meeting 2026-11-30, not designed)
 

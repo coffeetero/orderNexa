@@ -63,7 +63,7 @@ BEGIN
     v_status := CASE WHEN EXISTS (SELECT 1 FROM om_order_imports WHERE inbound_email_id = p_email_id) THEN 'IMPORTED'
                      WHEN v_issue IS NOT NULL THEN 'REFUSED' ELSE 'NO_FILE' END;
     IF v_status = 'NO_FILE' THEN
-        SELECT COALESCE(min(a.file_name || ': ' || a.read_error), 'No order file attached (CSV or text file in the standard layout)') INTO v_issue
+        SELECT COALESCE(min(a.file_name || ': ' || a.read_error), 'No order file attached (CSV, Excel or PDF file in the standard layout)') INTO v_issue
           FROM om_inbound_email_attachments a WHERE a.inbound_email_id = p_email_id AND a.read_error IS NOT NULL;
     END IF;
     UPDATE om_inbound_emails e SET

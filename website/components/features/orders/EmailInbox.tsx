@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Archive, ArchiveRestore, CheckCircle2, Download, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, CheckCircle2, Download, MailPlus, Trash2 } from 'lucide-react';
 import type { CustomerOption } from '@/components/features/account/order-entry/OrderHeaderRow';
 import { EntityComboBox } from '@/components/bps/EntityComboBox';
 import { Button } from '@/components/ui/button';
@@ -71,6 +71,7 @@ export function EmailInbox({ tenantId, customers, openImport, onCount }: {
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [canPull, setCanPull] = useState(false);
 
   const load = useCallback(() => {
     call<EmailRow[]>(`/api/orders/email?tenant_id=${tenantId}&days=${days}${showArchived ? '&archived=1' : ''}`)
@@ -78,6 +79,22 @@ export function EmailInbox({ tenantId, customers, openImport, onCount }: {
     emailCounts(tenantId).then(onCount).catch(() => undefined);
   }, [tenantId, days, showArchived, onCount]);
   useEffect(() => { load(); setSelected(null); setMessage(null); }, [load]);
+  // Local instances only: Get Emails pulls what the cloud received (/api/email/pull); hidden where it is not set up.
+  useEffect(() => { call<{ enabled: boolean }>('/api/email/pull').then((d) => setCanPull(d.enabled)).catch(() => undefined); }, []);
+
+  const pull = async () => {
+    setBusy(true); setMessage(null);
+    try {
+      const d = await call<{ received: number; skipped: number; results: { from: string; status: string }[] }>('/api/email/pull', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ days: Math.max(days, 7) }) });
+      const failed = d.results.filter((r) => r.status.startsWith('ERROR'));
+      setMessage({ text: d.received === 0 && failed.length === 0 ? 'No new emails.'
+        : `${d.received} new email${d.received === 1 ? '' : 's'} received.${failed.length ? ` ${failed.length} could not be read: ${failed.map((f) => f.from).join(', ')}.` : ''}`,
+        error: failed.length > 0 });
+      load();
+    } catch (e) { setMessage({ text: (e as Error).message, error: true }); }
+    finally { setBusy(false); }
+  };
 
   const open = async (id: number) => {
     setBusy(true); setMessage(null); setShowText(false); setConfirmDelete(null);
@@ -157,6 +174,7 @@ export function EmailInbox({ tenantId, customers, openImport, onCount }: {
           <label className="flex h-9 items-center gap-2 text-sm text-muted-foreground">
             <Checkbox checked={showArchived} onCheckedChange={(v) => setShowArchived(v === true)} /> Show archived
           </label>
+          {canPull && <Button variant="outline" onClick={pull} disabled={busy} className="gap-1.5"><MailPlus className="h-4 w-4" />{busy ? 'Working…' : 'Get Emails'}</Button>}
           <p className="max-w-3xl pb-1 text-xs text-muted-foreground">
             Emails from senders who are not registered get no reply and import nothing: pick the customer in the row to add the sender as an approved contact
             and process the email. Those emails are deleted after 7 days.
@@ -166,7 +184,7 @@ export function EmailInbox({ tenantId, customers, openImport, onCount }: {
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full min-w-[72rem] text-[13px]">
             <thead className="bg-muted/50 text-left text-xs text-muted-foreground"><tr>
-              <th className={th}>Sent</th><th className={th}>Received</th><th className={th}>From</th><th className={th}>Customer</th><th className={th}>Subject</th>
+              <th className={th}>Email header</th><th className={th}>Customer</th><th className={th}>Subject</th>
               <th className={th}>Files</th><th className={th}>Imports</th><th className={th}>Status</th><th className={th}><span className="sr-only">Actions</span></th>
             </tr></thead>
             <tbody>
@@ -175,12 +193,14 @@ export function EmailInbox({ tenantId, customers, openImport, onCount }: {
                 return (
                   <tr key={r.inbound_email_id} onClick={() => open(r.inbound_email_id)}
                     className={`cursor-pointer border-t align-top hover:bg-muted/40 ${selected?.inbound_email_id === r.inbound_email_id ? 'bg-accent' : ''}`}>
-                    <td className="whitespace-nowrap px-2 py-1.5">
+                    <td className="px-2 py-1.5">
                       <button type="button" className="text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        onClick={(e) => { e.stopPropagation(); open(r.inbound_email_id); }}>{r.sent_at ? when(r.sent_at) : '—'}</button>
+                        onClick={(e) => { e.stopPropagation(); open(r.inbound_email_id); }}>
+                        <div className="whitespace-nowrap"><span className="text-muted-foreground">Sent:</span> {r.sent_at ? when(r.sent_at) : '—'}</div>
+                        <div className="whitespace-nowrap"><span className="text-muted-foreground">Rcvd:</span> {when(r.received_at)}</div>
+                        <div><span className="text-muted-foreground">From:</span> {r.from_name ? `${r.from_name} <${r.from_address}>` : r.from_address}</div>
+                      </button>
                     </td>
-                    <td className="whitespace-nowrap px-2 py-1.5">{when(r.received_at)}</td>
-                    <td className="px-2 py-1.5">{r.from_name ? <>{r.from_name}<div className="text-xs text-muted-foreground">{r.from_address}</div></> : r.from_address}</td>
                     {r.status === 'SENDER' ? (
                       <td className="w-80 px-2 py-1.5" onClick={(e) => e.stopPropagation()}>
                         <EntityComboBox<CustomerOption>
@@ -226,7 +246,7 @@ export function EmailInbox({ tenantId, customers, openImport, onCount }: {
                   </tr>
                 );
               })}
-              {rows?.length === 0 && <tr><td colSpan={9} className="px-2 py-3 text-muted-foreground">No emails in this period.</td></tr>}
+              {rows?.length === 0 && <tr><td colSpan={7} className="px-2 py-3 text-muted-foreground">No emails in this period.</td></tr>}
             </tbody>
           </table>
         </div>

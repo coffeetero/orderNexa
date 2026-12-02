@@ -1,7 +1,5 @@
 import { timingSafeEqual } from 'crypto';
-import ExcelJS from 'exceljs';
-import { sheetCells } from '@/lib/customers/customer-file';
-import { readOrderCells, readOrderFile, type OrderFile } from '@/lib/orders/import-csv';
+import { readOrderAttachment } from '@/lib/orders/read-order-attachment';
 
 /** Postmark's inbound webhook JSON (the fields we use). https://postmarkapp.com/developer/webhooks/inbound-webhook */
 export interface PostmarkAddress { Email?: string; Name?: string }
@@ -47,21 +45,8 @@ export function recipientsOf(m: PostmarkInbound): string[] {
   return [...new Set(found)];
 }
 
-const ORDER_FILE = /\.(csv|txt|tsv)$/i;
-const EXCEL_FILE = /\.xlsx$/i;
-const NOT_YET: [RegExp, string][] = [
-  [/\.xls$/i, 'Old Excel (.xls) files are not read: save it as .xlsx or CSV'],
-  [/\.pdf$/i, 'PDF files are not read yet'],
-];
-
-async function readExcel(bytes: Buffer): Promise<OrderFile> {
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(bytes as unknown as ArrayBuffer);
-  return readOrderCells(sheetCells(wb));
-}
-
-/** Postmark JSON → the receive payload and the files to store. CSV / text attachments and the first sheet of .xlsx files
- *  are read here (readOrderFile); the database checks every value. Throws when the message has no id or sender. */
+/** Postmark JSON → the receive payload and the files to store. CSV / text, .xlsx and PDF attachments are read here
+ *  (readOrderAttachment); the database checks every value. Throws when the message has no id or sender. */
 export async function toReceivePayload(m: PostmarkInbound): Promise<{ payload: ReceivePayload; files: InboundFile[] }> {
   const message_id = (header(m, 'message-id')[0] || m.MessageID || '').trim();
   const from_address = (m.FromFull?.Email || m.From?.match(EMAIL_RE)?.[0] || '').trim().toLowerCase();
@@ -75,20 +60,7 @@ export async function toReceivePayload(m: PostmarkInbound): Promise<{ payload: R
     const contentType = a.ContentType || 'application/octet-stream';
     files.push({ bytes, contentType });
     const out: ReceivePayload['attachments'][number] = { file_name, content_type: contentType, size_bytes: bytes.length };
-    const excel = EXCEL_FILE.test(file_name);
-    if (excel || ORDER_FILE.test(file_name) || /^text\/(csv|plain|tab-separated-values)/i.test(contentType)) {
-      try {
-        const f = excel ? await readExcel(bytes) : readOrderFile(bytes.toString('utf8'));
-        if (f.rows.length === 0) throw new Error('The file has no rows');
-        if (f.rows.length > 10000) throw new Error('The file has more than 10,000 rows');
-        out.order_file = f;
-      } catch (e) {
-        out.read_error = (e as Error).message;
-      }
-    } else {
-      const why = NOT_YET.find(([re]) => re.test(file_name));
-      if (why) out.read_error = why[1];
-    }
+    Object.assign(out, await readOrderAttachment(bytes, file_name, contentType));
     attachments.push(out);
   }
   return {

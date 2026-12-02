@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { readOrderFile, standardTemplateCsv } from '@/lib/orders/import-csv';
+import { readOrderFile, standardTemplateCsv, type OrderFile } from '@/lib/orders/import-csv';
 import { useDeepLinkId } from '@/lib/use-deep-link';
 
 interface Code { value: string; label: string }
@@ -61,7 +61,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
   const [recent, setRecent] = useState<ImportSummary[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [view, setView] = useState<'file' | 'orders'>('file');
-  const [tab, setTab] = useState<'upload' | 'email'>('upload');
+  const [tab, setTab] = useState<'upload' | 'email'>('email');
   const [emailCount, setEmailCount] = useState(0);
   useEffect(() => { emailCounts(tenantId).then(setEmailCount).catch(() => undefined); }, [tenantId]);
 
@@ -84,7 +84,10 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
     if (!account || !file || !code) return;
     setBusy(true); setMessage(null); setConfirmDelete(false);
     try {
-      const f = readOrderFile(await file.text());
+      // Excel and PDF files are read on the server; CSV / text here
+      const f = /\.(xlsx|pdf)$/i.test(file.name)
+        ? await (async () => { const fd = new FormData(); fd.append('file', file); return call<OrderFile>('/api/orders/import/read', { method: 'POST', body: fd }); })()
+        : readOrderFile(await file.text());
       if (f.rows.length === 0) throw new Error('The file has no rows');
       const d = await call<ImportDetail>('/api/orders/import', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -157,7 +160,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
       </div>
 
       <div role="tablist" aria-label="Import source" className="flex gap-1 border-b">
-        {([['upload', 'Upload Orders'], ['email', `Email Orders${emailCount ? ` (${emailCount} new)` : ''}`]] as const).map(([t, label]) => (
+        {([['email', `Email Orders${emailCount ? ` (${emailCount} new)` : ''}`], ['upload', 'Upload Orders']] as const).map(([t, label]) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === t ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             {label}
@@ -182,8 +185,8 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
             </select>
           </div>
           <div>
-            <Label htmlFor="imp-file" className="text-xs">Order file (.csv)</Label>
-            <Input id="imp-file" ref={fileInput} type="file" accept=".csv,.txt,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <Label htmlFor="imp-file" className="text-xs">Order file (.csv, .xlsx, .pdf)</Label>
+            <Input id="imp-file" ref={fileInput} type="file" accept=".csv,.txt,.xlsx,.pdf,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </div>
           <Button onClick={upload} disabled={busy || !account || !file || !code} className="gap-1.5"><Upload className="h-4 w-4" />{busy ? 'Working…' : 'Upload'}</Button>
         </div>

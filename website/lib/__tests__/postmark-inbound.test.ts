@@ -31,7 +31,7 @@ describe('Postmark inbound webhook', () => {
     expect(csv.order_file).toMatchObject({ layout: 'standard', file_total: '36' });
     expect((csv.order_file as { rows: unknown[] }).rows).toHaveLength(2);
     expect(png).toEqual({ file_name: 'logo.png', content_type: 'image/png', size_bytes: 16 });
-    expect(pdf.read_error).toBe('PDF files are not read yet');
+    expect(pdf.read_error).toBe('The PDF could not be opened');
   });
 
   it('a CSV that cannot be read keeps the reason; a message without a sender is refused', async () => {
