@@ -23,6 +23,8 @@
 --   typed); anyone else is refused one that was not already on that line. Staff may type the line's fee:
 --   lines[].prep_fee_typed true + lines[].prep_fee (the whole line's fee, kept when the quantity changes; 0 on a sample).
 --   When someone other than staff saves, a line's typed fee is kept while its prep options stay the same.
+-- lines[].notes: the line's note (from an imported file). Saved only when the line carries the key, so a save that
+--   leaves it out keeps the note.
 -- from_standing_order (payload, true): the order was filled in from the customer's standing order in Order Entry; it is
 -- recorded in om_standing_order_postings so posting standing orders later finds this order and only adds missing items.
 --
@@ -398,13 +400,14 @@ BEGIN
             INSERT INTO om_order_lines (
                 order_id, item_id, item_description,
                 quantity, unit_price, unit_discount, extended_amount,
-                prep_options, prep_fee, prep_fee_typed, is_sample, tenant_id
+                prep_options, prep_fee, prep_fee_typed, is_sample, notes, tenant_id
             ) VALUES (
                 v_order_id,
                 NULLIF((v_line->>'item_id')::TEXT, 'null')::BIGINT,
                 COALESCE(TRIM(v_line->>'item_description'), ''),
                 v_qty, v_price, v_discount, v_extended,
                 v_prep, v_prep_fee, v_typed, v_sample,
+                NULLIF(TRIM(v_line->>'notes'), ''),
                 p_tenant_id
             )
             RETURNING order_line_id INTO v_line_id;
@@ -419,7 +422,8 @@ BEGIN
                 prep_options     = v_prep,
                 prep_fee         = v_prep_fee,
                 prep_fee_typed   = v_typed,
-                is_sample        = v_sample
+                is_sample        = v_sample,
+                notes            = CASE WHEN v_line ? 'notes' THEN NULLIF(TRIM(v_line->>'notes'), '') ELSE notes END
             WHERE order_line_id = v_line_id
               AND order_id      = v_order_id
               AND tenant_id     = p_tenant_id;

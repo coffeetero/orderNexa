@@ -8,8 +8,12 @@ const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{
 /**
  * GET  /api/orders/import?tenant_id=n&from=YYYY-MM-DD&to=YYYY-MM-DD → imports in that production date range (om_order_imports_get)
  * GET  /api/orders/import?tenant_id=n&id=n                          → one import with its rows and orders (om_order_import_get)
- * POST /api/orders/import { tenant_id, customer_id, production_date, production_code, file_name, rows: [{cus_no, customer_name, department_event, item_number, item_desc, qty}] }
- *      → imports the file (om_order_import_upload); replaces a not-yet-approved import for the same customer, date and code
+ * POST /api/orders/import { tenant_id, customer_id, production_date, production_code, file_name, layout, file_total, rows }
+ *      layout 'standard': rows [{cus_no, customer_name, department_event, production_date, production_time, po_number, item_number,
+ *        item_desc, qty, prep_options, notes}], file_total = the optional Total row; otherwise rows [{cus_no, customer_name,
+ *        department_event, item_number, item_desc, qty}] for the given production date and code
+ *      → imports the file (om_order_import_upload), one import per production date and code; replaces a not-yet-approved
+ *        import for the same customer, date and code
  */
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
@@ -24,18 +28,23 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const body = await readBody(request);
   if (!body) return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-  if (!isDate(body.production_date)) return NextResponse.json({ error: 'production_date is required' }, { status: 400 });
+  const standard = body.layout === 'standard';
+  if (!standard && !isDate(body.production_date)) return NextResponse.json({ error: 'production_date is required' }, { status: 400 });
   if (!Array.isArray(body.rows) || body.rows.length === 0) return NextResponse.json({ error: 'The file has no rows' }, { status: 400 });
   if (body.rows.length > 10000) return NextResponse.json({ error: 'The file has more than 10,000 rows' }, { status: 400 });
   const rows = (body.rows as unknown[]).map((r) => {
     const o = (r ?? {}) as Record<string, unknown>;
-    const s = (v: unknown) => (v === null || v === undefined ? '' : String(v).slice(0, 200));
-    return { cus_no: s(o.cus_no), customer_name: s(o.customer_name), department_event: s(o.department_event), item_number: s(o.item_number), item_desc: s(o.item_desc), qty: s(o.qty) };
+    const s = (v: unknown, max = 200) => (v === null || v === undefined ? '' : String(v).slice(0, max));
+    const row = { cus_no: s(o.cus_no), customer_name: s(o.customer_name), department_event: s(o.department_event), item_number: s(o.item_number), item_desc: s(o.item_desc), qty: s(o.qty) };
+    return standard
+      ? { ...row, production_date: s(o.production_date), production_time: s(o.production_time), po_number: s(o.po_number), prep_options: s(o.prep_options), notes: s(o.notes, 500) }
+      : row;
   });
   return adminRpc(body.tenant_id, 'om_order_import_upload', {
     p_payload: {
-      customer_id: body.customer_id, production_date: body.production_date, production_code: body.production_code,
+      customer_id: body.customer_id, production_date: standard ? null : body.production_date, production_code: standard ? null : body.production_code,
       file_name: typeof body.file_name === 'string' ? body.file_name.slice(0, 200) : null, rows,
+      layout: standard ? 'standard' : null, file_total: standard && body.file_total != null ? String(body.file_total).slice(0, 50) : null,
     },
   });
 }

@@ -1,14 +1,15 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ClipboardList, FileText, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Download, FileText, Trash2, Upload } from 'lucide-react';
 import type { CustomerOption } from '@/components/features/account/order-entry/OrderHeaderRow';
 import { AccountPicker } from '@/components/features/orders/AccountPicker';
+import { EmailInbox, emailCounts } from '@/components/features/orders/EmailInbox';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { toImportRows } from '@/lib/orders/import-csv';
+import { readOrderFile, standardTemplateCsv } from '@/lib/orders/import-csv';
 
 interface Code { value: string; label: string }
 type Status = 'IMPORTED' | 'ISSUES' | 'APPROVED';
@@ -21,9 +22,11 @@ interface ImportRowOut {
   row_number: number; cus_no: string | null; item_number: string | null; item_desc: string | null; qty: string | null;
   customer_name: string | null; item_name: string | null; unit_price: number | null; amount: number | null;
   severity: 'ERROR' | 'WARNING' | null; issue: string | null; order_number: string | null; department_event: string | null;
+  production_time: string | null; po_number: string | null; prep_options_text: string | null; prep_labels: string | null; notes: string | null;
 }
-interface ImportOrder { order_id: number; order_number: string; customer_number: string | null; customer_name: string; department_event: string | null; lines: number; quantity: number; amount: number }
-interface ImportDetail extends ImportSummary { delivery_date: string; run_status: string | null; rows: ImportRowOut[]; orders: ImportOrder[]; needs_reprocess?: boolean }
+interface ImportOrder { order_id: number; order_number: string; customer_number: string | null; customer_name: string; department_event: string | null; po_number: string | null; lines: number; quantity: number; amount: number }
+interface ImportDetail extends ImportSummary { delivery_date: string; run_status: string | null; rows: ImportRowOut[]; orders: ImportOrder[]; needs_reprocess?: boolean;
+  file_imports?: { order_import_id: number; production_date: string; production_code: string; error_count: number }[] }
 
 const money = (v: unknown) => Number(v ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const qty = (v: unknown) => Number(v ?? 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
@@ -57,6 +60,10 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
   const [recent, setRecent] = useState<ImportSummary[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [view, setView] = useState<'file' | 'orders'>('file');
+  const [tab, setTab] = useState<'upload' | 'email' | 'hold'>('upload');
+  const [counts, setCounts] = useState<[number, number]>([0, 0]);
+  const onCounts = useCallback((w: number, h: number) => setCounts([w, h]), []);
+  useEffect(() => { emailCounts(tenantId).then(setCounts).catch(() => undefined); }, [tenantId]);
 
   const loadRecent = useCallback(() => {
     call<ImportSummary[]>(`/api/orders/import?tenant_id=${tenantId}&from=${isoDay(-14)}&to=${isoDay(30)}`)
@@ -77,14 +84,18 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
     if (!account || !file || !code) return;
     setBusy(true); setMessage(null); setConfirmDelete(false);
     try {
-      const rows = toImportRows(await file.text());
-      if (rows.length === 0) throw new Error('The file has no rows');
+      const f = readOrderFile(await file.text());
+      if (f.rows.length === 0) throw new Error('The file has no rows');
       const d = await call<ImportDetail>('/api/orders/import', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenant_id: tenantId, customer_id: account.customer_id, production_date: date, production_code: code, file_name: file.name, rows }),
+        body: JSON.stringify({ tenant_id: tenantId, customer_id: account.customer_id, production_date: date, production_code: code, file_name: file.name,
+          layout: f.layout, file_total: f.file_total, rows: f.rows }),
       });
       setDetail(d); setIssuesOnly(d.error_count > 0); setView('file');
-      setMessage({ text: d.error_count > 0 ? `Imported with ${d.error_count} row${d.error_count === 1 ? '' : 's'} that need fixing.` : 'Imported. Review the orders and approve them.', error: false });
+      const parts = d.file_imports ?? [];
+      const errors = parts.reduce((n, p) => n + p.error_count, 0) || d.error_count;
+      const split = parts.length > 1 ? ` as ${parts.length} imports, one per production date and time (${parts.map((p) => `${p.production_date} ${p.production_code}`).join(', ')}); the first is shown` : '';
+      setMessage({ text: errors > 0 ? `Imported${split}, with ${errors} row${errors === 1 ? '' : 's'} that need fixing.` : `Imported${split}. Review the orders and approve them.`, error: false });
       setFile(null); if (fileInput.current) fileInput.current.value = '';
       loadRecent();
     } catch (e) {
@@ -127,18 +138,37 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
     finally { setBusy(false); }
   };
 
+  const downloadTemplate = () => {
+    const url = URL.createObjectURL(new Blob([standardTemplateCsv()], { type: 'text/csv' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'order-file-template.csv'; a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const rows = detail ? (issuesOnly ? detail.rows.filter((r) => r.severity) : detail.rows) : [];
+  const standard = !!detail?.rows.some((r) => r.production_time);
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-2 sm:p-3">
       <div>
         <h1 className="text-2xl font-semibold">Import Orders</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Upload a customer&rsquo;s order file for one production date and code. Each row is checked and priced from the customer&rsquo;s pricing book;
-          the orders stay out of production until you approve them. Uploading again for the same customer, date and code replaces an import that is not approved yet.
+          Upload a customer&rsquo;s order file, or work the order files customers email in. Each row is checked and priced from the customer&rsquo;s pricing book;
+          the orders stay out of production until you approve them. A file becomes one import per production date and time; uploading again for the same customer, date and time replaces an import that is not approved yet.
         </p>
       </div>
 
+      <div role="tablist" aria-label="Import source" className="flex gap-1 border-b">
+        {([['upload', 'Upload file'], ['email', `Email${counts[0] ? ` (${counts[0]} new)` : ''}`], ['hold', `Hold list${counts[1] ? ` (${counts[1]})` : ''}`]] as const).map(([t, label]) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === t ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab !== 'upload' && <EmailInbox tenantId={tenantId} hold={tab === 'hold'} customers={customers} openImport={open} onCounts={onCounts} />}
+
+      {tab === 'upload' && <>
       <Card><CardContent className="space-y-4 pt-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_10rem_10rem_minmax(14rem,1fr)_auto] lg:items-end">
           <div>
@@ -158,7 +188,14 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
           </div>
           <Button onClick={upload} disabled={busy || !account || !file || !code} className="gap-1.5"><Upload className="h-4 w-4" />{busy ? 'Working…' : 'Upload'}</Button>
         </div>
-        <p className="text-xs text-muted-foreground">Columns: Cus no, Customer, Department/Event, Item no, Item description, Qty (the Export Orders layout); a header row is optional. Customer may be blank; when filled it is compared with the customer&rsquo;s name. Rows with different Department/Events become separate orders (resellers put their own customer code there). Customer numbers must be the account or its departments and sites.</p>
+        <p className="text-xs text-muted-foreground">
+          Standard columns: Cus no, Customer, Dept/Event, Production date, Production time, PO Number, Item no, Item description, Qty, Prep Options, Notes, and an optional last row Total, &lt;qty&gt;.
+          Every row needs its production date and time (e.g. MORNING or AM); Prep Options are names separated by commas (sliced,bagged).{' '}
+          <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Download className="h-3.5 w-3.5" />Download the template
+          </button>
+        </p>
+        <p className="text-xs text-muted-foreground">Six-column files (Cus no, Customer, Department/Event, Item no, Item description, Qty, the Export Orders layout) still work and use the production date and code picked above. A header row is optional. Customer may be blank; when filled it is compared with the customer&rsquo;s name. Rows with different Dept/Events or PO numbers become separate orders. Customer numbers must be the account or its departments and sites.</p>
         {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       </CardContent></Card>
 
@@ -195,6 +232,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
           </div>
         )}
       </CardContent></Card>
+      </>}
 
       {detail && (
         <Card><CardContent className="space-y-4 pt-6">
@@ -245,7 +283,9 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
               <thead className="sticky top-0 bg-muted text-left text-xs">
                 <tr>
                   <th className="px-2 py-1.5">Row</th><th className="px-2 py-1.5">Cus no</th><th className="px-2 py-1.5">Customer</th><th className="px-2 py-1.5">Event</th>
+                  {standard && <th className="px-2 py-1.5">PO</th>}
                   <th className="px-2 py-1.5">Item no</th><th className="px-2 py-1.5">Item</th><th className="px-2 py-1.5 text-right">Qty</th>
+                  {standard && <><th className="px-2 py-1.5">Prep Options</th><th className="px-2 py-1.5">Notes</th></>}
                   <th className="px-2 py-1.5 text-right">Price</th><th className="px-2 py-1.5 text-right">Amount</th><th className="px-2 py-1.5">Order</th><th className="px-2 py-1.5">Issue</th>
                 </tr>
               </thead>
@@ -256,16 +296,18 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
                     <td className="px-2 py-1">{r.cus_no}</td>
                     <td className="px-2 py-1">{r.customer_name}</td>
                     <td className="px-2 py-1">{r.department_event}</td>
+                    {standard && <td className="px-2 py-1">{r.po_number}</td>}
                     <td className="px-2 py-1">{r.item_number}</td>
                     <td className="px-2 py-1">{r.item_name ?? r.item_desc}</td>
                     <td className="px-2 py-1 text-right">{r.qty}</td>
+                    {standard && <><td className="px-2 py-1">{r.prep_labels ?? r.prep_options_text}</td><td className="px-2 py-1">{r.notes}</td></>}
                     <td className="px-2 py-1 text-right">{r.unit_price != null ? money(r.unit_price) : ''}</td>
                     <td className="px-2 py-1 text-right">{r.amount != null ? money(r.amount) : ''}</td>
                     <td className="px-2 py-1">{r.order_number}</td>
                     <td className={`px-2 py-1 ${r.severity === 'ERROR' ? 'text-destructive' : 'text-amber-700 dark:text-amber-400'}`}>{r.issue}</td>
                   </tr>
                 ))}
-                {rows.length === 0 && <tr><td colSpan={11} className="px-2 py-3 text-muted-foreground">No rows with issues.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={standard ? 14 : 11} className="px-2 py-3 text-muted-foreground">No rows with issues.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -288,7 +330,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
                       {newCustomer && (
                         <tr className="border-t bg-muted/50"><td colSpan={4} className="px-2 py-1.5 font-semibold">{o.customer_name}{o.customer_number ? ` (${o.customer_number})` : ''}</td></tr>
                       )}
-                      <tr className="border-t"><td colSpan={4} className="px-2 py-1 pl-4 font-medium">{o.order_number} {o.department_event ?? ''}</td></tr>
+                      <tr className="border-t"><td colSpan={4} className="px-2 py-1 pl-4 font-medium">{o.order_number} {o.department_event ?? ''}{o.po_number ? ` · PO ${o.po_number}` : ''}</td></tr>
                       {detail.rows.filter((r) => r.order_number === o.order_number).map((r) => (
                         <tr key={r.row_number}>
                           <td className="px-2 py-0.5 pl-8">{r.item_number}</td><td className="px-2 py-0.5">{r.item_name ?? r.item_desc}</td>

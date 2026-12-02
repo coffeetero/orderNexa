@@ -58,6 +58,7 @@ interface ContactPoint {
   is_primary: boolean;
   is_active: boolean;
   do_not_contact: boolean;
+  can_send_orders?: boolean;
   use_as_shipping: boolean;
   country_dial_code: string;
   geocode_status?: string;
@@ -602,6 +603,12 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                     <Input value={p.label} onChange={e => updatePoint(i, { label: e.target.value })} className="h-7 text-xs" placeholder="Label" />
                     <div>
                       <AutoTextarea value={p.value} onChange={e => updatePoint(i, { value: e.target.value })} className={textareaClass} minRows={MULTI_LINE_TYPES.has(p.type) ? 3 : 1} />
+                      {p.type === 'EMAIL' && idParam === 'customer_id' && (
+                        <label className="mt-1 flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                          <input type="checkbox" checked={!!p.can_send_orders} onChange={e => updatePoint(i, { can_send_orders: e.target.checked })} className="h-3.5 w-3.5 rounded border-input" />
+                          Approved to send orders by email
+                        </label>
+                      )}
                     </div>
                     <button type="button" onClick={() => removePoint(i)} className="mt-1 rounded p-0.5 text-muted-foreground/40 hover:text-destructive transition-colors">
                       <Trash2 className="h-3.5 w-3.5" />
@@ -685,6 +692,12 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                         placeholder={p.type === 'EMAIL' ? 'email@example.com' : p.type === 'WEBSITE' ? 'https://' : p.type === 'ADDRESS' ? '123 Main St\nCity, State' : ''}
                         minRows={MULTI_LINE_TYPES.has(p.type) ? 3 : 1} />
                       {p.type === 'ADDRESS' && <GeocodeStatus status={p.geocode_status} formattedAddress={p.formatted_address} />}
+                      {p.type === 'EMAIL' && idParam === 'customer_id' && (
+                        <label className="mt-1 flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                          <input type="checkbox" checked={!!p.can_send_orders} onChange={e => updatePoint(i, { can_send_orders: e.target.checked })} className="h-3.5 w-3.5 rounded border-input" />
+                          Approved to send orders by email
+                        </label>
+                      )}
                     </div>
                     <div className="flex items-center gap-0.5 pt-0.5">
                       <button type="button" title={p.is_primary ? 'Primary' : 'Set as primary'} onClick={() => togglePointPrimary(i)}

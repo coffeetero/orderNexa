@@ -1,0 +1,69 @@
+{
+  "FromName": "Pat Buyer",
+  "MessageID": "5f1d2c3b-0000-4000-8000-000000000001",
+  "From": "orders@customer-cafe.test",
+  "FromFull": {
+    "Email": "orders@customer-cafe.test",
+    "Name": "Pat Buyer",
+    "MailboxHash": ""
+  },
+  "To": "\"Bakery Orders\" <orders@example-bakery.test>",
+  "ToFull": [
+    {
+      "Email": "orders@example-bakery.test",
+      "Name": "Bakery Orders",
+      "MailboxHash": ""
+    }
+  ],
+  "Cc": "",
+  "CcFull": [],
+  "Bcc": "",
+  "BccFull": [],
+  "OriginalRecipient": "0123456789abcdef0123456789abcdef@inbound.postmarkapp.com",
+  "Subject": "Featherstone orders for 12/21/2033",
+  "Date": "Mon, 1 Dec 2026 10:42:00 -0500",
+  "MailboxHash": "",
+  "TextBody": "Hi, our orders are attached.\n\nThanks, Pat",
+  "HtmlBody": "<p>Hi, our orders are attached.</p>",
+  "StrippedTextReply": "",
+  "Tag": "",
+  "ReplyTo": "",
+  "Headers": [
+    {
+      "Name": "X-Forwarded-To",
+      "Value": "0123456789abcdef0123456789abcdef@inbound.postmarkapp.com"
+    },
+    {
+      "Name": "X-Forwarded-For",
+      "Value": "orders@example-bakery.test 0123456789abcdef0123456789abcdef@inbound.postmarkapp.com"
+    },
+    {
+      "Name": "Delivered-To",
+      "Value": "orders@example-bakery.test"
+    },
+    {
+      "Name": "Message-ID",
+      "Value": "<CAF=sample-forwarded-0001@mail.gmail.com>"
+    }
+  ],
+  "Attachments": [
+    {
+      "Name": "orders.csv",
+      "Content": "Q3VzIG5vLEN1c3RvbWVyLERlcHQvRXZlbnQsUHJvZHVjdGlvbiBkYXRlLFByb2R1Y3Rpb24gdGltZSxQTyBOdW1iZXIsSXRlbSBubyxJdGVtIGRlc2NyaXB0aW9uLFF0eSxQcmVwIE9wdGlvbnMsTm90ZXMNCjE1NzAyLEZlYXRoZXJzdG9uZSBLaXRjaGVuLCwxMi8yMC8yMDMzLE1PUk5JTkcsUE8tODgxLDEwMTI1LCJGUkVOQ0ggSEVSTyA4IiIiLDI0LCwNCjE1NzAyLEZlYXRoZXJzdG9uZSBLaXRjaGVuLCwxMi8yMC8yMDMzLE1PUk5JTkcsUE8tODgxLDEwMzA4LEtBSVNFUiBST0xMLDEyLCxTZXNhbWUgb24gdG9wDQpUb3RhbCwzNg0K",
+      "ContentType": "text/csv",
+      "ContentLength": 303
+    },
+    {
+      "Name": "logo.png",
+      "Content": "bm90IHJlYWxseSBhIHBuZw==",
+      "ContentType": "image/png",
+      "ContentLength": 16
+    },
+    {
+      "Name": "orders.pdf",
+      "Content": "JVBERi0xLjQgc2FtcGxl",
+      "ContentType": "application/pdf",
+      "ContentLength": 15
+    }
+  ]
+}

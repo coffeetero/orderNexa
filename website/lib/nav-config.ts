@@ -221,6 +221,7 @@ export const tenantNav: NavMenu[] = [
           { label: 'Roles', href: '/admin/roles', area: 'admin.roles' },
           { label: 'Users', href: '/admin/users', area: 'admin.users' },
           { label: 'Phone & Messaging', href: '/admin/channels', area: 'admin.channels' },
+          { label: 'Email Orders', href: '/admin/email-orders', area: 'admin.channels' }, // order files emailed in (backlog 20)
           { label: 'Lookup Codes', href: '/admin/lookup-codes', area: 'admin.production' }, // code lists for items, customers, orders (2026-11-29)
           {
             label: 'Item Setup', // item categories, units of measure and boxes: their own tables (owner decision 2026-11-29)

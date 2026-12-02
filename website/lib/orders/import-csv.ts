@@ -50,3 +50,52 @@ export function toImportCsv(rows: ImportRow[]): string {
   const lines = [IMPORT_COLUMNS, ...rows.map((r) => [r.cus_no, r.customer_name, r.department_event, r.item_number, r.item_desc, r.qty])];
   return lines.map((l) => l.map((v) => cell(v ?? '')).join(',')).join('\r\n') + '\r\n';
 }
+
+/** The standard order file layout (email orders, backlog 20): one row per item; a file may cover several production dates
+ *  and times. Prep Options are full names separated by commas ("sliced,bagged"). An optional last row "Total, <qty>". */
+export interface StandardRow {
+  cus_no: string; customer_name: string; department_event: string; production_date: string; production_time: string; po_number: string;
+  item_number: string; item_desc: string; qty: string; prep_options: string; notes: string;
+}
+export const STANDARD_COLUMNS = ['Cus no', 'Customer', 'Dept/Event', 'Production date', 'Production time', 'PO Number', 'Item no',
+  'Item description', 'Qty', 'Prep Options', 'Notes'];
+const STANDARD_KEYS: (keyof StandardRow)[] = ['cus_no', 'customer_name', 'department_event', 'production_date', 'production_time', 'po_number',
+  'item_number', 'item_desc', 'qty', 'prep_options', 'notes'];
+
+export type OrderFile =
+  | { layout: 'standard'; rows: StandardRow[]; file_total: string | null }
+  | { layout: 'export'; rows: ImportRow[]; file_total: null };
+
+/** File text → rows in either layout. Nine or more columns (or a header naming a production column) is the standard layout,
+ *  missing trailing cells (Prep Options, Notes) count as blank; otherwise the six-column Export Orders layout. */
+export function readOrderFile(text: string): OrderFile {
+  const rows = parseCsv(text);
+  const first = rows[0] ?? [];
+  const standard = Math.max(0, ...rows.map((r) => r.length)) >= 9 || first.some((c) => /production/i.test(c));
+  if (!standard) return { layout: 'export', rows: toImportRows(text), file_total: null };
+  const header = !/^\s*\d+(\.\d+)?\s*$/.test(first[8] ?? '') && !/\d/.test(first[0] ?? '');
+  let data = header ? rows.slice(1) : rows;
+  let file_total: string | null = null;
+  const last = data[data.length - 1];
+  if (last && /^\s*total\s*$/i.test(last[0] ?? '')) {
+    file_total = last.slice(1).map((c) => c.trim()).find((c) => c !== '') ?? '';
+    data = data.slice(0, -1);
+  }
+  const short = data.findIndex((r) => r.length < 9);
+  if (short >= 0) {
+    throw new Error(`Data row ${short + 1} has ${data[short].length} columns. The file needs ${STANDARD_COLUMNS.length}: ${STANDARD_COLUMNS.join(', ')}.`);
+  }
+  const out = data.map((r) => Object.fromEntries(STANDARD_KEYS.map((k, i) => [k, (r[i] ?? '').trim()])) as unknown as StandardRow);
+  return { layout: 'standard', rows: out, file_total };
+}
+
+/** The downloadable template: the header, two example rows and the optional Total row. */
+export function standardTemplateCsv(): string {
+  const lines = [
+    STANDARD_COLUMNS,
+    ['1001', 'Main Street Cafe', '', '12/20/2026', 'MORNING', 'PO-123', '10100', 'BAGUETTE', '12', 'sliced', ''],
+    ['1001', 'Main Street Cafe', '', '12/20/2026', 'MORNING', 'PO-123', '10200', 'RYE LOAF', '6', 'sliced,bagged', 'Leave at the back door'],
+    ['Total', '18'],
+  ];
+  return lines.map((l) => l.map((v) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)).join(',')).join('\r\n') + '\r\n';
+}
