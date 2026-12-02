@@ -50,6 +50,7 @@ export const PAGE_RECENTS: Record<string, { type: RecordType; title: string }[]>
   '/orders': [
     { type: 'customer', title: 'Recent customers' },
   ], // the Call Up List sits below, in place of Recent orders (decided 2026-11-27)
+  '/orders/import': [], // no recent lists on Import Orders (owner request 2026-12-01)
   '/inventory/recipes': [], // the recipe list sits in the sidebar instead
   '/inventory/item-profile': [], // so does the item list
   '/inventory/labels': [], // and the Nutrition Labels item list (owner request 2026-11-30)

@@ -32,3 +32,4 @@
 3. **Leftover stock: fresh shelf life.** Is the shelf life of leftovers set per item (toppings and slicing change it) or per recipe? It is separate from the spec sheet's shelf life (e.g. 90 days frozen).
 4. **Leftover stock: finishing.** Can leftovers be kept unsliced/unwrapped and finished when an order uses them?
 5. **Baker's batch tracking (backlog 21): batches or weight?** On the iPad, would the baker record the number of batches made per dough, or the weighed dough?
+6. **Emailed orders: how far ahead?** Should emailed orders be refused when the production date is more than 3 days in the future? (owner 2026-12-01, confirm with Alpine before building)
