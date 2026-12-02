@@ -62,23 +62,27 @@ function LoginForm() {
 
   // UI remains unchanged...
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12 text-foreground">
-      <div className="w-full max-w-md">
+    <div className="relative min-h-[calc(100vh-4rem)] flex items-center justify-center overflow-hidden px-4 py-12 text-foreground">
+      {/* the landing page's hero photo behind the form, for continuity (owner 2026-12-02) */}
+      <div className="absolute inset-0 z-0" style={{ backgroundImage: `url('/images/alpineHero.webp')`, backgroundSize: 'cover', backgroundPosition: 'center 40%' }} aria-hidden>
+        <div className="absolute inset-0 bg-[#1a0f08]/70 dark:bg-[#0d0806]/80" />
+      </div>
+      <div className="relative z-10 w-full max-w-md">
         <div className="mb-8 text-center">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6">
+          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-white/80 hover:text-white transition-colors mb-6">
             <ArrowLeft className="h-3.5 w-3.5" /> Back to home
           </Link>
-          <div className="flex justify-center mb-4 text-primary">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+          <div className="flex justify-center mb-4 text-amber-300">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur-sm">
               <Wheat className="h-6 w-6" />
             </div>
           </div>
-          <h1 className="text-3xl font-bold" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+          <h1 className="text-3xl font-bold text-white" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
             Welcome Back
           </h1>
         </div>
 
-        <Card className="border-border/60 shadow-sm bg-card">
+        <Card className="border-border/60 shadow-lg bg-card">
           <CardContent className="pt-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5 text-left">

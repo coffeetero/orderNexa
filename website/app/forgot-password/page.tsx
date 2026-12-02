@@ -23,18 +23,22 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12 text-foreground">
-      <div className="w-full max-w-md">
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden px-4 py-12 text-foreground">
+      {/* the landing page's hero photo behind the form, like the login page (owner 2026-12-02) */}
+      <div className="absolute inset-0 z-0" style={{ backgroundImage: `url('/images/alpineHero.webp')`, backgroundSize: 'cover', backgroundPosition: 'center 40%' }} aria-hidden>
+        <div className="absolute inset-0 bg-[#1a0f08]/70 dark:bg-[#0d0806]/80" />
+      </div>
+      <div className="relative z-10 w-full max-w-md">
         <div className="mb-8 text-center">
-          <Link href="/login" className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+          <Link href="/login" className="mb-6 inline-flex items-center gap-1.5 text-sm text-white/80 transition-colors hover:text-white">
             <ArrowLeft className="h-3.5 w-3.5" /> Back to sign in
           </Link>
-          <div className="mb-4 flex justify-center text-primary">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10"><Mail className="h-6 w-6" /></div>
+          <div className="mb-4 flex justify-center text-amber-300">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur-sm"><Mail className="h-6 w-6" /></div>
           </div>
-          <h1 className="text-3xl font-bold" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Forgot password</h1>
+          <h1 className="text-3xl font-bold text-white" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Forgot password</h1>
         </div>
-        <Card className="border-border/60 bg-card shadow-sm">
+        <Card className="border-border/60 bg-card shadow-lg">
           <CardContent className="pt-6">
             {done ? (
               <p className="text-sm">If <strong>{email}</strong> has an account, we sent it a link to choose a new password. Check your inbox (and spam folder).</p>
