@@ -124,6 +124,10 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
   useEffect(() => { themePreview.set(draft); }, [draft]);
   // and in the light or dark half being edited (Light / Dark buttons); leaving the page puts the user's own mode back
   useEffect(() => { themePreviewMode.set(mode); }, [mode]);
+  // a mode picked from the moon menu while on this page wins: the page follows it
+  const ownMode: ThemeMode = current.mode === 'system' ? (state.osDark ? 'dark' : 'light') : current.mode;
+  const [seenOwn, setSeenOwn] = useState(ownMode);
+  if (seenOwn !== ownMode) { setSeenOwn(ownMode); setMode(ownMode); }
   useEffect(() => () => { themePreview.set(null); themePreviewMode.set(null); }, []);
 
   const open = (t: ThemeDef) => {
