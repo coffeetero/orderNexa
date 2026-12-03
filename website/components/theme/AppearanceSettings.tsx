@@ -12,7 +12,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useNav } from '@/components/layout/nav-context';
-import { deleteTheme, saveTheme, useAppearanceState, useThemeLibrary } from '@/components/theme/AppearanceProvider';
+import { chooseAppearance, deleteTheme, saveTheme, useAppearanceState, useThemeLibrary } from '@/components/theme/AppearanceProvider';
+import { HoverTip } from '@/components/bps/HoverTip';
 import { DESIGN_RULES_ON, DesignRulesList, ruleForParts, useDesignRules } from '@/components/theme/DesignRules';
 import type { DesignRule } from '@/lib/design-rules';
 import { contrast } from '@/lib/theme/color';
@@ -371,6 +372,18 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
           : <h1 className="text-xl font-semibold">{draft.label}</h1>}
         {inLib && !editable && <span className="text-xs text-muted-foreground">{isProtected ? 'Protected: Save makes a copy' : 'Company theme: Save makes a copy under My themes'}</span>}
         <span className="flex-1" />
+        {(() => {
+          // Apply: the open theme becomes the one in use (as saved), in the user's own light/dark mode
+          const inUse = current.theme.id === openId && ownMode === mode;
+          const why = !inLib ? 'Save the theme first' : dirty > 0 ? 'Save or cancel your changes first' : inUse ? `This theme is in use in ${mode === 'dark' ? 'Dark' : 'Light'}` : null;
+          const btn = (
+            <Button variant="outline" disabled={!!why || busy}
+              onClick={() => { if (inLib) void chooseAppearance({ mode, theme: inLib }, state).then((ok) => setMsg(ok ? { tone: 'success', text: `${inLib.label} ${mode === 'dark' ? 'Dark' : 'Light'} is now your theme.` } : { tone: 'danger', text: 'The theme could not be applied.' })); }}>
+              Apply
+            </Button>
+          );
+          return why ? <HoverTip label={why}>{btn}</HoverTip> : btn;
+        })()}
         <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setConfirmDelete(true)} disabled={busy}>Delete</Button>
         <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
           <AlertDialogContent>
