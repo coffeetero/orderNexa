@@ -291,3 +291,11 @@
 2026-12-03 20:17:17Z  b76938c  OK      database/migration/add_fnd_themes.sql
 2026-12-03 20:17:18Z  b76938c  OK      database/functions/fnd_themes_seed.sql
 2026-12-03 20:17:19Z  b76938c  OK      database/functions/fnd_themes.sql
+2026-12-03 23:26:56Z  d707e96  OK      database/migration/add_standing_order_access.sql
+2026-12-03 23:26:57Z  d707e96  OK      database/functions/om_order_is_invoiced.sql
+2026-12-03 23:26:57Z  d707e96  OK      database/functions/om_standing_orders_get.sql
+2026-12-03 23:26:58Z  d707e96  OK      database/functions/om_standing_orders_save.sql
+2026-12-03 23:26:59Z  d707e96  OK      database/functions/om_post_standing_orders_list.sql
+2026-12-03 23:27:00Z  d707e96  OK      database/functions/om_standing_orders_post.sql
+2026-12-03 23:27:01Z  d707e96  OK      database/functions/om_production_run_get_or_create.sql
+2026-12-03 23:27:02Z  d707e96  OK      database/functions/fnd_customers_save.sql
