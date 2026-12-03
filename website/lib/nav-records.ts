@@ -42,6 +42,7 @@ export const PAGE_SIDEBAR: Record<string, { width?: number; inDrawer?: boolean; 
   '/production/health-checks': { width: 312, inDrawer: true }, // the same Health Checks list, picking a check (2026-11-28)
   '/financials/ar': { width: 340, inDrawer: true }, // customer list with number and balance (owner request 2026-11-27)
   '/financials/aging': { width: 340, inDrawer: true }, // same layout as AR Open Balances
+  '/production/process': { inDrawer: true }, // Post Orders to Production dough checklist: slide-out on iPad (owner 2026-12-02)
   '/inventory/labels': { width: 286 }, // Nutrition Labels item list, 10% wider (owner request 2026-11-30)
 };
 
@@ -59,6 +60,7 @@ export const PAGE_RECENTS: Record<string, { type: RecordType; title: string }[]>
   '/purchasing/items': [],
   '/production/health-checks': [], // the Health Checks list sits in the sidebar instead
   '/production/packaging': [], // the Production Reports picker sits in the sidebar instead (2026-11-29)
+  '/production/process': [], // the day's estimates and postings sit in the sidebar instead (owner request 2026-12-02)
 };
 
 export function recentListsFor(page: string | null | undefined, module: string | null | undefined) {

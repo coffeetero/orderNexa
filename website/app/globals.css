@@ -120,6 +120,17 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  /* Number fields are typed, with no up/down spinners (guidelines §7). A small count, such as invoice copies, opts back in
+     with data-spinner. */
+  input[type='number']:not([data-spinner]) {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input[type='number']:not([data-spinner])::-webkit-inner-spin-button,
+  input[type='number']:not([data-spinner])::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
 }
 
 @layer base {
