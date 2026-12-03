@@ -91,7 +91,7 @@ describe('findActiveMenu', () => {
   });
 });
 
-import { visibleMenus } from '../nav-config';
+import { visibleMenus, topMenuGroups, sidebarGroups } from '../nav-config';
 describe('visibleMenus', () => {
   it('hides the Admin menu unless the user can read an admin area', () => {
     const labels = (areas: string[] | null) => visibleMenus(tenantNav, areas).map((m) => m.label);
@@ -99,5 +99,30 @@ describe('visibleMenus', () => {
     expect(labels(['orders.enter', 'admin.users'])).toContain('Admin');
     expect(labels(null)).toContain('Admin');
     expect(labels([])).toContain('Operations');
+  });
+});
+
+describe('topMenuGroups (Admin menu, owner 2026-12-03)', () => {
+  const admin = tenantNav.find((m) => m.label === 'Admin')!;
+  it('hides Security and Health Checks and shows Company/Customer Settings as single entries', () => {
+    const groups = topMenuGroups(admin);
+    const labels = groups.flatMap((g) => g.items.map((i) => i.label));
+    expect(labels).toEqual(['Application Settings', 'Themes', 'Company Settings', 'Customer Settings']);
+    expect(groups[1].items.map((i) => i.href)).toEqual(['/admin/roles', '/admin/customer-roles']);
+  });
+  it('keeps every page in the full groups for the sidebar', () => {
+    expect(menuItems(admin).map((i) => i.href)).toContain('/admin/security');
+  });
+});
+
+describe('sidebarGroups (Admin pages, owner 2026-12-03)', () => {
+  const admin = tenantNav.find((m) => m.label === 'Admin')!;
+  const headings = (href: string) => sidebarGroups(admin, href).map((g) => g.heading);
+  it('Company and Customer Settings pages list only their own group', () => {
+    expect(headings('/admin/users')).toEqual(['Company Settings']);
+    expect(headings('/admin/groups')).toEqual(['Customer Settings']);
+  });
+  it('Application Settings pages list only the Application Settings group', () => {
+    expect(headings('/admin/security')).toEqual(['Application Settings']);
   });
 });

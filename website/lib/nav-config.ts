@@ -20,8 +20,15 @@ export type NavItem = {
   divider?: boolean;
   /** Show the entry in bold (the screen used most). */
   bold?: boolean;
+  /** Leave the entry out of the top menu (it stays in the sidebar settings list). */
+  menuHidden?: boolean;
 };
-export type NavGroup = { heading?: string; items: NavItem[] };
+export type NavGroup = {
+  heading?: string;
+  items: NavItem[];
+  /** Top menu shows the group as one entry named after its heading, opening its first page; the sidebar lists every entry. */
+  menuSingle?: boolean;
+};
 export type NavMenu = {
   label: string;
   /** Top-level link (no dropdown). */
@@ -212,13 +219,14 @@ export const tenantNav: NavMenu[] = [
               { key: 'runs', label: 'Upcoming runs' },
             ],
           },
-          { label: 'Security', href: '/admin/security', area: 'admin.security' },
-          { label: 'Health Checks', href: '/admin/health', area: 'admin.health' },
+          { label: 'Security', href: '/admin/security', area: 'admin.security', menuHidden: true }, // sidebar only (owner 2026-12-03)
+          { label: 'Health Checks', href: '/admin/health', area: 'admin.health', menuHidden: true },
           { label: 'Themes', href: '/admin/themes', area: 'admin.appearance' }, // theme editor and company themes (mockup theme-editor.html, 2026-12-03)
         ],
       },
       {
         heading: 'Company Settings',
+        menuSingle: true, // one menu entry; its pages have their own sidebar (owner 2026-12-03)
         items: [
           { label: 'Roles', href: '/admin/roles', area: 'admin.roles' },
           { label: 'Users', href: '/admin/users', area: 'admin.users' },
@@ -240,6 +248,7 @@ export const tenantNav: NavMenu[] = [
       },
       {
         heading: 'Customer Settings',
+        menuSingle: true,
         items: [
           { label: 'Customer Roles', href: '/admin/customer-roles', area: 'admin.customer-roles' },
           { label: 'Customer Users', href: '/admin/customer-users', area: 'admin.users' },
@@ -298,6 +307,38 @@ export function customerNav(basePath: string): NavMenu[] {
     // customer administrators: their own people (who may sign in for their business)
     { label: 'Users', href: `${basePath}/users`, requiresAnyArea: ['portal.users'] },
   ];
+}
+
+/**
+ * Groups as the top menu shows them: menuHidden entries dropped, and each run of menuSingle groups merged into one
+ * unheaded group of single entries (named after the heading, opening the group's first built page).
+ */
+export function topMenuGroups(menu: NavMenu): NavGroup[] {
+  const out: NavGroup[] = [];
+  for (const g of menu.groups ?? []) {
+    if (g.menuSingle) {
+      const first = g.items.find((i) => !i.soon && !i.menuHidden);
+      if (!first || !g.heading) continue;
+      const entry: NavItem = { label: g.heading, href: first.href };
+      const last = out[out.length - 1];
+      if (last && last.menuSingle) last.items.push(entry);
+      else out.push({ items: [{ ...entry, divider: out.length > 0 }], menuSingle: true });
+      continue;
+    }
+    const items = g.items.filter((i) => !i.menuHidden);
+    if (items.length) out.push({ heading: g.heading, items });
+  }
+  return out;
+}
+
+/**
+ * Groups the sidebar lists on a page of this menu: a menuSingle group's pages list only their own group (Company
+ * Settings, Customer Settings); every other page lists the groups that are not menuSingle.
+ */
+export function sidebarGroups(menu: NavMenu, activeHref: string | null): NavGroup[] {
+  const groups = menu.groups ?? [];
+  const own = groups.find((g) => g.items.some((i) => i.href === activeHref));
+  return own?.menuSingle ? [own] : groups.filter((g) => !g.menuSingle);
 }
 
 export function menuItems(menu: NavMenu): NavItem[] {

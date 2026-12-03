@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { GuardedLink } from '@/components/layout/GuardedLink';
 import { useNav } from '@/components/layout/nav-context';
-import { findActiveHref, findActiveMenu, tenantNav } from '@/lib/nav-config';
+import { findActiveHref, findActiveMenu, sidebarGroups, tenantNav } from '@/lib/nav-config';
 import { PAGE_SIDEBAR, recentListsFor, recordHref, type RecentRow } from '@/lib/nav-records';
 import { cn } from '@/lib/utils';
 
@@ -65,7 +65,7 @@ export function ContextSidebar({ onNavigate, withSlot = false }: { onNavigate?: 
 
   const currentSection = searchParams.get('section');
   const adminGroups = moduleLabel === 'Admin' && adminMenu && !(activeHref && PAGE_SIDEBAR[activeHref]?.ownSidebar)
-    ? (adminMenu.groups ?? [])
+    ? sidebarGroups(adminMenu, activeHref)
         .map((g) => ({ ...g, items: g.items.filter((i) => !i.area || areas === null || areas.includes(i.area)) }))
         .filter((g) => g.items.length > 0)
     : [];

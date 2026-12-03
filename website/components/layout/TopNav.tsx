@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { useNav } from '@/components/layout/nav-context';
 import { useIsMac } from '@/components/layout/QuickBar';
 import { createClient } from '@/lib/supabase/client';
-import { findActiveHref, findActiveMenu, type NavItem, type NavMenu } from '@/lib/nav-config';
+import { findActiveHref, findActiveMenu, topMenuGroups, type NavItem, type NavMenu } from '@/lib/nav-config';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { HealthHeart } from '@/components/layout/HealthHeart';
@@ -203,7 +203,7 @@ export function TopNav({
             );
           }
 
-          const groups = menu.groups ?? [];
+          const groups = topMenuGroups(menu);
           const columns = menu.columns ?? (groups.length >= 3 ? 2 : 1);
 
           return (
@@ -356,7 +356,7 @@ export function TopNav({
                       {menu.label}
                     </AccordionTrigger>
                     <AccordionContent className="pb-1">
-                      {(menu.groups ?? []).map((group, gi) => (
+                      {topMenuGroups(menu).map((group, gi) => (
                         <div key={group.heading ?? gi} className="mb-1">
                           {group.heading && (
                             <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">

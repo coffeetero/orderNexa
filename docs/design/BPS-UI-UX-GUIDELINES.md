@@ -86,19 +86,19 @@ Rules:
 
 ## 5. Typography
 
-- **Inter** is the one application font, for text and for numbers. No per-theme fonts: a font change shifts every layout.
+- **Inter** is the one application font, for text and for numbers. No per-theme fonts: a font change shifts every layout. <!-- sample: font -->
 - Playfair Display belongs to the public marketing pages only. It is being removed from staff screens as each screen is reviewed. Never set a figure in a serif.
-- Sizes in use: `text-xs` (12px) for labels, table headers and secondary lines; `text-sm` (14px) for body, tables and controls; `text-lg` (18px) for a page title; `text-2xl` (24px) for a headline figure. Avoid one-off pixel sizes.
-- Weights: 400 body, 500 labels and links, 600 headings and totals.
-- Hierarchy comes from weight and color (`text-muted-foreground`) before size.
-- Numbers in columns use tabular figures (already applied to every `th` and `td`; add `tabular-nums` elsewhere).
+- Sizes in use: `text-xs` (12px) for labels, table headers and secondary lines; `text-sm` (14px) for body, tables and controls; `text-lg` (18px) for a page title; `text-2xl` (24px) for a headline figure. Avoid one-off pixel sizes. <!-- sample: field-label page-title field -->
+- Weights: 400 body, 500 labels and links, 600 headings and totals. <!-- sample: page-title totals -->
+- Hierarchy comes from weight and color (`text-muted-foreground`) before size. <!-- sample: field-label muted-text -->
+- Numbers in columns use tabular figures (already applied to every `th` and `td`; add `tabular-nums` elsewhere). <!-- sample: cell-amount totals -->
 - **American English** in every word users see: color, gray, center, canceled, favorite, organize, behavior. Code comments follow it too when they are touched.
 
 ## 6. Spacing and density
 
-Phase 1 does not change sizes. Current shared sizes: buttons and inputs 40px (`default`) and 36px (`sm`); top bar 56px; sidebar 260px.
+Phase 1 does not change sizes. Current shared sizes: buttons and inputs 40px (`default`) and 36px (`sm`); top bar 56px; sidebar 260px. <!-- sample: button-primary button-outline field -->
 
-Any density change is Phase 2 and screen-specific. The dashboard, as the first approved screen, uses: 12px gaps between panels, 40px panel headers, table rows with `py-1.5`, 16px horizontal cell padding. Use it as the reference when proposing other screens.
+Any density change is Phase 2 and screen-specific. The dashboard, as the first approved screen, uses: 12px gaps between panels, 40px panel headers, table rows with `py-1.5`, 16px horizontal cell padding. <!-- sample: grid-row --> Use it as the reference when proposing other screens.
 
 A user-selectable compact / comfortable density setting has been proposed but is **not approved**.
 
@@ -108,13 +108,13 @@ Use the shared components in `website/components/ui/` and `website/components/bp
 
 - **Navigation.** Top menubar for modules, context sidebar for quick access and recent records. The breadcrumb bar ends with a screen search (Ctrl+K) and 4 icon quick buttons each user assigns from the avatar menu (default Enter Orders, Enter Payments, Customers, Items). Structure is layer 4.
 - **Sidebar sections** (every sidebar: recent lists and every page's own panel, e.g. Imports Waiting Approval, Call Up List, Production Reports, Health Checks, Doughs, Inbox; classes in `website/lib/sidebar-styles.ts`):
-  - section header 10pt bold, uppercase, muted (`text-[10pt] font-bold uppercase tracking-wider text-muted-foreground`);
-  - record rows 10pt, 18px tall (`text-[10pt] h-[18px]`, no gap between rows);
-  - a 2px divider (`border-t-2 border-border`) between sections, 22px above it and 5px below it, before the header.
-  - groups inside a panel (report groups, finding types, Topics) follow the same header and divider rules;
+  - section header 10pt bold, uppercase, muted (`text-[10pt] font-bold uppercase tracking-wider text-muted-foreground`); <!-- sample: sidebar-header -->
+  - record rows 10pt, 18px tall (`text-[10pt] h-[18px]`, no gap between rows); <!-- sample: sidebar-row -->
+  - a 2px divider (`border-t-2 border-border`) between sections, 22px above it and 5px below it, before the header. <!-- sample: sidebar-divider -->
+  - groups inside a panel (report groups, finding types, Topics) follow the same header and divider rules; <!-- sample: sidebar-group -->
   - lists whose rows have two lines or columns (vendors, recipes, items, pricing books, customers) keep their own row height; header and divider rules still apply.
 - **Panels and cards.** One border, `bg-card`, small radius, at most `shadow-sm`. A title row with an optional sub-line and one link. Do not put a card around every number; group related figures in one panel with hairline dividers.
-- **Tables.** Left-align names and descriptions, right-align amounts (quantities, money), center the rest. Header and data in 10pt (`text-[10pt]`); header muted, on `bg-muted/50`. Headers are centered over their column, except amount columns (quantities, money), whose headers are right-aligned with their values, and name / description columns, whose headers are left-aligned with their text. Other data (codes, numbers, dates, times) is centered. When a header is too wide for its column, break it onto two lines rather than widening the column or abbreviating it; headers are bottom-aligned (`align-bottom`), so single-line headers sit on the same baseline as the second line of two-line ones. Row hover `bg-muted/40`. Totals in a distinct final row. Wide tables scroll inside their own container.
+- **Tables.** Left-align names and descriptions, right-align amounts (quantities, money), center the rest. <!-- sample: cell-text cell-amount cell-center --> Header and data in 10pt (`text-[10pt]`); header muted, on `bg-muted/50`. <!-- sample: grid-header --> Headers are centered over their column, except amount columns (quantities, money), whose headers are right-aligned with their values, and name / description columns, whose headers are left-aligned with their text. <!-- sample: grid-header-cell --> Other data (codes, numbers, dates, times) is centered. <!-- sample: cell-center --> When a header is too wide for its column, break it onto two lines rather than widening the column or abbreviating it; headers are bottom-aligned (`align-bottom`), so single-line headers sit on the same baseline as the second line of two-line ones. <!-- sample: grid-header-cell --> Row hover `bg-muted/40`. <!-- sample: grid-row --> Totals in a distinct final row. <!-- sample: totals --> Wide tables scroll inside their own container.
 - **Reordering rows.** Wherever the user sets an order (lookup codes, item categories, units, boxes, route stops, task lists), rows are reordered by **drag and drop**, not ↑ ↓ buttons:
   - each row starts with a grip handle (`⋮⋮`, `text-muted-foreground`, `cursor-grab`); a row is dragged by its handle only, so the rest stays clickable and editable;
   - while dragging, the row fades and a 2px `bg-primary` line shows where it will land (above or below the row under the pointer, by its middle);
@@ -127,20 +127,20 @@ Use the shared components in `website/components/ui/` and `website/components/bp
   - when it adds a **row to the grid on the page** (a category, unit, box, code), "+ <Thing>" sits at the **right end of the toolbar above that grid**, named for what it adds ("+ Category", never a bare "+ Add").
 - **Delete / Remove.** Always the **trash can** icon (lucide `Trash2`, 16px, muted, red on hover), never an "×" or other icon; in text and tips it is called the trash can. In a grid it sits at the end of the row. When the row can't be deleted (it is in use), the trash can stays in place, greyed, and its hover tip says why ("In use on 12 items: clear Active instead"), so every row looks the same.
 - **Selecting rows in a list.** The selection checkbox is the **last column** of the grid. "Select all" is the checkbox in that column's header, with no title (it shows checked, part-checked or empty). 
-- **Forms.** Label above the field, required fields marked with `*`. Field order and tab order are layer 4.
+- **Forms.** Label above the field, required fields marked with `*`. <!-- sample: field-label --> Field order and tab order are layer 4.
 - **Number fields.** Typed, with **no up/down spinners** (hidden for every `type="number"` field in `globals.css`). Spinners only for entering a small count, such as the number of invoice copies: add `data-spinner` to that field.
 - **Dialogs.** Title says the action; primary button on the right names the action ("Save payment", not "OK"). Destructive actions use the destructive style and say what will be lost.
-- **Button order.** In every form, panel and dialog: Cancel (outline) on the left, the main action (primary) on its right. An action the person came to do, such as Send invite, uses the primary style too.
-- **Save and Cancel on a page.** On a page where the person edits and then saves (maintenance screens, settings, setup grids), Cancel and Save sit at the **top right of the page, on the title row**, so they are always in the same place and never scroll out of view below a long list. An "n unsaved changes" note may sit just left of them. One Save covers everything changed on the page. Dialogs and drawers keep their buttons at the bottom right.
+- **Button order.** In every form, panel and dialog: Cancel (outline) on the left, the main action (primary) on its right. <!-- sample: button-outline button-primary --> An action the person came to do, such as Send invite, uses the primary style too.
+- **Save and Cancel on a page.** On a page where the person edits and then saves (maintenance screens, settings, setup grids), Cancel and Save sit at the **top right of the page, on the title row**, so they are always in the same place and never scroll out of view below a long list. <!-- sample: title-buttons --> An "n unsaved changes" note may sit just left of them. One Save covers everything changed on the page. Dialogs and drawers keep their buttons at the bottom right.
 - **Messages.** A warning or refusal the person must read (a rule broken, a value missing, "discard your changes?") opens a popup (alert dialog) with OK, or Cancel and the action. Toasts are only for notifications that need no answer, such as Saved.
 - **Reports and print.** Print colors are fixed (Bakery light) regardless of the screen theme.
 - **Icons.** `lucide-react` only, 16px in text rows, with an accessible label when the icon is the whole control.
 
 ## 8. Status, money, dates and numbers
 
-- **Status** is shown with a colored dot or soft-background pill plus a word. Never color alone.
-- **Money**: `$1,234.56`, two decimals, right-aligned. The sign goes before the `$`. Whole dollars only in headline figures.
-- **Quantities**: thousands separators, right-aligned.
+- **Status** is shown with a colored dot or soft-background pill plus a word. Never color alone. <!-- sample: badge -->
+- **Money**: `$1,234.56`, two decimals, right-aligned. The sign goes before the `$`. Whole dollars only in headline figures. <!-- sample: money -->
+- **Quantities**: thousands separators, right-aligned. <!-- sample: quantity -->
 - **Dates**: computed in the database in the tenant's time zone. Show one format per screen.
 - **Change vs a prior period**: ▲ or ▼, the percentage, and what it is compared to. Green up, red down.
 - Totals, dates and business rules are computed in database functions, never in the website.
@@ -378,3 +378,6 @@ Before calling UI work done:
 | 2026-12-03 | Admin › Themes: the section with the 11 seed colors is named Settings (was Colors). |
 | 2026-12-03 | Admin › Themes: Delete is always enabled and opens a confirmation dialog (company and own themes are deleted; built-in and curated ones explain they can't be). The "Adjusted N colors for readability" note under the editor is removed. 30px above Sample · Enter Orders. |
 | 2026-12-03 | Themes are table driven (fnd_themes, functions fnd_themes_list/_save/_delete, /api/themes), replacing the unshipped fnd_tenants.company_themes. Seeded per company with the 18 built-in and curated themes; Hearth, Bakery and High contrast protected. The dropdown shows Company and My themes; Delete removes any unprotected theme. The Enter Orders sample is clickable: hover outlines a part and names its setting, a click picks it (a strength focuses its slider), a second click on the same spot switches to its text. |
+| 2026-12-03 | Admin menu: Security and Health Checks leave the top menu (still in the Admin sidebar list). Company Settings and Customer Settings each show as one menu entry opening their first page (Roles, Customer Roles); their pages stay listed in the sidebar. |
+| 2026-12-03 | Admin sidebar: Company Settings and Customer Settings pages each show only their own group in the sidebar (their own pages); Application Settings, Security, Health Checks and Themes pages show only the Application Settings group. |
+| 2026-12-03 | Admin › Themes › Design Rules tab (mockup theme-editor.html v7; local development only, `npm run dev`): sections 5–9 of this doc shown read only, by section (Components split by its bold titles), beside the Enter Orders sample. A hidden `<!-- sample: key -->` after a rule names the sample parts it applies to (`data-rule` in AppearanceSettings.tsx; a test fails if a key has no part); hovering a rule outlines them, clicking a part opens its rule. This doc stays the only source: rule changes are made here and in the code. |

@@ -105,12 +105,33 @@ tr.sel td{background:var(--hl)}
 .tot b{color:var(--text);font-variant-numeric:tabular-nums}
 .link{color:var(--accent);text-decoration:underline;cursor:pointer}
 .muted{color:var(--text3)}
+/* Design Rules tab (local development only) */
+.pagetabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:2px}
+.pagetabs button{flex:1;border:0;background:none;padding:4px 8px;border-radius:5px;cursor:pointer;font-size:10pt;color:var(--text2)}
+.pagetabs button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.devtag{font-size:10px;font-weight:600;padding:0 6px;border-radius:7px;line-height:16px;color:var(--warning);background:color-mix(in srgb,var(--warning) 15%,transparent)}
+.rules{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
+.rules li{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:6px;font-size:13px;line-height:19px;border:1px solid transparent}
+.rules li .n{flex:none;width:20px;text-align:right;color:var(--text3);font-variant-numeric:tabular-nums}
+.rules li .t{flex:1}
+.rules li code{font:12px ui-monospace,Menlo,monospace;background:var(--side);padding:0 4px;border-radius:4px}
+.rules li.has{cursor:pointer}
+.rules li.has:hover{background:var(--hover)}
+.rules li.on{background:var(--hl);border-color:var(--accent)}
+.rules li .eye{flex:none;font-size:11px;color:var(--accent);white-space:nowrap}
+.rules li .eye.none{color:var(--text3)}
+.src{font-size:12px;color:var(--text3)}
+.src code{font:12px ui-monospace,Menlo,monospace}
+.ovr{position:absolute;pointer-events:none;outline:2px dashed var(--accent);outline-offset:1px;border-radius:3px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
+[data-mode="rules"] .themes-only{display:none!important}
+[data-mode="themes"] .rules-only{display:none!important}
 @media (max-width:900px){.shell{grid-template-columns:1fr}.eo{grid-template-columns:1fr}.ed{grid-template-columns:1fr}}
 </style>
 <div class="wrap">
+  <div class="demo"><b>New: Design Rules tab</b> (top of the sidebar; local development only, for the developer). It shows the UI/UX rules from the guidelines doc in words, by section, beside the same Enter Orders sample: hover a rule to outline every place it applies, click a part of the sample to jump to its rules. Read only: a rule changes when you ask for it ("make the sidebar padding smaller"); I edit the doc and the code, and the tab shows it.</div>
   <div class="demo"><b>Admin › Themes</b> (its own page; Profile › Appearance is gone). Pick a theme from the dropdown, drag a strength slider, click a setting in the sidebar or click any part of the sample, and change it in the box at the top, and the whole frame, including the Enter Orders sample, follows. The <b>moon icon</b> left of the avatar opens the theme dropdown every user gets. Strength defaults: Highlight 16%, Hover 6%, Borders 14%. Sample data only.</div>
 
-  <div class="app" id="app">
+  <div class="app" id="app" data-mode="themes">
     <div class="top">
       <span class="logo">ALPINE</span>
       <span>Dashboard</span><span>Operations</span><span>Customers</span><span>Inventory</span><span>Financials</span><span>Organizer</span><span class="on">Admin</span>
@@ -130,30 +151,41 @@ tr.sel td{background:var(--hl)}
     <div class="crumb">Admin › <b>Themes</b></div>
     <div class="shell">
       <aside class="side" aria-label="Theme settings">
-        <div class="sec">
+        <div class="pagetabs" role="tablist" aria-label="Page"><button id="pgThemes" class="on">Themes</button><button id="pgRules">Design Rules</button></div>
+        <div class="sec rules-only">
+          <h2>Design Rules <span class="devtag">dev only</span></h2>
+          <ul class="list" id="ruleSecs"></ul>
+        </div>
+        <div class="sec themes-only">
           <h2>Themes <button class="btn sm">+ New</button></h2>
           <select id="themeList" aria-label="Theme" style="width:100%;height:30px;font:inherit;font-size:10pt;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:6px;padding:0 6px"></select>
           <div class="tabs" role="tablist" aria-label="Variant" style="margin-top:8px"><button id="tLight" class="on">Light</button><button id="tDark">Dark</button></div>
         </div>
-        <div class="sec">
+        <div class="sec themes-only">
           <h2>Strength</h2>
           <div id="strPanel" style="display:flex;flex-direction:column;gap:6px;font-size:10pt"></div>
         </div>
-        <div class="sec">
+        <div class="sec themes-only">
           <h2>Settings</h2>
           <ul class="list" id="seedList"></ul>
         </div>
       </aside>
       <main class="main">
-        <div class="titlerow">
+        <div class="titlerow themes-only">
           <h1 id="tName">Sepia</h1>
           <span class="sp"></span>
           <button class="btn out" style="color:var(--danger)">Delete</button><button class="btn out">Cancel</button><button class="btn">Save</button>
         </div>
+        <div class="titlerow rules-only">
+          <h1 id="rName">Tables</h1>
+          <span class="sp"></span>
+          <span class="src">Read only · from <code>docs/design/BPS-UI-UX-GUIDELINES.md</code> · shown in local development only</span>
+        </div>
 
-        <div class="panel ed" id="editor"></div>
+        <div class="panel ed themes-only" id="editor"></div>
+        <div class="panel rules-only"><ul class="rules" id="rules"></ul></div>
 
-        <div class="lbl">Sample · Enter Orders <span style="text-transform:none;letter-spacing:0;font-weight:400">(click any part to change it)</span></div>
+        <div class="lbl">Sample · Enter Orders <span class="themes-only" style="text-transform:none;letter-spacing:0;font-weight:400">(click any part to change it)</span><span class="rules-only" style="text-transform:none;letter-spacing:0;font-weight:400">(hover a rule to see where it applies; click any part for its rules)</span></div>
         <div class="eo" id="eo" style="position:relative;cursor:pointer">
           <aside class="side">
             <div class="sec">
@@ -303,5 +335,74 @@ eo.onmousemove=ev=>{const h=hit(ev.target);if(!h){ov.style.display='none';return
 eo.onmouseleave=()=>{ov.style.display='none';};
 eo.onclick=ev=>{const h=hit(ev.target);if(!h)return;const text=lastPick.el===h.e?!lastPick.text&&!!h.tx:false;lastPick={el:h.e,text};const k=text?h.tx:h.bg;
  if(STR.some(x=>x[0]===k)){const inp=document.querySelector(`#strPanel input[aria-label^="${NAMES[k]}"]`);if(inp)inp.focus();}else{st.pick=k;render();}eo.onmousemove(ev);};
+// Design Rules: in the app these come from the guidelines doc (sections 5–9); a hidden marker on a bullet names the sample parts it applies to
+const RULES=[
+ ['Typography',[
+  ['<b>Inter</b> is the one application font, for text and for numbers. No serif in the application.','.eo > *'],
+  ['Sizes: <code>text-xs</code> 12px for labels and secondary lines; <code>text-sm</code> 14px for body and controls; <code>text-lg</code> 18px for a page title; <code>text-2xl</code> 24px for a headline figure. No one-off pixel sizes.','.eo h3, .fld'],
+  ['Weights: 400 body, 500 labels and links, 600 headings and totals.','.eo h3, .tot b'],
+  ['Hierarchy comes from weight and muted color before size.','.fld, .muted'],
+  ['Numbers in columns use tabular figures.','td.r, .tot b'],
+  ['American English in every word users see: color, gray, center, canceled.',null]]],
+ ['Spacing',[
+  ['Buttons and inputs 40px (default) and 36px (sm); top bar 56px; sidebar 260px (wider per page where approved).','.btn, .box'],
+  ['Reference density (Dashboard): 12px gaps between panels, 40px panel headers, table rows <code>py-1.5</code>, 16px horizontal cell padding.','tbody tr'],
+  ['Density changes are approved per screen; no user density setting.',null]]],
+ ['Sidebar',[
+  ['Section header 10pt bold, uppercase, muted.','.eo .side h2'],
+  ['Record rows 10pt, 18px tall, no gap between rows.','.eo .list button'],
+  ['A 2px divider between sections, 22px above it and 5px below it, before the header.','.eo .sec+.sec'],
+  ['Groups inside a panel (Today, Yesterday) follow the same header and divider rules.','.eo .grp']]],
+ ['Tables',[
+  ['Left-align names and descriptions, right-align amounts (quantities, money), center the rest.','td.l, td.r'],
+  ['Header and data in 10pt; header muted, on the sidebar color.','thead'],
+  ['Headers centered over their column, except amount headers (right) and name / description headers (left).','thead th'],
+  ['Codes, numbers, dates and times are centered.','tbody td:first-child, tbody td:nth-child(3)'],
+  ['A header too wide for its column breaks onto two lines; headers are bottom-aligned.','thead th'],
+  ['Row hover uses Hover; the selected row uses Highlight.','tr.sel, tbody tr:hover'],
+  ['Totals in a distinct final row.','.tot'],
+  ['The selection checkbox is the last column.','tbody td:last-child']]],
+ ['Buttons',[
+  ['Cancel (outline) on the left, the main action (primary) on its right.','.btn.out, .btn:not(.out)'],
+  ['On an edit page, Cancel and Save sit at the top right, on the title row.','.main > div:first-child .btn'],
+  ['Delete is always the trash can icon, never an ×.',null],
+  ['Icon-only buttons show a hover tip after 200 ms and have an accessible label.',null]]],
+ ['Forms',[
+  ['Label above the field; required fields marked with *.','.fld'],
+  ['Number fields are typed, with no up/down spinners.','.fld:nth-child(2) .box'],
+  ['A value that breaks a rule shows in Danger (the red date).','.box.red']]],
+ ['Status & money',[
+  ['Status is a colored pill plus a word, never color alone.','.badge'],
+  ['Money: $1,234.56, two decimals, right-aligned.','td.r:nth-child(6), td.r:nth-child(7), .tot span:last-child'],
+  ['Quantities: thousands separators, right-aligned.','td.r:nth-child(4)']]],
+ ['Accessibility',[
+  ['Text contrast at least 4.5:1, controls and focus rings 3:1.',null],
+  ['Every control is reachable by keyboard and shows a focus ring.','.btn, .box'],
+  ['Touch targets at least 40px on iPad.','.btn']]]
+];
+const rs={sec:'Tables',on:-1};
+const ovs=[];function clearOv(){ovs.splice(0).forEach(o=>o.remove());}
+function outline(sel){clearOv();if(!sel)return;const o=eo.getBoundingClientRect();
+ eo.querySelectorAll(sel).forEach(e=>{const a=e.getBoundingClientRect();const d=el('div',{className:'ovr'});Object.assign(d.style,{top:(a.top-o.top)+'px',left:(a.left-o.left)+'px',width:a.width+'px',height:a.height+'px'});eo.appendChild(d);ovs.push(d);});}
+function renderRules(){
+ const ul=document.getElementById('ruleSecs');ul.innerHTML='';
+ RULES.forEach(([name,list])=>{const b=el('button',{className:rs.sec===name?'on':''},`${name}<span class="hex">${list.length}</span>`);b.onclick=()=>{rs.sec=name;rs.on=-1;clearOv();renderRules();};const li=el('li');li.appendChild(b);ul.appendChild(li);});
+ document.getElementById('rName').textContent=rs.sec;
+ const list=RULES.find(r=>r[0]===rs.sec)[1],r=document.getElementById('rules');r.innerHTML='';
+ list.forEach(([txt,sel],i)=>{const li=el('li',{className:(sel?'has':'')+(rs.on===i?' on':'')},`<span class="n">${i+1}</span><span class="t">${txt}</span><span class="eye${sel?'':' none'}">${sel?'◎ in sample':'not in sample'}</span>`);
+  if(sel){li.onmouseenter=()=>outline(sel);li.onmouseleave=()=>{if(rs.on!==i)outline(rs.on>=0?list[rs.on][1]:null);};li.onclick=()=>{rs.on=rs.on===i?-1:i;renderRules();outline(rs.on>=0?sel:null);};}
+  r.appendChild(li);});
+}
+function setPage(m){document.getElementById('app').dataset.mode=m;document.getElementById('pgThemes').className=m==='themes'?'on':'';document.getElementById('pgRules').className=m==='rules'?'on':'';
+ document.querySelector('.crumb b').textContent=m==='rules'?'Themes › Design Rules':'Themes';clearOv();ov.style.display='none';if(m==='rules')renderRules();}
+document.getElementById('pgThemes').onclick=()=>setPage('themes');
+document.getElementById('pgRules').onclick=()=>setPage('rules');
+// in Design Rules mode a click on the sample finds the most specific rule that covers it
+const themeClick=eo.onclick,themeMove=eo.onmousemove;
+eo.onclick=ev=>{if(document.getElementById('app').dataset.mode!=='rules')return themeClick(ev);
+ let best=null;RULES.forEach(([name,list])=>list.forEach(([,sel],i)=>{if(!sel)return;sel.split(',').forEach(part=>eo.querySelectorAll(part).forEach(e=>{if(e.contains(ev.target)){const size=e.getBoundingClientRect().width*e.getBoundingClientRect().height,spec=part.trim().length;
+   if(!best||size<best.size||(size===best.size&&spec>best.spec))best={name,i,sel,size,spec};}}));}));
+ if(!best)return;rs.sec=best.name;rs.on=best.i;renderRules();outline(best.sel);};
+eo.onmousemove=ev=>{if(document.getElementById('app').dataset.mode!=='rules')return themeMove(ev);};
 render();
 </script>

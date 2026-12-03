@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,8 @@ import {
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useNav } from '@/components/layout/nav-context';
 import { deleteTheme, saveTheme, useAppearanceState, useThemeLibrary } from '@/components/theme/AppearanceProvider';
+import { DESIGN_RULES_ON, DesignRulesList, ruleForParts, useDesignRules } from '@/components/theme/DesignRules';
+import type { DesignRule } from '@/lib/design-rules';
 import { contrast } from '@/lib/theme/color';
 import { completeSeeds, deriveSeeds, type TokenMap } from '@/lib/theme/derive';
 import { fetchPublicText, importFromGithub, type FetchText, type ImportedTheme } from '@/lib/theme/github';
@@ -102,6 +104,14 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
   const [msg, setMsg] = useState<{ tone: Tone; text: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Design Rules tab (local development only): the open section, the rule pinned in the sample, the rule under the pointer
+  const [page, setPage] = useState<'themes' | 'rules'>('themes');
+  const rulesDoc = useDesignRules(page === 'rules');
+  const [ruleTitle, setRuleTitle] = useState('Tables');
+  const [ruleOn, setRuleOn] = useState(-1);
+  const [ruleHover, setRuleHover] = useState<DesignRule | null>(null);
+  const ruleSection = rulesDoc.sections?.find((x) => x.title === ruleTitle) ?? rulesDoc.sections?.[0] ?? null;
+  const ruleShown = ruleHover?.sample ?? (ruleSection && ruleOn >= 0 ? ruleSection.rules[ruleOn]?.sample ?? null : null);
 
   const inLib = themes.find((t) => t.id === openId);
   const isOwn = !!inLib?.mine;
@@ -210,8 +220,37 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
       </li>
     );
   };
-  const side = (
+  const pageTabs = DESIGN_RULES_ON && (
+    <div className="flex gap-0.5 rounded-md border border-border bg-background p-0.5" role="tablist" aria-label="Page">
+      {([['themes', 'Themes'], ['rules', 'Design Rules']] as const).map(([k, label]) => (
+        <button key={k} type="button" role="tab" aria-selected={page === k} onClick={() => { setPage(k); setRuleHover(null); }}
+          className={cn('flex-1 rounded px-2 py-0.5 text-[10pt]', page === k ? 'bg-card font-semibold shadow-sm' : 'text-muted-foreground')}>{label}</button>
+      ))}
+    </div>
+  );
+  const rulesSide = (
+    <div className="flex flex-col gap-[22px]" aria-label="Design rules">
+      {pageTabs}
+      <section>
+        <h2 className={cn(SIDEBAR_HEADER, 'mb-1 flex items-center justify-between px-1')}>Design Rules <span className="rounded-full bg-warning-soft px-1.5 text-[10px] normal-case tracking-normal text-warning">dev only</span></h2>
+        <ul className="flex flex-col gap-px">
+          {(rulesDoc.sections ?? []).map((sec) => (
+            <li key={sec.title}>
+              <button type="button" onClick={() => { setRuleTitle(sec.title); setRuleOn(-1); }} aria-current={ruleSection?.title === sec.title ? 'true' : undefined}
+                className={cn('flex h-5 w-full items-center gap-1.5 rounded px-1.5 text-left text-[10pt] hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  ruleSection?.title === sec.title && 'bg-accent font-semibold text-accent-foreground')}>
+                <span className="min-w-0 flex-1 truncate">{sec.title}</span>
+                <span className="font-mono text-[11px] font-normal text-muted-foreground">{sec.rules.length}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+  const themesSide = (
     <div className="flex flex-col gap-[22px]" aria-label="Theme settings">
+      {pageTabs}
       <section>
         <div className="mb-1 flex items-center justify-between px-1">
           <h2 className={SIDEBAR_HEADER}>Themes</h2>
@@ -250,6 +289,8 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
     </div>
   );
 
+  const side = page === 'rules' ? rulesSide : themesSide;
+
   // ---------------------------------------------------------------- editor box
   const check = (name: string, ratio: number, need: number) => (
     <div key={name} className="flex justify-between gap-3 border-b border-border py-0.5">
@@ -283,6 +324,35 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
         </div>
         <div className="min-w-[220px] text-xs"><div className="py-0.5 font-semibold">Contrast</div>{checks}</div>
       </>
+    );
+  }
+
+  if (page === 'rules') {
+    return (
+      <div className="flex flex-col gap-2 p-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-semibold">{ruleSection?.title ?? 'Design Rules'}</h1>
+          <span className="flex-1" />
+          <span className="text-xs text-muted-foreground">Read only · from <code className="font-mono">docs/design/BPS-UI-UX-GUIDELINES.md</code> · shown in local development only</span>
+        </div>
+        {rulesDoc.error && <Message tone="danger">{rulesDoc.error}</Message>}
+        {!rulesDoc.sections && !rulesDoc.error && <Message tone="info">Reading the guidelines…</Message>}
+        {!sidebarSlot && <div className="rounded-lg border bg-muted p-2">{side}</div>}
+        {ruleSection && (
+          <div className="rounded-lg border bg-card p-2">
+            <DesignRulesList section={ruleSection} on={ruleOn} onToggle={(i) => setRuleOn((o) => (o === i ? -1 : i))} onHover={setRuleHover} />
+          </div>
+        )}
+        <h2 className={cn(SIDEBAR_HEADER, 'mt-[22px] px-0.5')}>Sample · Enter Orders <span className="font-normal normal-case tracking-normal">(hover a rule to see where it applies; click any part for its rules)</span></h2>
+        <EnterOrdersSample rules={{
+          show: ruleShown,
+          onParts: (parts) => {
+            const hit = rulesDoc.sections ? ruleForParts(rulesDoc.sections, parts) : null;
+            if (hit) { setRuleTitle(hit.title); setRuleOn(hit.index); }
+          },
+        }} />
+        {sidebarSlot ? createPortal(side, sidebarSlot) : null}
+      </div>
     );
   }
 
@@ -355,13 +425,27 @@ const pickName = (k: string): string => (k in STRENGTH_INFO ? STRENGTH_INFO[k as
  * Enter Orders with mock data, painted by the open theme. Every part names the setting that paints it (data-pick: its background or
  * strength; data-pick-text: its text): hover shows the name, a click picks it, and a second click on the same spot switches to its text.
  */
-function EnterOrdersSample({ onPick }: { onPick: (k: SamplePick) => void }) {
+function EnterOrdersSample({ onPick, rules }: {
+  onPick?: (k: SamplePick) => void;
+  /** Design Rules tab: outline the parts a rule names (data-rule); a click reports the clicked part's keys, then its parents'. */
+  rules?: { show: string[] | null; onParts: (parts: string[][]) => void };
+}) {
   const box = useRef<HTMLDivElement>(null);
+  const [outlines, setOutlines] = useState<{ top: number; left: number; width: number; height: number }[]>([]);
+  const showKey = rules?.show?.join(' ') ?? '';
+  useLayoutEffect(() => {
+    const b = box.current;
+    if (!b || !showKey) { setOutlines([]); return; }
+    const o = b.getBoundingClientRect();
+    const sel = showKey.split(' ').map((k) => `[data-rule~="${k}"]`).join(',');
+    setOutlines([...b.querySelectorAll(sel)].map((e) => { const r = e.getBoundingClientRect(); return { top: r.top - o.top, left: r.left - o.left, width: r.width, height: r.height }; }));
+  }, [showKey]);
   const last = useRef<{ el: Element | null; text: boolean }>({ el: null, text: false });
   const [hover, setHover] = useState<{ top: number; left: number; width: number; height: number; name: string } | null>(null);
   const target = (e: React.MouseEvent) => (e.target as Element).closest('[data-pick]');
   const keyOf = (el: Element, text: boolean) => (text && el.getAttribute('data-pick-text')) || el.getAttribute('data-pick')!;
   const onMove = (e: React.MouseEvent) => {
+    if (rules) return;
     const el = target(e);
     if (!el || !box.current) { setHover(null); return; }
     const r = el.getBoundingClientRect(), o = box.current.getBoundingClientRect();
@@ -369,8 +453,16 @@ function EnterOrdersSample({ onPick }: { onPick: (k: SamplePick) => void }) {
     setHover({ top: r.top - o.top, left: r.left - o.left, width: r.width, height: r.height, name: pickName(keyOf(el, text)) + (el.getAttribute('data-pick-text') ? (text ? ' · click for background' : ' · click again for text') : '') });
   };
   const onClick = (e: React.MouseEvent) => {
+    if (rules) {
+      const parts: string[][] = [];
+      for (let n: Element | null = (e.target as Element).closest('[data-rule]'); n && box.current?.contains(n); n = n.parentElement?.closest('[data-rule]') ?? null) {
+        parts.push((n.getAttribute('data-rule') ?? '').split(' ').filter(Boolean));
+      }
+      rules.onParts(parts);
+      return;
+    }
     const el = target(e);
-    if (!el) return;
+    if (!el || !onPick) return;
     e.preventDefault();
     const text = last.current.el === el ? !last.current.text && !!el.getAttribute('data-pick-text') : false;
     last.current = { el, text };
@@ -378,43 +470,47 @@ function EnterOrdersSample({ onPick }: { onPick: (k: SamplePick) => void }) {
     onMove(e);
   };
   const tag = (bg: SamplePick, text?: SeedKey) => ({ 'data-pick': bg, ...(text ? { 'data-pick-text': text } : {}) });
+  const rule = (keys: string) => ({ 'data-rule': keys }); // parts the guidelines' rules point at (<!-- sample: … --> in the doc)
   const row = (on: boolean, text: string) => (
-    <li key={text}><span {...tag(on ? 'highlight' : 'hover', 'text-primary')} className={cn('flex h-6 items-center rounded-md px-2 text-[10pt] text-foreground/80 hover:bg-hover hover:text-foreground', on && 'bg-accent font-medium text-accent-foreground')}><span className="min-w-0 flex-1 truncate">{text}</span></span></li>
+    <li key={text}><span {...tag(on ? 'highlight' : 'hover', 'text-primary')} {...rule('sidebar-row')} className={cn('flex h-6 items-center rounded-md px-2 text-[10pt] text-foreground/80 hover:bg-hover hover:text-foreground', on && 'bg-accent font-medium text-accent-foreground')}><span className="min-w-0 flex-1 truncate">{text}</span></span></li>
   );
   const field = (label: string, value: string, cls = '', bg: SeedKey = 'surface-2') => (
-    <div {...tag('surface-0', 'text-muted')} className="flex flex-col gap-1 text-xs text-muted-foreground">{label}
-      <span {...tag(bg, bg === 'surface-2' ? 'text-primary' : undefined)} className={cn('flex h-9 items-center whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm text-foreground', cls)}>{value}</span>
+    <div {...tag('surface-0', 'text-muted')} {...rule('field-label')} className="flex flex-col gap-1 text-xs text-muted-foreground">{label}
+      <span {...tag(bg, bg === 'surface-2' ? 'text-primary' : undefined)} {...rule('field')} className={cn('flex h-9 items-center whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm text-foreground', cls)}>{value}</span>
     </div>
   );
   const lines: [string, string, string, number, string, string, string, React.ReactNode?][] = [
-    ['10719', 'WHOLE WHEAT LRG CANAPE', 'Pcs', 3, 'sliced', '6.25', '18.75', <span key="c" {...tag('accent')} className="rounded-full bg-accent px-1.5 text-[10.5px] font-semibold text-accent-foreground">copied</span>],
+    ['10719', 'WHOLE WHEAT LRG CANAPE', 'Pcs', 3, 'sliced', '6.25', '18.75', <span key="c" {...tag('accent')} {...rule('badge')} className="rounded-full bg-accent px-1.5 text-[10.5px] font-semibold text-accent-foreground">copied</span>],
     ['11655', 'BRIOCHE LRG CANAPE', 'Pcs', 3, 'sliced', '6.50', '19.50'],
     ['12601', 'PRETZEL BAGUETTE SESAME', 'Pcs', 2, '', '3.10', '6.20'],
-    ['11631', 'BRIOCHE SOFT HAMBURGER', 'Doz', 6, '', '0.00', '0.00', <span key="w" {...tag('warning')} className="rounded-full bg-warning-soft px-1.5 text-[10.5px] font-semibold text-warning">no price</span>],
-    ['13661', 'ALPINE SAMPLES', 'Pcs', 1, '', '0.00', '0.00', <span key="s" {...tag('success')} className="rounded-full bg-success-soft px-1.5 text-[10.5px] font-semibold text-success">sample</span>],
+    ['11631', 'BRIOCHE SOFT HAMBURGER', 'Doz', 6, '', '0.00', '0.00', <span key="w" {...tag('warning')} {...rule('badge')} className="rounded-full bg-warning-soft px-1.5 text-[10.5px] font-semibold text-warning">no price</span>],
+    ['13661', 'ALPINE SAMPLES', 'Pcs', 1, '', '0.00', '0.00', <span key="s" {...tag('success')} {...rule('badge')} className="rounded-full bg-success-soft px-1.5 text-[10.5px] font-semibold text-success">sample</span>],
   ];
   return (
-    <div ref={box} aria-label="Enter Orders sample: click any part to change the setting that paints it" onMouseMove={onMove} onMouseLeave={() => setHover(null)} onClick={onClick}
-      {...tag('surface-0', 'text-primary')} className="relative grid cursor-pointer overflow-hidden rounded-lg border bg-background md:grid-cols-[220px_minmax(0,1fr)]">
+    <div ref={box} aria-label={rules ? 'Enter Orders sample: click any part for its design rules' : 'Enter Orders sample: click any part to change the setting that paints it'}
+      onMouseMove={onMove} onMouseLeave={() => setHover(null)} onClick={onClick}
+      {...tag('surface-0', 'text-primary')} {...rule('font')} className="relative grid cursor-pointer overflow-hidden rounded-lg border bg-background md:grid-cols-[220px_minmax(0,1fr)]">
       <aside {...tag('surface-1', 'text-primary')} className="flex flex-col gap-[22px] border-r bg-muted p-2">
         <section>
-          <h3 {...tag('surface-1', 'text-muted')} className={cn(SIDEBAR_HEADER, 'mb-1 px-1')}>Recent customers</h3>
-          <div {...tag('surface-1', 'text-muted')} className="px-1 text-[11px] font-semibold text-muted-foreground">Today</div>
+          <h3 {...tag('surface-1', 'text-muted')} {...rule('sidebar-header')} className={cn(SIDEBAR_HEADER, 'mb-1 px-1')}>Recent customers</h3>
+          <div {...tag('surface-1', 'text-muted')} {...rule('sidebar-group')} className="px-1 text-[11px] font-semibold text-muted-foreground">Today</div>
           <ul>{row(true, '15700 FEATHERSTONE BAKING')}{row(false, '15100 MRS BAKING')}{row(false, '02080 HARVARD CLUB')}</ul>
-          <div {...tag('surface-1', 'text-muted')} className="px-1 text-[11px] font-semibold text-muted-foreground">Yesterday</div>
+          <div {...tag('surface-1', 'text-muted')} {...rule('sidebar-group')} className="px-1 text-[11px] font-semibold text-muted-foreground">Yesterday</div>
           <ul>{row(false, '04579 YALE CLUB')}{row(false, '07264 W HOTEL')}</ul>
         </section>
-        <section className={SIDEBAR_DIVIDER}>
-          <h3 {...tag('surface-1', 'text-muted')} className={cn(SIDEBAR_HEADER, 'mb-1 flex items-center gap-1.5 px-1')}>Imports waiting <span {...tag('pro')} className="rounded-full bg-info-soft px-1.5 text-[10.5px] text-info">2</span></h3>
+        <section className={SIDEBAR_DIVIDER} {...rule('sidebar-divider')}>
+          <h3 {...tag('surface-1', 'text-muted')} {...rule('sidebar-header')} className={cn(SIDEBAR_HEADER, 'mb-1 flex items-center gap-1.5 px-1')}>Imports waiting <span {...tag('pro')} {...rule('badge')} className="rounded-full bg-info-soft px-1.5 text-[10.5px] text-info">2</span></h3>
           <ul>{row(false, 'Featherstone · 14 rows')}{row(false, 'MRS · 22 rows')}</ul>
         </section>
       </aside>
       <div className="flex min-w-0 flex-col gap-2 p-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 {...tag('surface-0', 'text-primary')} className="text-lg font-semibold">Enter Orders</h3><span className="flex-1" />
-          <Button {...tag('surface-2', 'text-primary')} size="sm" variant="outline" tabIndex={-1}>Copy</Button>
-          <Button {...tag('surface-2', 'text-primary')} size="sm" variant="outline" tabIndex={-1}>Sample</Button>
-          <Button {...tag('accent')} size="sm" tabIndex={-1}>Save order</Button>
+          <h3 {...tag('surface-0', 'text-primary')} {...rule('page-title')} className="text-lg font-semibold">Enter Orders</h3><span className="flex-1" />
+          <span {...rule('title-buttons')} className="flex gap-2">
+            <Button {...tag('surface-2', 'text-primary')} {...rule('button-outline')} size="sm" variant="outline" tabIndex={-1}>Copy</Button>
+            <Button {...tag('surface-2', 'text-primary')} {...rule('button-outline')} size="sm" variant="outline" tabIndex={-1}>Sample</Button>
+            <Button {...tag('accent')} {...rule('button-primary')} size="sm" tabIndex={-1}>Save order</Button>
+          </span>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           {field('Customer', '15700 FEATHERSTONE BAKING', 'min-w-[220px]')}
@@ -426,30 +522,33 @@ function EnterOrdersSample({ onPick }: { onPick: (k: SamplePick) => void }) {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-[10pt]">
             <thead>
-              <tr {...tag('surface-1', 'text-muted')} className="bg-muted text-muted-foreground">
+              <tr {...tag('surface-1', 'text-muted')} {...rule('grid-header')} className="bg-muted text-muted-foreground">
                 {['Item no', 'Description', 'Unit', 'Qty', 'Prep Options', 'Price', 'Extended'].map((h, i) => (
-                  <th key={h} className={cn('border-b border-border px-2 py-1 font-semibold', i === 1 || i === 4 ? 'text-left' : i >= 5 || i === 3 ? 'text-right' : 'text-center')}>{h}</th>
+                  <th key={h} {...rule('grid-header-cell')} className={cn('border-b border-border px-2 py-1 font-semibold', i === 1 || i === 4 ? 'text-left' : i >= 5 || i === 3 ? 'text-right' : 'text-center')}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {lines.map(([no, desc, unit, qty, prep, price, ext, t], i) => (
-                <tr key={no} {...tag(i === 1 ? 'highlight' : 'hover', 'text-primary')} className={cn('border-t border-border hover:bg-hover', i === 1 && 'bg-accent text-accent-foreground')}>
-                  <td className="px-2 py-1 text-center">{no}</td>
-                  <td className="px-2 py-1 text-left"><span className="flex items-center gap-1.5">{desc}{t}</span></td>
-                  <td className="px-2 py-1 text-center">{unit}</td>
-                  <td className="px-2 py-1 text-right tabular-nums">{qty}</td>
-                  <td className="px-2 py-1 text-left">{prep}</td>
-                  <td className="px-2 py-1 text-right tabular-nums">{price}</td>
-                  <td className="px-2 py-1 text-right tabular-nums">{ext}</td>
+                <tr key={no} {...tag(i === 1 ? 'highlight' : 'hover', 'text-primary')} {...rule('grid-row')} className={cn('border-t border-border hover:bg-hover', i === 1 && 'bg-accent text-accent-foreground')}>
+                  <td {...rule('cell-center')} className="px-2 py-1 text-center">{no}</td>
+                  <td {...rule('cell-text')} className="px-2 py-1 text-left"><span className="flex items-center gap-1.5">{desc}{t}</span></td>
+                  <td {...rule('cell-center')} className="px-2 py-1 text-center">{unit}</td>
+                  <td {...rule('cell-amount quantity')} className="px-2 py-1 text-right tabular-nums">{qty}</td>
+                  <td {...rule('cell-text')} className="px-2 py-1 text-left">{prep}</td>
+                  <td {...rule('cell-amount money')} className="px-2 py-1 text-right tabular-nums">{price}</td>
+                  <td {...rule('cell-amount money')} className="px-2 py-1 text-right tabular-nums">{ext}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div {...tag('surface-0', 'text-muted')} className="flex justify-end gap-4 text-sm text-muted-foreground"><span>Lines <b className="text-foreground">5</b></span><span>Qty <b className="text-foreground">15</b></span><span>Total <b className="text-foreground tabular-nums">$44.45</b></span></div>
-        <p {...tag('surface-0', 'text-muted')} className="text-xs text-muted-foreground">Standing order for Tuesday MORNING applied · <span {...tag('accent')} className="text-primary underline">Show order history</span> · <span {...tag('danger')} className="text-destructive">1 item has no price</span></p>
+        <div {...tag('surface-0', 'text-muted')} {...rule('totals')} className="flex justify-end gap-4 text-sm text-muted-foreground"><span>Lines <b className="text-foreground">5</b></span><span>Qty <b className="text-foreground">15</b></span><span>Total <b {...rule('money')} className="text-foreground tabular-nums">$44.45</b></span></div>
+        <p {...tag('surface-0', 'text-muted')} {...rule('muted-text')} className="text-xs text-muted-foreground">Standing order for Tuesday MORNING applied · <span {...tag('accent')} className="text-primary underline">Show order history</span> · <span {...tag('danger')} className="text-destructive">1 item has no price</span></p>
       </div>
+      {outlines.map((r, i) => (
+        <div key={i} aria-hidden="true" className="pointer-events-none absolute rounded-[3px] bg-primary/10 outline-dashed outline-2 outline-offset-1 outline-primary" style={r} />
+      ))}
       {hover && (
         <div aria-hidden="true" className="pointer-events-none absolute rounded-[3px] ring-2 ring-primary" style={{ top: hover.top, left: hover.left, width: hover.width, height: hover.height }}>
           <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{hover.name}</span>
