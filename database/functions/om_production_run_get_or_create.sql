@@ -3,7 +3,7 @@
 -- Returns the run id for a tenant + production date + code, creating it (cutoff and delivery date from
 -- om_production_codes) when it does not exist. Returns NULL when date or code is missing.
 -- SECURITY DEFINER because a customer saving the first order of a run cannot insert runs under RLS; the function
--- checks the caller's allowed_tenant_ids itself (no JWT claims = trusted database connection).
+-- checks itself that the caller is in this tenant (their active tenancy) and may write orders.
 -- ============================================================
 CREATE OR REPLACE FUNCTION bps.om_production_run_get_or_create(
     p_tenant_id       bigint,
@@ -16,7 +16,6 @@ SECURITY DEFINER
 SET search_path TO 'bps', 'public'
 AS $function$
 DECLARE
-    v_claims jsonb := NULLIF(current_setting('request.jwt.claims', true), '')::jsonb;
     v_code   text  := NULLIF(UPPER(TRIM(p_production_code)), '');
     v_pc     om_production_codes%ROWTYPE;
     v_id     bigint;
@@ -24,9 +23,10 @@ BEGIN
     IF p_tenant_id IS NULL THEN
         RAISE EXCEPTION 'p_tenant_id is required';
     END IF;
-    IF v_claims IS NOT NULL AND NOT (p_tenant_id::text = ANY (ARRAY(
-            SELECT jsonb_array_elements_text(v_claims -> 'app_metadata' -> 'allowed_tenant_ids')))) THEN
-        RAISE EXCEPTION 'Not authorised for tenant %', p_tenant_id;
+    PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
+    IF NOT bps.fnd_is_trusted() AND NOT bps.fnd_has_access_any(
+           ARRAY['orders.enter','orders.manage','orders.standing-post','production.process','portal.orders'], 'W') THEN
+        RAISE EXCEPTION 'Not authorised to create production runs' USING ERRCODE = '42501';
     END IF;
     IF p_production_date IS NULL OR v_code IS NULL THEN
         RETURN NULL;

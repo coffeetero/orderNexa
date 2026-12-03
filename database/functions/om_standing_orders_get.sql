@@ -4,7 +4,7 @@
 -- (customer, production_dow, production_code).
 -- Returns empty array when no standing order exists yet.
 --
--- SECURITY DEFINER — bypasses RLS; tenant validated via JWT.
+-- SECURITY INVOKER: row level security decides who sees which customer's lines (role area and data scope).
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION bps.om_standing_orders_get(
@@ -16,20 +16,11 @@ CREATE OR REPLACE FUNCTION bps.om_standing_orders_get(
 RETURNS JSONB
 LANGUAGE plpgsql
 STABLE
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = bps, public
 AS $$
 BEGIN
-  IF NOT (
-    p_tenant_id::text = ANY (ARRAY(
-      SELECT jsonb_array_elements_text(
-        (NULLIF(current_setting('request.jwt.claims', true), ''))::jsonb
-          -> 'app_metadata' -> 'allowed_tenant_ids'
-      )
-    ))
-  ) THEN
-    RAISE EXCEPTION 'Access denied for tenant %', p_tenant_id;
-  END IF;
+  PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
 
   RETURN COALESCE((
     SELECT jsonb_agg(
@@ -55,3 +46,5 @@ BEGIN
   ), '[]'::JSONB);
 END;
 $$;
+REVOKE EXECUTE ON FUNCTION bps.om_standing_orders_get(bigint, bigint, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION bps.om_standing_orders_get(bigint, bigint, text, text) TO authenticated, service_role, bps_dev;

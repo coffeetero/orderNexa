@@ -276,7 +276,7 @@ BEGIN
   PERFORM om_standing_orders_post(200000000002, '2031-05-12', '2031-05-12', ARRAY['MORNING']);
   INSERT INTO _t VALUES ('customer users cannot post', FALSE);
 EXCEPTION WHEN OTHERS THEN
-  INSERT INTO _t VALUES ('customer users cannot post', SQLERRM LIKE 'Only tenant staff%');
+  INSERT INTO _t VALUES ('customer users cannot post', SQLSTATE = '42501');
 END $$;
 DO $$
 BEGIN

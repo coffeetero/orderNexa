@@ -3,10 +3,8 @@ import { SalesCharts } from '@/components/features/dashboard/SalesCharts';
 import { HealthChecksSidebar } from '@/components/features/dashboard/HealthChecksSidebar';
 import { Suspense, cache } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { SecurityTodo, type SecuritySignal } from '@/components/features/dashboard/SecurityTodo';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentTenantId } from '@/lib/supabase/tenant';
-import { inboxLink, timeAgo, type InboxBadge } from '@/lib/organizer/inbox';
 
 interface TodayOrder { order_id: number; order_number: string; customer_name: string | null; production_code: string | null; quantity: number | null; amount: number | null; line_count?: number; status?: string }
 interface TodayOrders { today: string; order_count: number; total_amount: number; orders: TodayOrder[] }
@@ -144,21 +142,19 @@ export default async function TenantDashboardPage() {
   const supabase = await createClient();
   const tenantId = await getCurrentTenantId();
   if (tenantId !== null) void loadAr(tenantId);   // start the AR read now; its panels wait for it, the rest of the page does not
-  const [areasRes, ordersRes, todoRes, metricsRes, inboxRes] = tenantId === null
-    ? [null, null, null, null, null]
+  const [areasRes, ordersRes, todoRes, metricsRes] = tenantId === null
+    ? [null, null, null, null]
     : await Promise.all([
         supabase.rpc('fnd_my_areas'),
         supabase.rpc('om_orders_today_get', { p_tenant_id: tenantId, p_limit: 8 }),
         supabase.rpc('fnd_todos_get', { p_tenant_id: tenantId }),
         supabase.rpc('om_dashboard_metrics_get', { p_tenant_id: tenantId }),
-        supabase.rpc('fnd_inbox_badge_get', { p_tenant_id: tenantId }),
       ]);
-  const inbox = (inboxRes?.data ?? null) as InboxBadge | null;
   const areas = Array.isArray(areasRes?.data) ? (areasRes!.data as string[]) : [];
   const todays = (ordersRes?.data ?? null) as TodayOrders | null;
   const m = (metricsRes?.data ?? null) as Metrics | null;
-  const allTodos = (Array.isArray(todoRes?.data) ? todoRes!.data : []) as (Todo | SecuritySignal)[];
-  const signals = allTodos.filter((t): t is SecuritySignal => t.kind === 'INACTIVE_USER' || t.kind === 'NEW_LOCATION' || t.kind === 'EMAIL_REUSE');
+  const allTodos = (Array.isArray(todoRes?.data) ? todoRes!.data : []) as { kind: string }[];
+  // security alerts show in the sidebar Warnings and on the envelope, not here
   const todos = allTodos.filter((t): t is Todo => t.kind === 'PRICEBOOK_NOT_IN_EFFECT');
   const showAr = tenantId !== null && areas.includes('financials.aging');
   const showOrders = areas.includes('orders.manage') || areas.includes('orders.enter');
@@ -178,11 +174,30 @@ export default async function TenantDashboardPage() {
 
   return (
     <div className="space-y-3 py-3">
-      {areas.includes('admin.health') && <HealthChecksSidebar />}
+      <HealthChecksSidebar />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-lg font-semibold tracking-tight">Dashboard</h1>
         <p className="text-sm text-muted-foreground">{dateLabel}</p>
       </div>
+
+      {todos.length > 0 && (
+        <Panel title="To-Do's" sub={todos.length === 1 ? '1 item needs attention' : `${todos.length} items need attention`} className="border-warning/50">
+          <p className="px-4 pt-2 text-xs text-muted-foreground">Pricing books not in effect yet. Approve and activate them on the customer&apos;s Pricing tab.</p>
+          <ul className="divide-y divide-border">
+            {todos.map((t, i) => (
+              <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm">
+                <span className="font-medium">{t.pricebook_name}</span>
+                <span className="text-muted-foreground">{t.assignment_type} for {t.customer_name}</span>
+                <span className="text-muted-foreground">
+                  {t.days_until_start > 0 ? `starts in ${t.days_until_start} day${t.days_until_start === 1 ? '' : 's'}` : t.days_until_start === 0 ? 'starts today' : `started ${-t.days_until_start} day${t.days_until_start === -1 ? '' : 's'} ago`}
+                  {' '}({t.effective_start_date})
+                </span>
+                <span className="ml-auto rounded bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">{t.is_active ? t.status : `${t.status}, inactive`}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       {(figures.length > 0 || showAr) && (
         <section aria-label="Key figures" className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
@@ -206,51 +221,6 @@ export default async function TenantDashboardPage() {
             </Panel>
           )}
         />
-      )}
-
-      {(todos.length > 0 || signals.length > 0) && (
-        <Panel title="To-Do's" sub={`${todos.length + signals.length} item${todos.length + signals.length === 1 ? '' : 's'} need attention`} className="border-warning/50">
-          {signals.length > 0 && (
-            <ul className="divide-y divide-border border-b border-border" aria-label="Security">
-              {signals.map((sg) => <SecurityTodo key={`${sg.kind}-${sg.user_id}-${sg.city ?? ''}-${sg.event_id ?? ''}`} tenantId={tenantId!} signal={sg} />)}
-            </ul>
-          )}
-          {todos.length > 0 && <p className="px-4 pt-2 text-xs text-muted-foreground">Pricing books not in effect yet. Approve and activate them on the customer&apos;s Pricing tab.</p>}
-          <ul className="divide-y divide-border">
-            {todos.map((t, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm">
-                <span className="font-medium">{t.pricebook_name}</span>
-                <span className="text-muted-foreground">{t.assignment_type} for {t.customer_name}</span>
-                <span className="text-muted-foreground">
-                  {t.days_until_start > 0 ? `starts in ${t.days_until_start} day${t.days_until_start === 1 ? '' : 's'}` : t.days_until_start === 0 ? 'starts today' : `started ${-t.days_until_start} day${t.days_until_start === -1 ? '' : 's'} ago`}
-                  {' '}({t.effective_start_date})
-                </span>
-                <span className="ml-auto rounded bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">{t.is_active ? t.status : `${t.status}, inactive`}</span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      )}
-
-      {inbox?.enabled && (
-        <Panel title="New messages" sub={inbox.new_count > 0 ? `${inbox.new_count} for you and your roles` : undefined} href="/organizer/inbox" linkLabel="Open Inbox">
-          {inbox.latest.length === 0 ? <p className={EMPTY}>No new messages.</p> : (
-            <ul className="divide-y divide-border">
-              {inbox.latest.map((x) => (
-                <li key={x.inbox_message_id}>
-                  <Link href={inboxLink(x.inbox_message_id)} className="flex items-baseline gap-3 px-4 py-1.5 text-sm hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                    <span className="min-w-0 flex-1 truncate"><span className="font-medium">{x.sender_name}</span>{x.company_name ? ` · ${x.company_name}` : ''}
-                      <span className="text-muted-foreground"> · {x.topic_name}</span>
-                      {x.reply_preference === 'CALL' && <span className="ml-2 rounded bg-warning-soft px-1.5 py-0.5 text-xs font-medium text-warning">Call back</span>}
-                    </span>
-                    <span className="hidden min-w-0 flex-1 truncate text-muted-foreground md:block">{x.first_line}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(x.received_at)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
       )}
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">

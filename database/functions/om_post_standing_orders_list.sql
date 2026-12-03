@@ -10,7 +10,9 @@
 --          ORDER_DELETED  posted before but the order was deleted; posting leaves it alone
 --   already_posted = status <> NEW.
 --
--- SECURITY DEFINER — bypasses RLS; tenant validated via JWT.
+-- SECURITY DEFINER, on purpose: posting and Post Orders to AR must see which orders are already invoiced, which their
+-- roles cannot read from ar_transactions. So it checks the role itself (read on orders.standing-post,
+-- production.post-to-ar or production.process) and keeps to the caller's data scope.
 -- ============================================================
 
 DROP FUNCTION IF EXISTS bps.om_post_standing_orders_list(bigint, date, text[]);
@@ -27,17 +29,17 @@ STABLE
 SECURITY DEFINER
 SET search_path = bps, public
 AS $$
+DECLARE
+  v_all   boolean;
+  v_scope bigint[];
 BEGIN
-  IF NOT (
-    p_tenant_id::text = ANY (ARRAY(
-      SELECT jsonb_array_elements_text(
-        (NULLIF(current_setting('request.jwt.claims', true), ''))::jsonb
-          -> 'app_metadata' -> 'allowed_tenant_ids'
-      )
-    ))
-  ) THEN
-    RAISE EXCEPTION 'Access denied for tenant %', p_tenant_id;
+  PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
+  IF NOT bps.fnd_is_trusted()
+     AND NOT bps.fnd_has_access_any(ARRAY['orders.standing-post','production.post-to-ar','production.process'], 'R') THEN
+    RAISE EXCEPTION 'You cannot list standing orders for posting' USING ERRCODE = '42501';
   END IF;
+  v_all := bps.fnd_scope_is_all();
+  IF NOT v_all THEN v_scope := COALESCE(bps.fnd_scope_customer_ids(), '{}'); END IF;
   IF p_date_from IS NULL OR p_date_to IS NULL OR p_date_to < p_date_from OR p_date_to - p_date_from > 13 THEN
     RAISE EXCEPTION 'A valid date range of at most 14 days is required';
   END IF;
@@ -86,6 +88,7 @@ BEGIN
             JOIN fnd_customers c
               ON c.customer_id = so.customer_id AND c.tenant_id = p_tenant_id
              AND c.is_standing_order AND c.is_active
+             AND (v_all OR c.customer_id = ANY (v_scope))
         ) s
         LEFT JOIN om_standing_order_postings lg
                ON lg.tenant_id = p_tenant_id AND lg.customer_id = s.customer_id
@@ -104,3 +107,5 @@ BEGIN
   ), '[]'::JSONB);
 END;
 $$;
+REVOKE EXECUTE ON FUNCTION bps.om_post_standing_orders_list(bigint, date, date, text[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION bps.om_post_standing_orders_list(bigint, date, date, text[]) TO authenticated, service_role, bps_dev;

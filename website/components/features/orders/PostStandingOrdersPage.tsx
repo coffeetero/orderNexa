@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { localDateIso } from '@/lib/date';
-import { CheckSquare, ChevronDown, RotateCcw, Square, Wheat } from 'lucide-react';
+import { ChevronDown, RotateCcw, Wheat } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -189,6 +189,9 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
   const numChecked = postable.filter(r => checked.has(rowKey(r))).length;
   const numRepost = postable.filter(r => r.status === 'POSTED' && checked.has(rowKey(r))).length;
   const numAlready = candidates.filter(r => r.already_posted).length;
+  // Header checkbox: checks every NEW row (already posted rows are re-posted only one by one); unchecking clears all.
+  const newKeys = postable.filter(r => r.status === 'NEW').map(rowKey);
+  const allNewChecked = newKeys.length > 0 && newKeys.every(k => checked.has(k));
 
   // ── Post ──────────────────────────────────────────────────────────────────
 
@@ -361,16 +364,6 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
             onClick={() => void load(productionDate, productionDateTo, selectedCodes)}>
             <RotateCcw className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="sm"
-            onClick={() => setChecked(new Set())}
-            disabled={isLoading || isPosting || numChecked === 0}>
-            <Square className="mr-1.5 h-3.5 w-3.5" />Clear All
-          </Button>
-          <Button variant="outline" size="sm"
-            onClick={() => setChecked(new Set(postable.filter(r => r.status === 'NEW').map(rowKey)))}
-            disabled={isLoading || isPosting || postable.length === 0}>
-            <CheckSquare className="mr-1.5 h-3.5 w-3.5" />Select All
-          </Button>
           <Button size="sm"
             disabled={isLoading || isPosting || numChecked === 0 || posted}
             onClick={() => setShowConfirm(true)}>
@@ -393,19 +386,28 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
           </p>
         )}
 
+        {/* Column headers, once for all groups */}
+        {!isLoading && grouped.length > 0 && (
+          <div className="grid items-center border-b border-border/60 bg-muted/20 px-3 py-1.5 text-xs font-semibold text-muted-foreground"
+            style={{ gridTemplateColumns: '1fr 220px 36px' }}>
+            <span>Customer</span>
+            <span />
+            <span className="flex items-center justify-center">
+              <Checkbox
+                aria-label="Select all"
+                checked={allNewChecked ? true : numChecked > 0 ? 'indeterminate' : false}
+                disabled={isPosting || posted || (newKeys.length === 0 && numChecked === 0)}
+                onCheckedChange={v => setChecked(new Set(v === true ? newKeys : []))}
+              />
+            </span>
+          </div>
+        )}
+
         {!isLoading && grouped.map(({ date, code, rows }) => (
           <div key={`${date}|${code}`}>
             {/* Group header */}
             <div className="bg-success-soft px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-success border-b border-success/40">
               {dates.length > 1 ? `${dayLabel(date, 'short')} · ` : ''}{availableCodes.find(c => c.value === code)?.label ?? code}
-            </div>
-
-            {/* Column headers */}
-            <div className="grid border-b border-border/60 bg-muted/20 px-3 py-1.5 text-xs font-semibold text-muted-foreground"
-              style={{ gridTemplateColumns: '1fr 220px 36px' }}>
-              <span>Customer</span>
-              <span />
-              <span />
             </div>
 
             {rows.map(row => {

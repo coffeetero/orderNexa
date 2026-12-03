@@ -13,7 +13,9 @@
 -- options twice is refused. prep_options are stored as [{item_id, value, label}]
 -- (om_prep_options_normalize: item ids or typed codes).
 --
--- SECURITY DEFINER — bypasses RLS; tenant validated via JWT.
+-- SECURITY INVOKER: needs write on orders.standing-mgmt or portal.orders and a customer in the caller's data scope.
+-- The check is explicit so a refused save raises (row level security alone would silently delete nothing).
+-- Load after migration/add_standing_order_access.sql (write, not delete, replaces lines).
 -- ============================================================
 
 DROP FUNCTION IF EXISTS bps.om_standing_orders_save(BIGINT, BIGINT, TEXT, TEXT, JSONB);
@@ -27,7 +29,7 @@ CREATE OR REPLACE FUNCTION bps.om_standing_orders_save(
 )
 RETURNS JSONB
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = bps, public
 AS $$
 DECLARE
@@ -35,15 +37,12 @@ DECLARE
   v_dow     TEXT;
   v_line    JSONB;
 BEGIN
-  IF NOT (
-    p_tenant_id::text = ANY (ARRAY(
-      SELECT jsonb_array_elements_text(
-        (NULLIF(current_setting('request.jwt.claims', true), ''))::jsonb
-          -> 'app_metadata' -> 'allowed_tenant_ids'
-      )
-    ))
-  ) THEN
-    RAISE EXCEPTION 'Access denied for tenant %', p_tenant_id;
+  PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
+  IF NOT bps.fnd_is_trusted() AND NOT bps.fnd_has_access_any(ARRAY['orders.standing-mgmt','portal.orders'], 'W') THEN
+    RAISE EXCEPTION 'You cannot change standing orders' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM fnd_customers WHERE tenant_id = p_tenant_id AND customer_id = p_customer_id) THEN
+    RAISE EXCEPTION 'You cannot change this customer''s standing order' USING ERRCODE = '42501';
   END IF;
 
   SELECT user_id INTO v_user_id
@@ -84,3 +83,5 @@ BEGIN
   );
 END;
 $$;
+REVOKE EXECUTE ON FUNCTION bps.om_standing_orders_save(bigint, bigint, text[], text, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION bps.om_standing_orders_save(bigint, bigint, text[], text, jsonb) TO authenticated, service_role, bps_dev;
