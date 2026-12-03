@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { applyToDocument, htmlMode, type ModeChoice } from '@/lib/theme/apply';
 import {
-  accountAppearance, themeLibrary, defaultThemeOverride, readLibrary, deviceAppearance, resolveAppearance, themePreview, writeCookie,
+  accountAppearance, themeLibrary, defaultThemeOverride, readLibrary, deviceAppearance, resolveAppearance, themePreview, themePreviewMode, writeCookie,
   DEFAULT_APPEARANCE, DEFAULT_MODE, readAppearance, toLocal, readLocal, type AppearancePrefs, type LibraryTheme, type LocalAppearance,
 } from '@/lib/theme/prefs';
 import { DEFAULT_THEME, variantOf, type ThemeDef, type ThemeMode } from '@/lib/theme/themes';
@@ -14,6 +14,7 @@ const noop = () => {};
 const sub = <T,>(s: { subscribe: (l: () => void) => () => void; get: () => T }, server: T) =>
   () => useSyncExternalStore(s.subscribe, s.get, () => server);
 const usePreview = sub<ThemeDef | null>(themePreview, null);
+const usePreviewMode = sub<ThemeMode | null>(themePreviewMode, null);
 const useDevice = sub<LocalAppearance | null>(deviceAppearance, null);
 const useAccount = sub<AppearancePrefs | undefined>(accountAppearance, undefined);
 const useOverride = sub<boolean>(defaultThemeOverride, false);
@@ -51,6 +52,7 @@ export interface AppearanceState {
 export function useAppearanceState(): AppearanceState {
   const { last } = useContext(AppearanceContext);
   const preview = usePreview();
+  const previewMode = usePreviewMode();
   const device = useDevice();
   const account = useAccount();
   const override = useOverride();
@@ -58,6 +60,7 @@ export function useAppearanceState(): AppearanceState {
   const library = useThemeLibrary()?.themes;
   const current = resolveAppearance({ preview: null, device, account, last, library });
   let shown = resolveAppearance({ preview, device, account, last, library });
+  if (preview && previewMode) shown = { ...shown, mode: previewMode }; // Themes page: the half being edited
   if (override) shown = { mode: shown.mode, theme: DEFAULT_THEME };
   const h = htmlMode(shown.theme, shown.mode);
   const mode: ThemeMode = h === 'system' ? (osDark ? 'dark' : 'light') : h;

@@ -13,7 +13,7 @@
  * Storage access is wrapped in try/catch: a private window or blocked storage falls back to the defaults.
  */
 import { isModeChoice, type ModeChoice } from './apply';
-import { CUSTOM_LIMIT, DEFAULT_THEME, SAFE_ID, findTheme, isBuiltinId, readTheme, type ThemeDef } from './themes';
+import { CUSTOM_LIMIT, DEFAULT_THEME, SAFE_ID, findTheme, isBuiltinId, readTheme, type ThemeDef, type ThemeMode } from './themes';
 
 export interface AppearancePrefs { mode: ModeChoice; themeId: string; custom: ThemeDef[] }
 /** BPS has always been light by default (no system detection), so the default stays light. */
@@ -104,6 +104,8 @@ export const deviceAppearance = {
 };
 /** The theme being tried on (Admin › Appearance), shown instead of the saved one while set. */
 export const themePreview = store<ThemeDef | null>(() => null);
+/** The light or dark half being edited on Admin › Themes, shown on the whole app with the preview (null = the user's own mode). */
+export const themePreviewMode = store<ThemeMode | null>(() => null);
 
 /** Writes the cookie for what is now applied (1 year, whole site). */
 export function writeCookie(a: LocalAppearance): void {

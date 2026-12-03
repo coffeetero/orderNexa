@@ -18,7 +18,7 @@ import type { DesignRule } from '@/lib/design-rules';
 import { contrast } from '@/lib/theme/color';
 import { completeSeeds, deriveSeeds, type TokenMap } from '@/lib/theme/derive';
 import { fetchPublicText, importFromGithub, type FetchText, type ImportedTheme } from '@/lib/theme/github';
-import { COMPANY_PREFIX, deviceAppearance, themeLibrary, themePreview } from '@/lib/theme/prefs';
+import { COMPANY_PREFIX, deviceAppearance, themeLibrary, themePreview, themePreviewMode } from '@/lib/theme/prefs';
 import {
   DEFAULT_STRENGTH, DEFAULT_THEME, LABEL_MAX, SEED_KEYS, STRENGTH_RANGE, cleanLabel, copyTheme,
   newThemeId, strengthOf, type SeedKey, type ThemeDef, type ThemeMode, type ThemeStrength,
@@ -122,7 +122,9 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
 
   // the open theme shows on the whole app while this page is open
   useEffect(() => { themePreview.set(draft); }, [draft]);
-  useEffect(() => () => themePreview.set(null), []);
+  // and in the light or dark half being edited (Light / Dark buttons); leaving the page puts the user's own mode back
+  useEffect(() => { themePreviewMode.set(mode); }, [mode]);
+  useEffect(() => () => { themePreview.set(null); themePreviewMode.set(null); }, []);
 
   const open = (t: ThemeDef) => {
     setOpenId(t.id); setDraft(JSON.parse(JSON.stringify(t)) as ThemeDef); setDirty(0); setMsg(null); setConfirmDelete(false);
