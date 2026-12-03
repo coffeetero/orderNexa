@@ -15,12 +15,8 @@
 --   om_production_estimates      Est. Dough (lb) the baker typed over the estimate, per production day and dough, for the basis
 --                                and % it was typed under (another basis or % shows the computed estimate again). Every entry
 --                                kept; the latest counts; NULL goes back to the computed estimate.
--- Local only so far: the tables were redefined while holding only test postings (DROP below; remove before the cloud).
 -- Then apply: functions/om_production_postings.sql
 -- ============================================================
-DROP TABLE IF EXISTS bps.om_production_posting_orders, bps.om_production_posting_lines, bps.om_production_postings,
-                     bps.om_production_batches, bps.om_production_made, bps.om_production_estimates;
-
 CREATE TABLE IF NOT EXISTS bps.om_production_postings (
   posting_id       bigint PRIMARY KEY DEFAULT nextval('bps.fnd_entity_id_seq'),
   tenant_id        bigint NOT NULL REFERENCES bps.fnd_tenants(tenant_id) ON DELETE CASCADE,
