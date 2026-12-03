@@ -98,9 +98,9 @@ export function CallUpPanel({
     .sort((a, b) => Number(Boolean(a.called_at)) - Number(Boolean(b.called_at)));
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col border-t border-border pt-3" aria-label="Call Up List">
+    <section className="flex min-h-0 flex-1 flex-col border-t-2 border-border pt-[5px]" aria-label="Call Up List">
       <div className="px-2">
-        <h2 className="flex items-baseline justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h2 className="flex items-baseline justify-between text-[10pt] font-bold uppercase tracking-wider text-muted-foreground">
           <span>Call Up List</span>
           {rows && all.length > 0 && <span className="tabular-nums normal-case tracking-normal">{done} of {all.length} called</span>}
         </h2>

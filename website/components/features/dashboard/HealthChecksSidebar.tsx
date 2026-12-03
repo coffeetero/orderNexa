@@ -6,6 +6,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, ChevronDown, Info } from 'luc
 import { GuardedLink as Link } from '@/components/layout/GuardedLink';
 import { useNav } from '@/components/layout/nav-context';
 import { cn } from '@/lib/utils';
+import { SIDEBAR_DIVIDER, SIDEBAR_HEADER, SIDEBAR_ROW } from '@/lib/sidebar-styles';
 
 type FindingType = 'Error' | 'Warning' | 'Information';
 interface Finding { log_id: number; check_code: string; check_name: string; type: FindingType; findings: string; link_path: string | null }
@@ -54,9 +55,9 @@ export function HealthChecksSidebar({ selected = null, onSelect, refreshKey = 0 
     : 'Not run yet';
 
   return createPortal(
-    <section aria-label="Health Checks" className="border-t border-border pt-3">
+    <section aria-label="Health Checks" className={SIDEBAR_DIVIDER}>
       <div className="flex items-center justify-between px-2">
-        <h2 className="text-[13.5px] font-bold uppercase tracking-wider text-muted-foreground">Health Checks</h2>
+        <h2 className={SIDEBAR_HEADER}>Health Checks</h2>
         {!onSelect && <Link href={FINDINGS_HREF} className="rounded px-1 text-xs font-semibold text-primary hover:underline">Open</Link>}
       </div>
       <p className="px-2 pb-2 text-[11.5px] text-muted-foreground">{lastRun}</p>
@@ -70,16 +71,16 @@ export function HealthChecksSidebar({ selected = null, onSelect, refreshKey = 0 
         const checks = [...new Set(rows.map((f) => f.check_code))];
         const open = !folded[type];
         return (
-          <div key={type} className="border-t border-border pt-[3px]">
+          <div key={type} className={cn('mt-[22px]', SIDEBAR_DIVIDER)}>
             <button type="button" aria-expanded={open} onClick={() => setFolded((p) => ({ ...p, [type]: open }))}
-              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[15px] font-bold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              className={cn('flex h-[18px] w-full items-center gap-2 rounded-md px-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', SIDEBAR_HEADER)}>
               <span>{label}</span>
               <Icon className={cn('h-4 w-4 shrink-0', cls)} aria-hidden />
               <span className="flex-1" />
               <ChevronDown className={cn('h-3 w-3 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')} aria-hidden />
             </button>
             {open && (
-              <div className="pb-1.5">
+              <div className="pt-1">
                 {rows.length === 0 && <p className="pb-1 pl-4 pr-2 text-xs text-muted-foreground">None open</p>}
                 <div className="ml-3 mr-2">
                   {checks.map((code) => {
@@ -90,7 +91,7 @@ export function HealthChecksSidebar({ selected = null, onSelect, refreshKey = 0 
                         <span className="tabular-nums text-muted-foreground">{items.length}</span>
                       </>
                     );
-                    const rowCls = 'flex w-full items-baseline gap-2 py-[5.5px] pl-1 pr-1 text-left text-sm leading-5 text-foreground hover:bg-muted hover:text-primary';
+                    const rowCls = cn('flex w-full items-center gap-2 pl-1 pr-1 text-left leading-none text-foreground hover:bg-muted hover:text-primary', SIDEBAR_ROW);
                     return onSelect ? (
                       <button key={code} type="button" aria-pressed={selected === code} onClick={() => onSelect(code)}
                         className={cn(rowCls, 'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', selected === code && 'bg-accent font-semibold text-accent-foreground hover:bg-accent')}>

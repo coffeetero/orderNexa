@@ -1,14 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, Download } from 'lucide-react';
 import type { CustomerOption } from '@/components/features/account/order-entry/OrderHeaderRow';
 import { AccountPicker } from '@/components/features/orders/AccountPicker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { toImportCsv, type ImportRow } from '@/lib/orders/import-csv';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { STANDARD_COLUMNS, toStandardCsv, writeStandardSheet, type StandardRow } from '@/lib/orders/import-csv';
 
 interface Code { value: string; label: string }
 
@@ -19,15 +21,21 @@ async function call<T>(url: string): Promise<T> {
   return j.data as T;
 }
 
+// Grid alignment, by STANDARD_COLUMNS: names and descriptions left, Qty (an amount) right, everything else centered.
+const COL_ALIGN = ['text-center', 'text-left', 'text-left', 'text-center', 'text-center', 'text-center',
+  'text-center', 'text-left', 'text-right', 'text-left', 'text-left'];
+
 const tomorrow = () => new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA');
 
-/** Downloads an account's orders for one production date and code as a CSV that Import Orders reads back. */
+/** Downloads an account's orders for one production date and its chosen production times as a standard order file (CSV or Excel) that Import Orders
+ *  and emailed orders read back. */
 export function ExportOrders({ tenantId }: { tenantId: number }) {
   const [customers, setCustomers] = useState<CustomerOption[] | null>(null);
   const [codes, setCodes] = useState<Code[]>([]);
   const [account, setAccount] = useState<CustomerOption | null>(null);
   const [date, setDate] = useState(tomorrow());
-  const [code, setCode] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [accountIds, setAccountIds] = useState<Set<number> | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
@@ -35,83 +43,135 @@ export function ExportOrders({ tenantId }: { tenantId: number }) {
     call<CustomerOption[]>(`/api/customers?tenant_id=${tenantId}&hierarchy=true&active=true`)
       .then(setCustomers).catch((e: Error) => { setCustomers([]); setMessage({ text: e.message, error: true }); });
     call<{ production_codes: Code[] }>(`/api/production/defaults?tenant_id=${tenantId}`)
-      .then((d) => { setCodes(d.production_codes); setCode((c) => c || d.production_codes[0]?.value || ''); })
+      .then((d) => { setCodes(d.production_codes); setSelected(d.production_codes.map((c) => c.value)); })
       .catch((e: Error) => setMessage({ text: e.message, error: true }));
   }, [tenantId]);
 
-  // Load the lines whenever the account, date or code changes; Export downloads exactly what the grid shows.
-  const [rows, setRows] = useState<ImportRow[] | null>(null);
+  // All times selected = blank (the database then takes every time, including ones added later).
+  const allTimes = codes.length > 0 && selected.length === codes.length;
+  const codesParam = allTimes ? '' : selected.join(',');
+  const timesLabel = selected.length === 0 ? 'None selected' : allTimes ? 'All'
+    : codes.filter((c) => selected.includes(c.value)).map((c) => c.label).join(', ');
+
+  // Only the accounts with orders on the date and times are listed; a picked account without orders there is cleared.
+  useEffect(() => {
+    setAccountIds(null);
+    if (codes.length === 0 || selected.length === 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { setAccountIds(new Set()); return; }
+    let stale = false;
+    const qs = new URLSearchParams({ tenant_id: String(tenantId), production_date: date, production_codes: codesParam });
+    call<number[]>(`/api/orders/export/accounts?${qs}`)
+      .then((ids) => {
+        if (stale) return;
+        const set = new Set(ids);
+        setAccountIds(set);
+        setAccount((a) => (a && set.has(a.customer_id) ? a : null));
+      })
+      .catch((e: Error) => { if (!stale) { setAccountIds(new Set()); setMessage({ text: e.message, error: true }); } });
+    return () => { stale = true; };
+  }, [tenantId, date, codesParam, codes.length, selected.length]);
+  const listed = useMemo(
+    () => (customers && accountIds ? customers.filter((c) => accountIds.has(c.customer_id)) : null),
+    [customers, accountIds],
+  );
+
+  // Load the lines whenever the account, date or times change; Export downloads exactly what the grid shows.
+  const [rows, setRows] = useState<StandardRow[] | null>(null);
   useEffect(() => {
     setRows(null); setMessage(null); setBusy(false);
-    if (!account || !code || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    if (!account || selected.length === 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     let stale = false;
-    const qs = new URLSearchParams({ tenant_id: String(tenantId), customer_id: String(account.customer_id), production_date: date, production_code: code });
+    const qs = new URLSearchParams({ tenant_id: String(tenantId), customer_id: String(account.customer_id), production_date: date, production_codes: codesParam });
     setBusy(true);
-    call<ImportRow[]>(`/api/orders/export?${qs}`)
+    call<StandardRow[]>(`/api/orders/export?${qs}`)
       .then((r) => { if (!stale) setRows(r); })
       .catch((e: Error) => { if (!stale) setMessage({ text: e.message, error: true }); })
       .finally(() => { if (!stale) setBusy(false); });
     return () => { stale = true; };
-  }, [tenantId, account, date, code]);
+  }, [tenantId, account, date, codesParam, selected.length]);
 
-  const exportOrders = () => {
+  const exportOrders = async (format: 'csv' | 'xlsx') => {
     if (!account || !rows || rows.length === 0) return;
-    const url = URL.createObjectURL(new Blob([toImportCsv(rows)], { type: 'text/csv' }));
+    let blob: Blob;
+    if (format === 'csv') {
+      blob = new Blob([toStandardCsv(rows)], { type: 'text/csv' });
+    } else {
+      const { default: ExcelJS } = await import('exceljs');
+      const wb = new ExcelJS.Workbook();
+      writeStandardSheet(wb, rows);
+      blob = new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    }
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `orders-${account.customer_number ?? account.customer_id}-${date}-${code}.csv`;
+    a.download = `orders-${account.customer_number ?? account.customer_id}-${date}-${allTimes ? 'ALL' : selected.join('-')}.${format}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage({ text: `Exported ${rows.length} line${rows.length === 1 ? '' : 's'}.`, error: false });
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-2 sm:p-3">
+    <div className="mx-auto flex h-[calc(100dvh-7.5rem)] min-h-[32rem] max-w-6xl flex-col gap-2 p-2">
       <div>
         <h1 className="text-2xl font-semibold">Export Orders</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Download a customer account&rsquo;s orders (the account and its departments and sites) for one production date and code.
-          The file has the Import Orders layout: Cus no, Customer, Department/Event, Item no, Item description, Qty.
-        </p>
       </div>
-      <Card><CardContent className="space-y-4 pt-6">
+      <Card className="shrink-0"><CardContent className="space-y-2 p-3">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_10rem_10rem_auto] lg:items-end">
           <div>
             <Label htmlFor="exp-cust" className="text-xs">Customer account</Label>
-            <AccountPicker customers={customers} value={account} onChange={setAccount} id="exp-cust" />
+            <AccountPicker customers={listed} value={account} onChange={setAccount} id="exp-cust" />
           </div>
           <div><Label htmlFor="exp-date" className="text-xs">Production date</Label><Input id="exp-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div>
-            <Label htmlFor="exp-code" className="text-xs">Production code</Label>
-            <select id="exp-code" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={code} onChange={(e) => setCode(e.target.value)}>
-              {codes.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </select>
+            <Label htmlFor="exp-code" className="text-xs">Production Time</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button id="exp-code" type="button" className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-sm hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary">
+                  <span className="truncate">{timesLabel}</span>
+                  <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-48 p-1.5" align="start">
+                {codes.map((c) => (
+                  <label key={c.value} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted select-none">
+                    <Checkbox
+                      checked={selected.includes(c.value)}
+                      onCheckedChange={(v) => setSelected((prev) => (v ? [...prev, c.value] : prev.filter((x) => x !== c.value)))}
+                    />
+                    {c.label}
+                  </label>
+                ))}
+              </PopoverContent>
+            </Popover>
           </div>
-          <Button onClick={exportOrders} disabled={busy || !rows || rows.length === 0} className="gap-1.5"><Download className="h-4 w-4" />Export</Button>
+          <div className="flex gap-2">
+            <Button onClick={() => void exportOrders('csv')} disabled={busy || !rows || rows.length === 0} className="gap-1.5"><Download className="h-4 w-4" />CSV</Button>
+            <Button onClick={() => void exportOrders('xlsx')} disabled={busy || !rows || rows.length === 0} className="gap-1.5"><Download className="h-4 w-4" />Excel</Button>
+          </div>
         </div>
-        <p className="text-xs text-muted-foreground">Opening the file in Excel drops leading zeros from item numbers; edit it in a text editor or Sheets if you plan to import it again.</p>
+        <p className="text-xs text-muted-foreground">Opening the CSV in Excel drops leading zeros from item numbers; to edit the orders in Excel, download the Excel file instead.</p>
         {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       </CardContent></Card>
 
       {account && (busy || rows) && (
-        <Card><CardContent className="space-y-3 pt-6">
+        <Card className="flex min-h-0 flex-col"><CardContent className="flex min-h-0 flex-col gap-2 p-3">
           <h2 className="text-lg font-medium">
-            {account.customer_name}{account.customer_number ? ` (${account.customer_number})` : ''} · {date} {code}
+            {account.customer_name}{account.customer_number ? ` (${account.customer_number})` : ''} · {date} {timesLabel}
             {rows && <span className="ml-2 text-sm font-normal text-muted-foreground">{rows.length} line{rows.length === 1 ? '' : 's'}</span>}
           </h2>
           {busy && !rows ? <p className="text-sm text-muted-foreground">Loading…</p> : rows && rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No orders for this account, date and code.</p>
+            <p className="text-sm text-muted-foreground">No orders for this account, date and times.</p>
           ) : rows && (
-            <div className="max-h-[32rem] overflow-auto rounded-md border">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-muted text-left text-xs">
-                  <tr><th className="px-2 py-1.5">Cus no</th><th className="px-2 py-1.5">Customer</th><th className="px-2 py-1.5">Department/Event</th><th className="px-2 py-1.5">Item no</th><th className="px-2 py-1.5">Item description</th><th className="px-2 py-1.5 text-right">Qty</th></tr>
+            <div className="min-h-0 overflow-auto rounded-md border">
+              <table className="w-full text-[10pt]">
+                <thead className="sticky top-0 bg-muted text-[10pt]">
+                  <tr>{STANDARD_COLUMNS.map((h, i) => <th key={h} className={`px-2 py-1.5 ${COL_ALIGN[i]}`}>{h}</th>)}</tr>
                 </thead>
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={i} className="border-t">
-                      <td className="px-2 py-1">{r.cus_no}</td><td className="px-2 py-1">{r.customer_name}</td><td className="px-2 py-1">{r.department_event}</td><td className="px-2 py-1">{r.item_number}</td>
-                      <td className="px-2 py-1">{r.item_desc}</td><td className="px-2 py-1 text-right">{r.qty}</td>
+                      {[r.cus_no, r.customer_name, r.department_event, r.production_date, r.production_time, r.po_number,
+                        r.item_number, r.item_desc, r.qty, r.prep_options, r.notes].map((v, j) => (
+                        <td key={j} className={`px-2 py-1 ${COL_ALIGN[j]}${j === 8 ? ' tabular-nums' : ''}`}>{v}</td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>

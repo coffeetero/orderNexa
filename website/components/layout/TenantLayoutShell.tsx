@@ -137,7 +137,6 @@ export function TenantLayoutShell({
           logo
           userName={userName}
           profileHref="/tenant/profile"
-          appearanceHref="/profile/appearance"
           healthHref={areas?.includes('admin.health') ? '/production/health-checks' : undefined}
         />
 

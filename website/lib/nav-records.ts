@@ -35,14 +35,17 @@ export const MODULE_RECENTS: Record<string, { type: RecordType; title: string }[
 
 /**
  * Pages whose own list in the sidebar needs a wider docked sidebar (px; default 260), or that keep that list in the
- * drawer on narrow screens instead of on the page (inDrawer; only for users with `area` when given).
+ * drawer on narrow screens instead of on the page (inDrawer; only for users with `area` when given), or that hide the
+ * Admin settings list so the page has the sidebar to itself (ownSidebar).
  */
-export const PAGE_SIDEBAR: Record<string, { width?: number; inDrawer?: boolean; area?: string }> = {
+export const PAGE_SIDEBAR: Record<string, { width?: number; inDrawer?: boolean; area?: string; ownSidebar?: boolean }> = {
   '/dashboard': { width: 312, inDrawer: true, area: 'admin.health' }, // Health Checks findings, 20% wider (owner approved 2026-11-28)
   '/production/health-checks': { width: 312, inDrawer: true }, // the same Health Checks list, picking a check (2026-11-28)
   '/financials/ar': { width: 340, inDrawer: true }, // customer list with number and balance (owner request 2026-11-27)
   '/financials/aging': { width: 340, inDrawer: true }, // same layout as AR Open Balances
   '/production/process': { inDrawer: true }, // Post Orders to Production dough checklist: slide-out on iPad (owner 2026-12-02)
+  '/orders/import': { width: 299, inDrawer: true }, // Email Orders / Upload Orders tabs, 15% wider (owner 2026-12-03); slide-out on iPad
+  '/admin/themes': { width: 299, inDrawer: true, ownSidebar: true }, // Themes and its settings only, no Admin settings list (owner 2026-12-03)
   '/inventory/labels': { width: 286 }, // Nutrition Labels item list, 10% wider (owner request 2026-11-30)
 };
 

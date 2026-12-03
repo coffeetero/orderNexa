@@ -59,9 +59,9 @@ export function ImportsWaitingPanel({
   }, [tenantId, refreshKey]);
 
   return (
-    <section className="shrink-0 pb-3" aria-label="Imports Waiting Approval">
+    <section className="shrink-0 border-t-2 border-border pb-[22px] pt-[5px]" aria-label="Imports Waiting Approval">
       <div className="px-2">
-        <h2 className="flex items-baseline justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h2 className="flex items-baseline justify-between text-[10pt] font-bold uppercase tracking-wider text-muted-foreground">
           <span>Imports Waiting Approval</span>
           {rows && rows.length > 0 && <span className="tabular-nums normal-case tracking-normal">{rows.length}</span>}
         </h2>

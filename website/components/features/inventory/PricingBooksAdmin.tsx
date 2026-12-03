@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { adminCall, adminPost, useBanner } from '@/components/features/admin/adminShared';
 import { useNav } from '@/components/layout/nav-context';
 import { cn } from '@/lib/utils';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 
 interface BookRow {
   pricebook_id: number; pricebook_name: string; description: string | null; is_active: boolean; status: string;
@@ -133,7 +134,7 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
   }
 
   const listPane = (
-    <section aria-label="Pricing book list" className={cn('flex min-h-0 flex-col', sidebarSlot ? 'flex-1 border-t border-border pt-3' : 'space-y-2')}>
+    <section aria-label="Pricing book list" className={cn('flex min-h-0 flex-col', sidebarSlot ? cn('flex-1', SIDEBAR_DIVIDER) : 'space-y-2')}>
       <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
         <h1 className={cn('text-xl font-semibold', sidebarSlot && 'sr-only')}>Pricing Books</h1>
         <div className="flex gap-2">

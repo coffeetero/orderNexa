@@ -125,6 +125,11 @@ BEGIN
            jsonb_build_object('layout', 'standard', 'rows', jsonb_build_array(row1 || '{"cus_no":"","production_time":"LUNCH"}'::jsonb,
              row1 || '{"production_time":"LUNCH","item_number":"ZZQQ"}'::jsonb, row1 || '{"production_time":"LUNCH","item_number":"ZZQQ","po_number":"PO-10"}'::jsonb))))));
   INSERT INTO _id VALUES ('e8', (r ->> 'inbound_email_id')::bigint);
+  -- an email with an import waiting, for the archive test
+  r := bps.om_inbound_email_receive(jsonb_build_object('message_id', 'zz-m-arch', 'from_address', 'orders@zzm.test', 'recipients', '["zz-orders@example.test"]'::jsonb,
+         'subject', 'Orders', 'attachments', jsonb_build_array(jsonb_build_object('file_name', 'a.csv', 'order_file',
+           jsonb_build_object('layout', 'standard', 'rows', jsonb_build_array(row1 || '{"production_date":"7/24/2034"}'::jsonb))))));
+  INSERT INTO _id VALUES ('arch', (r ->> 'inbound_email_id')::bigint);
   INSERT INTO _t VALUES ('a blank Cus no takes the sender''s customer',
     (SELECT r2.customer_id = acc AND r2.severity IS NULL FROM om_order_import_rows r2 JOIN om_order_imports i USING (order_import_id)
       WHERE i.inbound_email_id = (r ->> 'inbound_email_id')::bigint AND r2.row_number = 1));
@@ -134,6 +139,18 @@ BEGIN
          'recipients', '["zz-orders@example.test"]'::jsonb, 'attachments', jsonb_build_array(jsonb_build_object('file_name', 'n.csv', 'order_file',
            jsonb_build_object('layout', 'standard', 'rows', jsonb_build_array(row1 || '{"cus_no":"","production_date":"2034-07-19"}'::jsonb))))));
   INSERT INTO _id VALUES ('new', (r ->> 'inbound_email_id')::bigint);
+END $$;
+
+-- ── Relay export: since and as_of (owner 2026-12-03) ──
+DO $$
+DECLARE t bigint := 200000000002; x jsonb;
+BEGIN
+  x := bps.om_inbound_emails_export(t, 7);
+  INSERT INTO _t VALUES ('export returns as_of (the cloud time) and the emails of the last days',
+     (x ->> 'as_of')::timestamptz = now() AND EXISTS (SELECT 1 FROM jsonb_array_elements(x -> 'emails') e WHERE e ->> 'message_id' LIKE 'zz-m-%'));
+  INSERT INTO _t VALUES ('export since now still lists this transaction''s emails; since a later time lists none of them',
+     EXISTS (SELECT 1 FROM jsonb_array_elements(bps.om_inbound_emails_export(t, 7, now()) -> 'emails') e WHERE e ->> 'message_id' LIKE 'zz-m-%')
+     AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(bps.om_inbound_emails_export(t, 7, TIMESTAMPTZ '2035-01-01') -> 'emails') e WHERE e ->> 'message_id' LIKE 'zz-m-%'));
 END $$;
 
 -- ── Staff: the Email tab, the hold list, approving a sender, deleting ──
@@ -149,9 +166,9 @@ BEGIN
 
   l := (SELECT jsonb_agg(x) FROM jsonb_array_elements(bps.om_inbound_emails_get(t, 30)) x WHERE x ->> 'from_address' LIKE '%zzm.test');
   INSERT INTO _t VALUES ('Email tab: every email, senders not registered included, with its status, sent time and files',
-    jsonb_array_length(l) = 9
+    jsonb_array_length(l) = 10
     AND (SELECT array_agg(x ->> 'status' ORDER BY x ->> 'status') FROM jsonb_array_elements(l) x)
-        = '{ISSUES,NO_FILE,READY,READY,READY,REFUSED,REFUSED,SENDER,SENDER}'::text[]
+        = '{ISSUES,NO_FILE,READY,READY,READY,READY,REFUSED,REFUSED,SENDER,SENDER}'::text[]
     AND (SELECT x -> 'files' = '["orders.csv", "logo (1).png"]'::jsonb AND x ->> 'sent_at' IS NOT NULL FROM jsonb_array_elements(l) x WHERE (x ->> 'inbound_email_id')::bigint = e1));
   h := (SELECT jsonb_agg(x) FROM jsonb_array_elements(bps.om_inbound_emails_get(t, 30)) x WHERE (x ->> 'inbound_email_id')::bigint = hold);
   INSERT INTO _t VALUES ('a sender not registered: suggests the customer with an address at the same domain',
@@ -191,6 +208,10 @@ BEGIN
     (g ->> 'deleted_orders')::int = 1 AND jsonb_array_length(g -> 'storage_paths') = 1 AND NOT EXISTS (SELECT 1 FROM om_inbound_emails WHERE inbound_email_id = hold));
 
   -- archive: hidden from the default list, shown with p_archived, restorable
+  d := EXISTS (SELECT 1 FROM om_order_imports WHERE inbound_email_id = (SELECT v FROM _id WHERE k = 'arch') AND import_status <> 'APPROVED');
+  PERFORM bps.om_inbound_email_archive(t, (SELECT v FROM _id WHERE k = 'arch'), true);
+  INSERT INTO _t VALUES ('archive removes the email''s imports not approved, with their orders',
+    d AND NOT EXISTS (SELECT 1 FROM om_order_imports WHERE inbound_email_id = (SELECT v FROM _id WHERE k = 'arch')));
   g := bps.om_inbound_email_archive(t, e1, true);
   INSERT INTO _t VALUES ('archive: the email leaves the default list and shows with Show archived',
     (g ->> 'archived')::boolean
@@ -222,15 +243,25 @@ BEGIN
   BEGIN PERFORM bps.om_order_inbox_addresses_save(t, '[{"email_address":"other@orders.ordernexa.com"}]'::jsonb); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('settings: an orders.ordernexa.com address cannot be added', d);
 
-  -- retention setting (default 22 days, 7 to 60; senders not registered 7)
+  -- retention setting (default 14 days, 7 to 60; senders not registered 7)
   g := bps.om_email_orders_settings_get(t);
-  INSERT INTO _t VALUES ('retention: the default is 22 days, 7 for senders not registered', (g ->> 'retain_days')::int = 22 AND (g ->> 'unregistered_days')::int = 7);
+  INSERT INTO _t VALUES ('retention: the default is 14 days, 7 for senders not registered', (g ->> 'retain_days')::int = 14 AND (g ->> 'unregistered_days')::int = 7);
   BEGIN PERFORM bps.om_email_orders_settings_save(t, 61); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('retention: more than 60 days is refused', d);
   INSERT INTO _t VALUES ('retention: staff save 10 days', (bps.om_email_orders_settings_save(t, 10) ->> 'retain_days')::int = 10);
   BEGIN PERFORM bps.om_inbound_emails_purge_due(); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('retention: signed-in users cannot run the purge', d
     AND NOT has_function_privilege('authenticated', 'bps.om_inbound_emails_purge(bigint[])', 'EXECUTE'));
+END $$;
+
+DO $$
+DECLARE t bigint := 200000000002; v timestamptz;
+BEGIN
+  UPDATE bps.fnd_tenants SET email_pulled_through = NULL WHERE tenant_id = t;
+  INSERT INTO _t VALUES ('never pulled: the pull mark is empty', bps.om_email_pulled_through_get(t) IS NULL);
+  v := bps.om_email_pulled_through_mark(t, TIMESTAMPTZ '2034-07-01 10:00+00');
+  PERFORM bps.om_email_pulled_through_mark(t, TIMESTAMPTZ '2034-06-01 10:00+00');
+  INSERT INTO _t VALUES ('the pull mark only moves forward', bps.om_email_pulled_through_get(t) = TIMESTAMPTZ '2034-07-01 10:00+00');
 END $$;
 
 -- ── Retention: the daily purge (10 days now; senders not registered 7) ──

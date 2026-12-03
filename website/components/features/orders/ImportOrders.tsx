@@ -1,16 +1,22 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ClipboardList, Download, FileText, Trash2, Upload } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { CheckCircle2, Download, Trash2, Upload } from 'lucide-react';
 import type { CustomerOption } from '@/components/features/account/order-entry/OrderHeaderRow';
 import { AccountPicker } from '@/components/features/orders/AccountPicker';
 import { EmailInbox, emailCounts } from '@/components/features/orders/EmailInbox';
+import { useNav } from '@/components/layout/nav-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { readOrderFile, standardTemplateCsv, type OrderFile } from '@/lib/orders/import-csv';
+import { standardTemplateCsv, type OrderFile } from '@/lib/orders/import-csv';
+import { OrderFileGrid, readOrderFileAny } from '@/components/features/orders/OrderFileGrid';
 import { useDeepLinkId } from '@/lib/use-deep-link';
+import { SIDEBAR_DIVIDER, SIDEBAR_HEADER } from '@/lib/sidebar-styles';
+import { cn } from '@/lib/utils';
 
 interface Code { value: string; label: string }
 type Status = 'IMPORTED' | 'ISSUES' | 'APPROVED';
@@ -37,6 +43,9 @@ const STATUS: Record<Status, { label: string; cls: string }> = {
   ISSUES: { label: 'Has issues', cls: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100' },
   APPROVED: { label: 'Approved', cls: 'bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-100' },
 };
+const SHORT: Record<Status, string> = { IMPORTED: 'Ready', ISSUES: 'Issues', APPROVED: 'Approved' };
+const mdyIso = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}` : iso);
+const mmdd = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(8, 10)}`;
 const Badge = ({ s }: { s: Status }) => <span className={`rounded px-2 py-0.5 text-xs font-medium ${STATUS[s].cls}`}>{STATUS[s].label}</span>;
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
@@ -54,6 +63,8 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
   const [code, setCode] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<OrderFile | null>(null); // the picked file's rows, shown before Upload
+  const [useSelected, setUseSelected] = useState(false); // Override with: the date and time chosen replace the file's (standard files)
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [detail, setDetail] = useState<ImportDetail | null>(null);
@@ -61,7 +72,13 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
   const [recent, setRecent] = useState<ImportSummary[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [view, setView] = useState<'file' | 'orders'>('file');
-  const [tab, setTab] = useState<'upload' | 'email'>('email');
+  // What the page shows: the upload form, the opened import, or the email opened in the sidebar's Email Orders group
+  const [pane, setPane] = useState<'upload' | 'import' | 'email'>('email');
+  // The sidebar tab: its list shows below it and picks what the page shows (Email Orders first, as the old page tabs)
+  const [tab, setTab] = useState<'email' | 'upload'>('email');
+  const chooseTab = (t: 'email' | 'upload') => { setTab(t); setPane(t); setMessage(null); };
+  const { sidebarSlot } = useNav();
+  const [emailTarget, setEmailTarget] = useState<HTMLElement | null>(null);
   const [emailCount, setEmailCount] = useState(0);
   useEffect(() => { emailCounts(tenantId).then(setEmailCount).catch(() => undefined); }, [tenantId]);
 
@@ -80,26 +97,43 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
   }, [tenantId, loadRecent]);
 
 
+  // Excel and PDF files are read on the server; CSV / text here
+  const readFile = readOrderFileAny;
+
+  // Picking a file reads it and shows its rows on the upload form; nothing is saved until Upload
+  const pickFile = async (f: File | null) => {
+    setFile(f); setPreview(null); setMessage(null); setPane('upload'); setTab('upload');
+    if (!f) return;
+    setBusy(true);
+    try {
+      const r = await readFile(f);
+      if (r.rows.length === 0) throw new Error('The file has no rows');
+      setPreview(r);
+    } catch (e) {
+      setMessage({ text: (e as Error).message, error: true });
+    } finally { setBusy(false); }
+  };
+
+  const clearFile = () => { setFile(null); setPreview(null); if (fileInput.current) fileInput.current.value = ''; };
+
   const upload = async () => {
-    if (!account || !file || !code) return;
+    if (!uploadAccount || !file || !code || !preview) return;
     setBusy(true); setMessage(null); setConfirmDelete(false);
     try {
-      // Excel and PDF files are read on the server; CSV / text here
-      const f = /\.(xlsx|pdf)$/i.test(file.name)
-        ? await (async () => { const fd = new FormData(); fd.append('file', file); return call<OrderFile>('/api/orders/import/read', { method: 'POST', body: fd }); })()
-        : readOrderFile(await file.text());
-      if (f.rows.length === 0) throw new Error('The file has no rows');
+      const f = preview;
+      // "Use selected above": the chosen production date and time replace the file's on every row
+      const rows = f.layout === 'standard' && override ? f.rows.map((r) => ({ ...r, production_date: date, production_time: code })) : f.rows;
       const d = await call<ImportDetail>('/api/orders/import', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenant_id: tenantId, customer_id: account.customer_id, production_date: date, production_code: code, file_name: file.name,
-          layout: f.layout, file_total: f.file_total, rows: f.rows }),
+        body: JSON.stringify({ tenant_id: tenantId, customer_id: uploadAccount.customer_id, production_date: date, production_code: code, file_name: file.name,
+          layout: f.layout, file_total: f.file_total, rows }),
       });
-      setDetail(d); setIssuesOnly(d.error_count > 0); setView('file');
+      setDetail(d); setIssuesOnly(d.error_count > 0); setView('file'); setPane('import');
       const parts = d.file_imports ?? [];
       const errors = parts.reduce((n, p) => n + p.error_count, 0) || d.error_count;
       const split = parts.length > 1 ? ` as ${parts.length} imports, one per production date and time (${parts.map((p) => `${p.production_date} ${p.production_code}`).join(', ')}); the first is shown` : '';
       setMessage({ text: errors > 0 ? `Imported${split}, with ${errors} row${errors === 1 ? '' : 's'} that need fixing.` : `Imported${split}. Review the orders and approve them.`, error: false });
-      setFile(null); if (fileInput.current) fileInput.current.value = '';
+      clearFile();
       loadRecent();
     } catch (e) {
       setMessage({ text: (e as Error).message, error: true });
@@ -107,7 +141,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
   };
 
   const open = async (id: number, v: 'file' | 'orders') => {
-    setView(v);
+    setView(v); setPane('import');
     if (detail?.order_import_id === id) return;
     setBusy(true); setMessage(null); setConfirmDelete(false);
     try { const d = await call<ImportDetail>(`/api/orders/import?tenant_id=${tenantId}&id=${id}`); setDetail(d); setIssuesOnly(d.error_count > 0); }
@@ -137,7 +171,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
     setBusy(true); setMessage(null);
     try {
       const r = await call<{ deleted_orders: number }>(`/api/orders/import/${detail.order_import_id}?tenant_id=${tenantId}`, { method: 'DELETE' });
-      setDetail(null); setConfirmDelete(false);
+      setDetail(null); setConfirmDelete(false); setPane(tab);
       setMessage({ text: `Import deleted with its ${r.deleted_orders} order${r.deleted_orders === 1 ? '' : 's'}.`, error: false });
       loadRecent();
     } catch (e) { setMessage({ text: (e as Error).message, error: true }); }
@@ -153,89 +187,142 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
   const rows = detail ? (issuesOnly ? detail.rows.filter((r) => r.severity) : detail.rows) : [];
   const standard = !!detail?.rows.some((r) => r.production_time);
 
+  // The account the file's customer numbers belong to (each walked up to its ACCOUNT); null = none in the file, unknown or
+  // several accounts, so the Customer account field is shown.
+  const fileAccount = (() => {
+    if (!preview || !customers) return null;
+    const byNo = new Map(customers.filter((c) => c.customer_number).map((c) => [c.customer_number!.trim().toUpperCase(), c]));
+    const byId = new Map(customers.map((c) => [c.customer_id, c]));
+    const nos = [...new Set(preview.rows.map((r) => r.cus_no.trim().toUpperCase()))];
+    if (nos.length === 0 || nos.includes('')) return null;
+    let found: CustomerOption | null = null;
+    for (const no of nos) {
+      let c = byNo.get(no);
+      while (c && (c.customer_type ?? '').trim().toUpperCase() !== 'ACCOUNT' && c.customer_parent_id) c = byId.get(c.customer_parent_id);
+      if (!c || (c.customer_type ?? '').trim().toUpperCase() !== 'ACCOUNT' || (found && found.customer_id !== c.customer_id)) return null;
+      found = c;
+    }
+    return found;
+  })();
+  const uploadAccount = fileAccount ?? account;
+  const override = !!preview && (preview.layout !== 'standard' || useSelected); // a file without dates always uses the chosen ones
+
+  const tabCls = (t: 'email' | 'upload') => cn('-mb-0.5 flex flex-1 items-center justify-center gap-1.5 border-b-2 px-1 py-1.5', SIDEBAR_HEADER,
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    tab === t ? 'border-primary text-foreground' : 'border-transparent hover:text-foreground');
+  const side = (
+    <div className={cn('flex flex-col', SIDEBAR_DIVIDER)}>
+      <div role="tablist" aria-label="Import source" className="mb-2 flex border-b-2 border-border">
+        <button type="button" role="tab" id="tab-email" aria-selected={tab === 'email'} aria-controls="side-email" className={tabCls('email')} onClick={() => chooseTab('email')}>
+          Email Orders
+          {emailCount > 0 && <span className="rounded-full bg-primary px-1.5 text-[10.5px] normal-case leading-4 tracking-normal text-primary-foreground tabular-nums">{emailCount}</span>}
+        </button>
+        <button type="button" role="tab" id="tab-upload" aria-selected={tab === 'upload'} aria-controls="side-upload" className={tabCls('upload')} onClick={() => chooseTab('upload')}>
+          Upload Orders
+        </button>
+      </div>
+      {/* both stay mounted (the email list is portalled into its panel); only the chosen tab's shows */}
+      <section id="side-email" role="tabpanel" aria-labelledby="tab-email" hidden={tab !== 'email'}>
+        <div ref={setEmailTarget} />
+      </section>
+      <section id="side-upload" role="tabpanel" aria-labelledby="tab-upload" hidden={tab !== 'upload'}>
+        <div className="px-1 pb-2">
+          <Button size="sm" className="h-7 w-full text-xs" disabled={busy}
+            onClick={() => { clearFile(); setMessage(null); setPane('upload'); }}>New Import</Button>
+        </div>
+        <p className="px-1 pb-0.5 text-[11px] font-semibold text-muted-foreground">Recent imports</p>
+        <ul className="max-h-[300px] space-y-px overflow-y-auto">
+          {recent.length === 0 && <li className="px-2 py-1 text-xs text-muted-foreground">No imports yet.</li>}
+          {recent.map((i) => {
+            const on = pane === 'import' && detail?.order_import_id === i.order_import_id;
+            return (
+              <li key={i.order_import_id}>
+                <button type="button" disabled={busy} onClick={() => { setTab('upload'); void open(i.order_import_id, 'file'); }} aria-current={on ? 'true' : undefined}
+                  className={cn('block w-full rounded px-1.5 py-1 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', on && 'bg-accent')}>
+                  <span className="flex items-center gap-1.5">
+                    <span className="min-w-0 flex-1 truncate text-[10pt] font-medium">{i.customer_name}</span>
+                    <span className={`shrink-0 rounded-full px-1.5 text-[10.5px] font-semibold leading-4 ${STATUS[i.import_status].cls}`}>
+                      {i.error_count > 0 ? `${i.error_count} error${i.error_count === 1 ? '' : 's'}` : SHORT[i.import_status]}
+                    </span>
+                  </span>
+                  <span className="block truncate text-[11px] tabular-nums text-muted-foreground">
+                    {mmdd(i.production_date)} {i.production_code} · {i.order_count} order{i.order_count === 1 ? '' : 's'} · ${money(i.total_amount)}{i.file_name ? ` · ${i.file_name}` : ''}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-2 sm:p-3">
+    <div className="mx-auto max-w-6xl space-y-2 p-2">
       <div>
         <h1 className="text-2xl font-semibold">Import Orders</h1>
       </div>
+      {sidebarSlot ? createPortal(side, sidebarSlot) : <div className="rounded-lg border bg-card p-2">{side}</div>}
+      <input ref={fileInput} type="file" accept=".csv,.txt,.xlsx,.pdf,text/csv" className="sr-only" tabIndex={-1} aria-hidden="true"
+        onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} />
+      {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
 
-      <div role="tablist" aria-label="Import source" className="flex gap-1 border-b">
-        {([['email', `Email Orders${emailCount ? ` (${emailCount} new)` : ''}`], ['upload', 'Upload Orders']] as const).map(([t, label]) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === t ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <EmailInbox tenantId={tenantId} customers={customers} openImport={open} onCount={setEmailCount}
+        listTarget={emailTarget} active={pane === 'email'} onOpened={() => { setPane('email'); setMessage(null); }} />
 
-      {tab === 'email' && <EmailInbox tenantId={tenantId} customers={customers} openImport={open} onCount={setEmailCount} />}
-
-      {tab === 'upload' && <>
-      <Card><CardContent className="space-y-4 pt-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_10rem_10rem_minmax(14rem,1fr)_auto] lg:items-end">
-          <div>
-            <Label htmlFor="imp-cust" className="text-xs">Customer account</Label>
-            <AccountPicker customers={customers} value={account} onChange={setAccount} id="imp-cust" />
-          </div>
-          <div><Label htmlFor="imp-date" className="text-xs">Production date</Label><Input id="imp-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
-          <div>
-            <Label htmlFor="imp-code" className="text-xs">Production code</Label>
-            <select id="imp-code" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={code} onChange={(e) => setCode(e.target.value)}>
-              {codes.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </select>
-          </div>
-          <div>
+      {pane === 'upload' && (
+      <Card><CardContent className="space-y-2 p-3">
+        <h2 className="text-lg font-medium">Upload a file</h2>
+        <div className="w-full sm:w-80">
+          <div className="flex items-baseline justify-between gap-2">
             <Label htmlFor="imp-file" className="text-xs">Order file (.csv, .xlsx, .pdf)</Label>
-            <Input id="imp-file" ref={fileInput} type="file" accept=".csv,.txt,.xlsx,.pdf,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Download className="h-3.5 w-3.5" />Download Sample
+            </button>
           </div>
-          <Button onClick={upload} disabled={busy || !account || !file || !code} className="gap-1.5"><Upload className="h-4 w-4" />{busy ? 'Working…' : 'Upload'}</Button>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Customer is determined from the selected customer.{' '}
-          <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Download className="h-3.5 w-3.5" />Download Sample Template
+          {/* shows only the file name once one is picked (the native box also shows "Choose File") */}
+          <button id="imp-file" type="button" onClick={() => fileInput.current?.click()}
+            className="mt-1 flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-left text-sm hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className={`min-w-0 flex-1 truncate ${file ? '' : 'text-muted-foreground'}`} title={file?.name}>{file?.name ?? 'Choose a file…'}</span>
           </button>
-        </p>
-        {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
-      </CardContent></Card>
-
-      <Card><CardContent className="space-y-3 pt-6">
-        <h2 className="text-lg font-medium">Recent imports</h2>
-        <p className="text-xs text-muted-foreground">Production dates from two weeks ago to a month ahead.</p>
-        {recent.length === 0 ? <p className="text-sm text-muted-foreground">No imports yet.</p> : (
-          <div className="overflow-auto rounded-md border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted text-left text-xs">
-                <tr><th className="px-2 py-1.5">Production</th><th className="px-2 py-1.5">Customer</th><th className="px-2 py-1.5">File</th><th className="px-2 py-1.5 text-right">Orders</th><th className="px-2 py-1.5 text-right">Total</th><th className="px-2 py-1.5">Status</th><th className="px-2 py-1.5 text-right">View</th></tr>
-              </thead>
-              <tbody>
-                {recent.map((i) => (
-                  <tr key={i.order_import_id} className={`border-t ${detail?.order_import_id === i.order_import_id ? 'bg-accent' : ''}`}>
-                    <td className="px-2 py-1">{i.production_date} {i.production_code}</td>
-                    <td className="px-2 py-1">{i.customer_name}{i.customer_number ? ` (${i.customer_number})` : ''}</td>
-                    <td className="px-2 py-1">{i.file_name}</td>
-                    <td className="px-2 py-1 text-right">{i.order_count}</td>
-                    <td className="px-2 py-1 text-right">{money(i.total_amount)}</td>
-                    <td className="px-2 py-1"><Badge s={i.import_status} />{i.error_count > 0 && <span className="ml-2 text-xs text-destructive">{i.error_count} errors</span>}</td>
-                    <td className="whitespace-nowrap px-1 py-0.5 text-right">
-                      {([['file', FileText, 'File rows'], ['orders', ClipboardList, 'Orders created']] as const).map(([v, Icon, label]) => (
-                        <Button key={v} size="icon" variant={detail?.order_import_id === i.order_import_id && view === v ? 'secondary' : 'ghost'} className="h-8 w-8"
-                          aria-label={`${label}: ${i.customer_name} ${i.production_date}`} title={label} disabled={busy} onClick={() => open(i.order_import_id, v)}>
-                          <Icon className="h-4 w-4" />
-                        </Button>
-                      ))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        </div>
+        {busy && file && !preview && <p className="text-sm text-muted-foreground">Reading {file.name}…</p>}
+        {preview && (<>
+          {/* The customer only when the file names none (or several accounts). Override with: the date and time chosen here replace
+              the file's on every row; a file without them always uses these. */}
+          <div className="flex flex-wrap items-end gap-3 pt-1">
+            {fileAccount === null ? (
+              <div className="w-full sm:w-80">
+                <Label htmlFor="imp-cust" className="text-xs">Customer account</Label>
+                <AccountPicker customers={customers} value={account} onChange={setAccount} id="imp-cust" />
+              </div>
+            ) : (
+              <p className="pb-2.5 text-sm">Customer <span className="font-medium">{fileAccount.customer_number ? `${fileAccount.customer_number} - ` : ''}{fileAccount.customer_name}</span> <span className="text-muted-foreground">(from the file)</span></p>
+            )}
+            <label className="flex h-10 items-center gap-2 text-sm"
+              title={preview.layout === 'standard' ? undefined : 'This file has no production date or time: the ones chosen here are used'}>
+              <Checkbox checked={override} disabled={preview.layout !== 'standard'} onCheckedChange={(v) => setUseSelected(v === true)} />
+              Override with
+            </label>
+            <div className="w-40"><Label htmlFor="imp-date" className="text-xs">Production date</Label>
+              <Input id="imp-date" type="date" value={date} disabled={!override} onChange={(e) => setDate(e.target.value)} /></div>
+            <div className="w-36">
+              <Label htmlFor="imp-code" className="text-xs">Production Time</Label>
+              <select id="imp-code" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50" value={code} disabled={!override}
+                onChange={(e) => setCode(e.target.value)}>
+                {codes.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+            </div>
+            <span className="ml-auto pb-2.5 text-xs text-muted-foreground">{preview.rows.length} row{preview.rows.length === 1 ? '' : 's'}</span>
+            <Button onClick={upload} disabled={busy || !uploadAccount || !code} className="gap-1.5"><Upload className="h-4 w-4" />{busy ? 'Working…' : 'Upload'}</Button>
           </div>
-        )}
+          <OrderFileGrid file={preview} override={override ? { date: mdyIso(date), time: code } : null} />
+        </>)}
       </CardContent></Card>
-      </>}
+      )}
 
-      {detail && (
-        <Card><CardContent className="space-y-4 pt-6">
+      {pane === 'import' && detail && (
+        <Card><CardContent className="space-y-2 p-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -270,9 +357,17 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
             )}
           </div>
 
+          <div role="tablist" aria-label="Show" className="flex gap-1 border-b">
+            {([['file', 'File Rows'], ['orders', 'Orders Created']] as const).map(([v, label]) => (
+              <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
+                className={cn('-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  view === v ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+                {label}
+              </button>
+            ))}
+          </div>
           {view === 'file' && (<>
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-medium">File rows</h3>
+          <div className="flex items-center justify-end gap-2">
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" className="h-4 w-4 rounded border-input" checked={issuesOnly} onChange={(e) => setIssuesOnly(e.target.checked)} />
               Only rows with issues
@@ -314,7 +409,6 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
           </>)}
 
           {view === 'orders' && (<>
-          <h3 className="text-sm font-medium">Orders created</h3>
           <div className="overflow-auto rounded-md border">
             <table className="w-full text-sm">
               <thead className="bg-muted text-left text-xs">

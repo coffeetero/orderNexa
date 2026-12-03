@@ -21,11 +21,11 @@
  *      focus ring 3:1 (UI parts). A failing colour keeps its hue and moves in lightness (away from the surfaces) until it passes.
  */
 import { AA_TEXT, AA_UI, contrast, ensureContrast, fromHsl, mix, onColor, rgba, shiftLightness, toHsl } from './color';
-import { BAKERY_THEME, type ThemeMode, type ThemeSeeds } from './themes';
+import { BAKERY_THEME, DEFAULT_STRENGTH, type ThemeMode, type ThemeSeeds, type ThemeStrength } from './themes';
 
 /** Intermediate tokens produced by the derivation. Fonts, spacing and charts are never themed. */
 export const THEME_TOKENS = [
-  '--bg', '--surface', '--surface-2', '--surface-3', '--surface-hover', '--surface-selected',
+  '--bg', '--surface', '--surface-2', '--surface-3', '--surface-hover', '--surface-selected', '--hover',
   '--panel-body', '--panel-left', '--panel-raised',
   '--border', '--border-strong', '--border-input', '--divider',
   '--text', '--text-2', '--text-3', '--text-disabled', '--text-inverse',
@@ -58,7 +58,8 @@ export interface Fix { token: ThemeToken; from: string; to: string; reason: 'con
 export interface DerivedTheme { tokens: TokenMap; /** the variant shown */ mode: ThemeMode; fixes: Fix[] }
 const W = '#ffffff', B = '#000000';
 
-export function deriveSeeds(seeds: ThemeSeeds, dark: boolean): { tokens: TokenMap; fixes: Fix[] } {
+/** `strength` (Admin › Themes sliders, %): highlight = sidebar → accent (selected rows, shadcn accent), hover = sidebar → text, border = card → text. */
+export function deriveSeeds(seeds: ThemeSeeds, dark: boolean, strength: ThemeStrength = DEFAULT_STRENGTH[dark ? 'dark' : 'light']): { tokens: TokenMap; fixes: Fix[] } {
   const fallback = BAKERY_THEME.inputs[dark ? 'dark' : 'light']!;
   const fixes: Fix[] = [];
   const fix = (token: ThemeToken, fg: string, bgs: string[], min: number): string => {
@@ -79,7 +80,7 @@ export function deriveSeeds(seeds: ThemeSeeds, dark: boolean): { tokens: TokenMa
   const text3 = fix('--text-3', seeds['text-muted'] ?? mix(text, s0, 0.4), surfaces, AA_TEXT);
 
   const accent = fix('--accent', seeds.accent ?? fallback.accent!, surfaces, AA_TEXT);
-  const accentSoft = (dark ? mix(s0, accent, 0.16) : mix(s2, accent, 0.1));
+  const accentSoft = mix(s1, accent, strength.highlight / 100);
   const accentFg = fix('--accent-fg', onColor(accent, W, dark ? mix(accent, B, 0.85) : '#111111'), [accent], AA_TEXT);
 
   const role = (token: '--positive' | '--negative' | '--warning' | '--info', seed: string, money?: MoneyKind) => {
@@ -98,9 +99,9 @@ export function deriveSeeds(seeds: ThemeSeeds, dark: boolean): { tokens: TokenMa
   const shadowInk = mix(t0, B, 0.3);
   const tokens: TokenMap = {
     '--bg': s0, '--surface': s2, '--surface-2': sunken, '--surface-3': surface3,
-    '--surface-hover': mix(s2, text, dark ? 0.06 : 0.04), '--surface-selected': mix(s2, accent, dark ? 0.22 : 0.12),
+    '--surface-hover': mix(s2, text, dark ? 0.06 : 0.04), '--surface-selected': mix(s2, accent, dark ? 0.22 : 0.12), '--hover': mix(s1, text, strength.hover / 100),
     '--panel-body': s0, '--panel-left': s1, '--panel-raised': s2,
-    '--border': mix(s2, text, dark ? 0.14 : 0.12), '--border-strong': mix(s2, text, dark ? 0.26 : 0.24),
+    '--border': mix(s2, text, strength.border / 100), '--border-strong': mix(s2, text, Math.min(0.6, strength.border / 100 + 0.12)),
     '--border-input': fix('--border-input', mix(s2, text, 0.55), [s2], AA_UI), '--divider': mix(s2, text, dark ? 0.08 : 0.07),
     '--text': text, '--text-2': text2, '--text-3': text3, '--text-disabled': mix(text, s2, 0.5), '--text-inverse': dark ? s0 : s2,
     '--accent': accent, '--accent-hover': shiftLightness(accent, dark ? 0.06 : -0.06), '--accent-active': shiftLightness(accent, dark ? 0.12 : -0.11),

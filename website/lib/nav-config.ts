@@ -192,10 +192,10 @@ export const tenantNav: NavMenu[] = [
       },
     ],
   },
-  // The whole menu (and every page under /admin) needs an admin area; see requiresAnyArea. Appearance lives in the avatar menu.
+  // The whole menu (and every page under /admin) needs an admin area; see requiresAnyArea. Themes (admin.appearance) is here; everyone else picks themes from the moon menu.
   {
     label: 'Admin',
-    requiresAnyArea: ['admin.roles', 'admin.customer-roles', 'admin.users', 'admin.groups', 'admin.channels', 'admin.production', 'admin.security'],
+    requiresAnyArea: ['admin.roles', 'admin.customer-roles', 'admin.users', 'admin.groups', 'admin.channels', 'admin.production', 'admin.security', 'admin.appearance'],
     groups: [
       {
         heading: 'Application Settings',
@@ -214,6 +214,7 @@ export const tenantNav: NavMenu[] = [
           },
           { label: 'Security', href: '/admin/security', area: 'admin.security' },
           { label: 'Health Checks', href: '/admin/health', area: 'admin.health' },
+          { label: 'Themes', href: '/admin/themes', area: 'admin.appearance' }, // theme editor and company themes (mockup theme-editor.html, 2026-12-03)
         ],
       },
       {

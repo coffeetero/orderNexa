@@ -6,7 +6,7 @@ import { CURATED_THEMES } from '@/lib/theme/catalog';
 import { contrast, hslTriplet } from '@/lib/theme/color';
 import { textContrast } from '@/lib/theme/derive';
 import {
-  APPEARANCE_COOKIE, DEFAULT_MODE, cookieValue, readAppearance, readCookie, resolveAppearance, toLocal,
+  APPEARANCE_COOKIE, DEFAULT_MODE, cookieValue, readAppearance, readCookie, readLibrary, resolveAppearance, toLocal,
 } from '@/lib/theme/prefs';
 import {
   BAKERY_ID, BAKERY_THEME, BUILTIN_THEMES, DEFAULT_THEME, HEARTH_ID, PRESET_THEMES, findTheme, isBuiltinId, readTheme, variantOf, type ThemeDef,
@@ -129,13 +129,39 @@ describe('preferences', () => {
   it('readAppearance drops unknown modes/themes, built-in ids as own themes, and caps own themes', () => {
     const own = (i: number): ThemeDef => ({ v: 1, id: `user-${i}`, label: `Mine ${i}`, inputs: { light: { 'surface-0': '#ffffff', 'text-primary': '#000000' } } });
     const r = readAppearance({
-      mode: 'sepia', themeId: 'nope',
+      mode: 'sepia', themeId: 'no pe!',
       custom: [{ ...own(0), id: 'nord' }, ...Array.from({ length: 30 }, (_, i) => own(i + 1)), { v: 1, id: 'bad', label: 'x', inputs: { light: { 'surface-0': 'red' } } }],
     });
     expect(r.mode).toBe('light');
     expect(r.themeId).toBe(HEARTH_ID);
     expect(r.custom.length).toBe(20);
     expect(r.custom.some((t) => t.id === 'nord' || t.id === 'bad')).toBe(false);
+    // any well-formed id is kept: it names a theme in the library (fnd_themes), resolved when shown
+    expect(readAppearance({ themeId: 'company-abc' }).themeId).toBe('company-abc');
+  });
+  it('readLibrary keeps valid rows with their flags and drops bad or duplicate ones', () => {
+    const def = { v: 1, inputs: { light: { 'surface-0': '#ffffff', 'text-primary': '#000000' } } };
+    const lib = readLibrary([
+      { id: 'hearth', label: 'Hearth', definition: def, protected: true, mine: false },
+      { id: 'user-1', label: 'Mine', definition: def, protected: false, mine: true },
+      { id: 'user-1', label: 'Again', definition: def },
+      { id: 'bad id', label: 'x', definition: def },
+      { id: 'empty', label: 'x', definition: { inputs: {} } },
+    ]);
+    expect(lib.map((t) => [t.id, t.protected, t.mine])).toEqual([['hearth', true, false], ['user-1', false, true]]);
+  });
+  it('resolveAppearance: once the library is loaded it wins, and a deleted theme falls back to the default', () => {
+    const acct = { mode: 'light' as const, themeId: 'sepia', custom: [] };
+    const sepia = { ...findTheme('sepia')!, label: 'Sepia warm' };
+    expect(resolveAppearance({ preview: null, device: null, account: acct, last: null }).theme.label).toBe('Sepia');
+    expect(resolveAppearance({ preview: null, device: null, account: acct, last: null, library: [sepia] }).theme.label).toBe('Sepia warm');
+    expect(resolveAppearance({ preview: null, device: null, account: acct, last: null, library: [] }).theme.id).toBe(HEARTH_ID);
+  });
+  it('toLocal keeps a shipped theme by id but a changed one with its colours', () => {
+    const sepia = findTheme('sepia')!;
+    expect(toLocal({ mode: 'light', theme: sepia })).toEqual({ mode: 'light', themeId: 'sepia' });
+    const changed = { ...sepia, strength: { light: { highlight: 30 } } };
+    expect(toLocal({ mode: 'light', theme: changed })).toMatchObject({ theme: { id: 'sepia', strength: { light: { highlight: 30 } } } });
   });
   it('cookie round-trips built-in and own themes and ignores garbage', () => {
     const builtin = { mode: 'dark' as const, theme: findTheme('dracula')! };
@@ -172,5 +198,28 @@ describe('built-in themes', () => {
   it('are Ledger, Hearth (the default), Graphite, Bakery, BPS Classic, Clay, High contrast, Sepia', () => {
     expect(DEFAULT_THEME.id).toBe(HEARTH_ID);
     expect(BUILTIN_THEMES.map((t) => t.id)).toEqual(['ledger', 'hearth', 'graphite', 'bakery', 'bps-classic', 'clay', 'high-contrast', 'sepia']);
+  });
+});
+
+describe('strength (Admin › Themes sliders)', () => {
+  it('reads strength, clamps it and drops unknown keys', () => {
+    const t = readTheme({ v: 1, id: 'user-x', label: 'X', inputs: { light: { 'surface-0': '#ffffff', 'text-primary': '#000000' } },
+      strength: { light: { highlight: 99, hover: 3.4, junk: 5 }, dark: { border: 'x' } } });
+    expect(t?.strength).toEqual({ light: { highlight: 40, hover: 3 } });
+  });
+  it('the highlight is visible on the sidebar in every preset theme at the default strength', () => {
+    for (const theme of PRESET_THEMES) {
+      if (theme.id === BAKERY_ID) continue; // pinned tokens
+      for (const mode of ['light', 'dark'] as const) {
+        const p = deriveBps(theme, mode).preview!;
+        expect(contrast(p['--accent-soft'], p['--panel-left']), `${theme.id} ${mode}`).toBeGreaterThanOrEqual(1.1);
+      }
+    }
+  });
+  it('a stronger highlight changes the selected-row colour', () => {
+    const sepia = findTheme('sepia')!;
+    const a = deriveBps(sepia, 'light').tokens['--accent'];
+    const b = deriveBps({ ...sepia, strength: { light: { highlight: 30 } } }, 'light').tokens['--accent'];
+    expect(a).not.toBe(b);
   });
 });

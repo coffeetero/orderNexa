@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsv, toImportCsv, toImportRows } from '@/lib/orders/import-csv';
+import { parseCsv, readOrderFile, toImportRows, toStandardCsv, type StandardRow } from '@/lib/orders/import-csv';
 
 const row = (cus_no: string, customer_name: string, department_event: string, item_number: string, item_desc: string, qty: string) =>
   ({ cus_no, customer_name, department_event, item_number, item_desc, qty });
@@ -41,13 +41,16 @@ describe('order import CSV', () => {
     expect(() => toImportRows('15702,10100,BAGUETTE,3')).toThrow(/needs 6: Cus no, Customer, Department\/Event, Item no, Item description, Qty/);
   });
 
-  it('writes a file that reads back to the same rows (export → import)', () => {
+  it('writes a standard file that reads back to the same rows (export → import)', () => {
+    const std = (cus_no: string, department_event: string, item_number: string, item_desc: string, qty: string, prep_options: string, notes: string): StandardRow =>
+      ({ cus_no, customer_name: 'FEATHERSTONE BAKING, INC.', department_event, production_date: '11/03/2026', production_time: 'MORNING',
+         po_number: 'PO-1', item_number, item_desc, qty, prep_options, notes });
     const rows = [
-      row('15700', 'FEATHERSTONE BAKING, INC.', 'LUNCH, 2ND FLOOR', '00100', 'BAGUETTE, FRENCH "LONG"', '1.5'),
-      row('15702', '', '', '10200', 'ROLL', '4'),
+      std('15700', 'LUNCH, 2ND FLOOR', '00100', 'BAGUETTE, FRENCH "LONG"', '1.5', 'Sliced,Bagged', 'back door'),
+      std('15702', '', '10200', 'ROLL', '4', '', ''),
     ];
-    const csv = toImportCsv(rows);
-    expect(csv.split('\r\n')[0]).toBe('Cus no,Customer,Department/Event,Item no,Item description,Qty');
-    expect(toImportRows(csv)).toEqual(rows);
+    const csv = toStandardCsv(rows);
+    expect(csv.split('\r\n')[0]).toBe('Cus no,Customer,Dept/Event,Production date,Production time,PO Number,Item no,Item description,Qty,Prep Options,Notes');
+    expect(readOrderFile(csv)).toEqual({ layout: 'standard', rows, file_total: null });
   });
 });

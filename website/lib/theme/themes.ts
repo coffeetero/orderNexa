@@ -13,7 +13,18 @@ export type SeedKey = (typeof SEED_KEYS)[number];
 /** `surface-0` and `text-primary` are required; the rest are derived when missing. */
 export type ThemeSeeds = Partial<Record<SeedKey, string>> & { 'surface-0': string; 'text-primary': string };
 export type ThemeMode = 'light' | 'dark';
-export interface ThemeDef { v: 1; id: string; label: string; inputs: { light?: ThemeSeeds; dark?: ThemeSeeds }; /** where it came from (an imported GitHub URL), shown only */ source?: string }
+/** How strong the derived highlight (selected rows), hover and border colours are, in % (Admin › Themes sliders). */
+export interface ThemeStrength { highlight: number; hover: number; border: number }
+export const STRENGTH_KEYS = ['highlight', 'hover', 'border'] as const;
+export const STRENGTH_RANGE: Record<keyof ThemeStrength, [number, number]> = { highlight: [4, 40], hover: [2, 20], border: [6, 40] };
+/** Defaults: highlight mixed 16 % from the sidebar toward the accent (visible on the sidebar in light and dark), hover 6 %, borders as before. */
+export const DEFAULT_STRENGTH: Record<ThemeMode, ThemeStrength> = { light: { highlight: 16, hover: 6, border: 12 }, dark: { highlight: 16, hover: 6, border: 14 } };
+export interface ThemeDef {
+  v: 1; id: string; label: string; inputs: { light?: ThemeSeeds; dark?: ThemeSeeds };
+  /** per-mode strength overrides (missing = DEFAULT_STRENGTH) */ strength?: { light?: Partial<ThemeStrength>; dark?: Partial<ThemeStrength> };
+  /** where it came from (an imported GitHub URL), shown only */ source?: string;
+}
+export const strengthOf = (t: Pick<ThemeDef, 'strength'>, mode: ThemeMode): ThemeStrength => ({ ...DEFAULT_STRENGTH[mode], ...(t.strength?.[mode] ?? {}) });
 
 export const SEED_LABEL: Record<SeedKey, string> = {
   accent: 'Accent (buttons, links)', danger: 'Danger (errors)', success: 'Success', warning: 'Warning', pro: 'Secondary (info)',
@@ -100,6 +111,16 @@ export function readSeeds(v: unknown): ThemeSeeds | null {
   for (const k of SEED_KEYS) if (isHex(o[k])) out[k] = (o[k] as string).toLowerCase();
   return out['surface-0'] && out['text-primary'] ? (out as ThemeSeeds) : null;
 }
+/** Strength of one mode: only the known keys, whole numbers within STRENGTH_RANGE; null when none is valid. */
+export function readStrength(v: unknown): Partial<ThemeStrength> | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>; const out: Partial<ThemeStrength> = {};
+  for (const k of STRENGTH_KEYS) {
+    const n = o[k]; const [lo, hi] = STRENGTH_RANGE[k];
+    if (typeof n === 'number' && Number.isFinite(n)) out[k] = Math.min(hi, Math.max(lo, Math.round(n)));
+  }
+  return Object.keys(out).length ? out : null;
+}
 export const cleanLabel = (s: string): string => s.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, LABEL_MAX);
 export const SAFE_ID = /^[A-Za-z0-9_.:-]{1,80}$/;
 export function readTheme(v: unknown): ThemeDef | null {
@@ -114,10 +135,16 @@ export function readTheme(v: unknown): ThemeDef | null {
   const out: ThemeDef = { v: 1, id, label, inputs: {} };
   if (light) out.inputs.light = light;
   if (dark) out.inputs.dark = dark;
+  const str = (o.strength && typeof o.strength === 'object' ? o.strength : {}) as Record<string, unknown>;
+  const sl = readStrength(str.light), sd = readStrength(str.dark);
+  if (sl || sd) out.strength = { ...(sl ? { light: sl } : {}), ...(sd ? { dark: sd } : {}) };
   if (isStr(o.source, 400) && /^https:\/\/(github\.com|raw\.githubusercontent\.com|api\.github\.com)\//.test(o.source)) out.source = o.source;
   return out;
 }
 let seq = 0;
 export const newThemeId = (): string => 'user-' + (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++seq}`);
 /** A user copy of a theme (both modes), to edit by hand. */
-export const copyTheme = (t: ThemeDef, label = 'My theme'): ThemeDef => ({ v: 1, id: newThemeId(), label, inputs: JSON.parse(JSON.stringify(t.inputs)) as ThemeDef['inputs'] });
+export const copyTheme = (t: ThemeDef, label = 'My theme'): ThemeDef => ({
+  v: 1, id: newThemeId(), label, inputs: JSON.parse(JSON.stringify(t.inputs)) as ThemeDef['inputs'],
+  ...(t.strength ? { strength: JSON.parse(JSON.stringify(t.strength)) as ThemeDef['strength'] } : {}),
+});

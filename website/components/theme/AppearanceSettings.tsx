@@ -1,31 +1,48 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Download, Palette, Pencil, Trash2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Download, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { chooseAppearance, saveAccountAppearance, useAppearanceState } from '@/components/theme/AppearanceProvider';
-import type { ModeChoice } from '@/lib/theme/apply';
-import { completeSeeds, fixesMessage, type TokenMap } from '@/lib/theme/derive';
-import { fetchPublicText, importFromGithub, type FetchText, type ImportedTheme } from '@/lib/theme/github';
-import { DEFAULT_APPEARANCE, deviceAppearance, themePreview, type AppearancePrefs } from '@/lib/theme/prefs';
 import {
-  BUILTIN_THEMES, CUSTOM_LIMIT, DEFAULT_THEME, LABEL_MAX, SEED_KEYS, SEED_LABEL, cleanLabel, copyTheme, findTheme, isBuiltinId,
-  newThemeId, type SeedKey, type ThemeDef, type ThemeMode,
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useNav } from '@/components/layout/nav-context';
+import { deleteTheme, saveTheme, useAppearanceState, useThemeLibrary } from '@/components/theme/AppearanceProvider';
+import { contrast } from '@/lib/theme/color';
+import { completeSeeds, deriveSeeds, type TokenMap } from '@/lib/theme/derive';
+import { fetchPublicText, importFromGithub, type FetchText, type ImportedTheme } from '@/lib/theme/github';
+import { COMPANY_PREFIX, deviceAppearance, themeLibrary, themePreview } from '@/lib/theme/prefs';
+import {
+  DEFAULT_STRENGTH, DEFAULT_THEME, LABEL_MAX, SEED_KEYS, STRENGTH_RANGE, cleanLabel, copyTheme,
+  newThemeId, strengthOf, type SeedKey, type ThemeDef, type ThemeMode, type ThemeStrength,
 } from '@/lib/theme/themes';
 import { deriveBps } from '@/lib/theme/tokens';
-import { CURATED_THEMES } from '@/lib/theme/catalog';
+import { SIDEBAR_DIVIDER, SIDEBAR_HEADER } from '@/lib/sidebar-styles';
 import { cn } from '@/lib/utils';
 
-export const TRY_SECONDS = 30;
-const MODE_OPTIONS: { value: ModeChoice; label: string }[] = [
-  { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'Follow system' },
-];
+type StrengthKey = keyof ThemeStrength;
 const MODE_NAME: Record<ThemeMode, string> = { light: 'Light', dark: 'Dark' };
+
+/** The 11 colors as the Themes page names them, with what each one paints. */
+const SEED_INFO: Record<SeedKey, [string, string]> = {
+  accent: ['Accent', 'Buttons, links and the active tab'], danger: ['Danger', 'Errors, the red date, negative amounts'],
+  success: ['Success', 'Posted, paid, checks that pass'], warning: ['Warning', 'No price and other things that need attention'],
+  pro: ['Info', 'Counts, Ready and other information'], 'surface-0': ['Page', 'The page background'],
+  'surface-1': ['Sidebar', 'The sidebar and table headers'], 'surface-2': ['Cards', 'Cards, fields and dialogs'],
+  'text-primary': ['Text', 'Main text'], 'text-secondary': ['Secondary text', 'Labels and second lines'], 'text-muted': ['Muted text', 'Hints, headers and times'],
+};
+const STRENGTH_INFO: Record<StrengthKey, [string, string]> = {
+  highlight: ['Highlight', 'Selected rows in sidebars, grids and menus: mixed from the sidebar color toward the accent.'],
+  hover: ['Hover', 'The row under the pointer: mixed from the sidebar color toward the text.'],
+  border: ['Borders', 'Field and card borders: mixed from the card color toward the text.'],
+};
+const STRENGTH_ORDER: StrengthKey[] = ['highlight', 'hover', 'border'];
+const TEXT_SEEDS: SeedKey[] = ['accent', 'danger', 'success', 'warning', 'pro', 'text-primary', 'text-secondary', 'text-muted'];
 
 type Tone = 'success' | 'danger' | 'info';
 const toneClass: Record<Tone, string> = {
@@ -42,7 +59,7 @@ function Message({ tone, children, onDismiss }: { tone: Tone; children: React.Re
   );
 }
 
-/** A tiny picture of the app in a theme: sidebar, page, a raised card with the accent and status colours. */
+/** A tiny picture of the app in a theme (GitHub import preview). */
 export function ThemeSwatch({ tokens }: { tokens: TokenMap }) {
   const v = (k: keyof TokenMap) => tokens[k];
   return (
@@ -61,270 +78,384 @@ export function ThemeSwatch({ tokens }: { tokens: TokenMap }) {
   );
 }
 
-/** The raw colours of each mode a theme has (import preview). */
-function SeedStrip({ theme }: { theme: Pick<ThemeDef, 'inputs'> }) {
-  return (
-    <div className="space-y-1">
-      {(['light', 'dark'] as ThemeMode[]).map((m) => {
-        const s = theme.inputs[m];
-        return (
-          <div key={m} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="w-10">{MODE_NAME[m]}</span>
-            {s ? SEED_KEYS.map((k) => (s[k] ? <span key={k} title={`${SEED_LABEL[k]} ${s[k]}`} className="h-3.5 w-3.5 rounded-sm border" style={{ background: s[k] }} /> : null)) : <span className="italic">none (the other variant is used)</span>}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 /**
- * Admin › Appearance: Light / Dark / Follow system, a gallery of themes (built-in, curated and your own), live try-on (Keep / Revert, auto-revert
- * after TRY_SECONDS), import from a GitHub link, and a colour editor for your own themes. Saved with your account (all devices) or on this device only.
+ * Admin › Themes: the sidebar has a theme dropdown (the company's themes from fnd_themes, then My themes), Light/Dark, the three strength
+ * sliders, then the 11 color settings of the open theme; the body edits the picked setting (swatch, picker, contrast checks) over an Enter
+ * Orders sample where a click on any part picks the setting that paints it. The open theme is shown on the whole app while the page is
+ * open. Protected themes (Hearth, Bakery, High contrast) are copied on Save; company themes need Themes write access.
+ * Approved mockup: docs/design/mockups/theme-editor.html (2026-12-03).
  */
 export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?: FetchText }) {
   const state = useAppearanceState();
-  const { account, device, preview, current } = state;
-  const acct: AppearancePrefs = account ?? DEFAULT_APPEARANCE;
-  const want: ThemeMode = state.mode;
-  const themes = useMemo(() => [...BUILTIN_THEMES, ...CURATED_THEMES, ...acct.custom], [acct.custom]);
+  const lib = useThemeLibrary();
+  const { sidebarSlot } = useNav();
+  const { device, current } = state;
+  const themes = useMemo(() => lib?.themes ?? [], [lib]);
+  const canCompany = lib?.canEdit === true;
+  const canSave = !!lib;
+
+  const [openId, setOpenId] = useState(current.theme.id);
+  const [draft, setDraft] = useState<ThemeDef>(current.theme);
+  const [dirty, setDirty] = useState(0);
+  const [mode, setMode] = useState<ThemeMode>(state.mode);
+  const [pick, setPick] = useState<SeedKey>('surface-1');
   const [msg, setMsg] = useState<{ tone: Tone; text: string } | null>(null);
-  const [trial, setTrial] = useState<{ theme: ThemeDef; left: number } | null>(null);
-  const [editing, setEditing] = useState<{ draft: ThemeDef; isNew: boolean; mode: ThemeMode } | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
-  const canSave = !!account; // own themes and account-wide choices need the loaded account preferences
-  const local = !!device || !account;
 
-  useEffect(() => () => themePreview.set(null), []); // the try-on never outlives this page
-  const revert = () => { themePreview.set(null); setTrial(null); };
-  useEffect(() => {
-    if (!trial) return;
-    if (trial.left <= 0) { revert(); setMsg({ tone: 'info', text: 'Reverted to your theme.' }); return; }
-    const t = setTimeout(() => setTrial((x) => (x ? { ...x, left: x.left - 1 } : x)), 1000);
-    return () => clearTimeout(t);
-  }, [trial]);
+  const inLib = themes.find((t) => t.id === openId);
+  const isOwn = !!inLib?.mine;
+  const isCompany = !!inLib && !inLib.mine;
+  const isProtected = !!inLib?.protected;
+  const editable = !isProtected && (isOwn || (isCompany && canCompany));
+  const deletable = canSave && editable;
 
-  const saveAccount = async (a: AppearancePrefs): Promise<boolean> => {
+  // the open theme shows on the whole app while this page is open
+  useEffect(() => { themePreview.set(draft); }, [draft]);
+  useEffect(() => () => themePreview.set(null), []);
+
+  const open = (t: ThemeDef) => {
+    setOpenId(t.id); setDraft(JSON.parse(JSON.stringify(t)) as ThemeDef); setDirty(0); setMsg(null); setConfirmDelete(false);
+    if (!t.inputs[mode]) setMode(t.inputs.light ? 'light' : 'dark');
+  };
+  const seeds = draft.inputs[mode];
+  const full = seeds ? completeSeeds(seeds, mode === 'dark') : null;
+  const strength = strengthOf(draft, mode);
+  const tokens = full ? deriveSeeds(full, mode === 'dark', strength).tokens : null;
+  const opened: ThemeDef = inLib ?? draft;
+
+  const setSeed = (k: SeedKey, v: string) => {
+    if (!full || !/^#[0-9a-f]{6}$/i.test(v)) return;
+    setDraft((d) => ({ ...d, inputs: { ...d.inputs, [mode]: { ...full, [k]: v.toLowerCase() } } })); setDirty((n) => n + 1);
+  };
+  const setStrength = (k: StrengthKey, v: number) => {
+    setDraft((d) => ({ ...d, strength: { ...d.strength, [mode]: { ...(d.strength?.[mode] ?? {}), [k]: v } } })); setDirty((n) => n + 1);
+  };
+  const addMode = () => { setDraft((d) => ({ ...d, inputs: { ...d.inputs, [mode]: completeSeeds(DEFAULT_THEME.inputs[mode]!, mode === 'dark') } })); setDirty((n) => n + 1); };
+
+  const save = async () => {
+    const label = cleanLabel(draft.label);
+    if (!label) { setMsg({ tone: 'danger', text: 'Give the theme a name.' }); return; }
+    // in place when this theme can be changed; otherwise a new theme: a company theme for admins, else one of the user's own
+    const toCompany = editable ? isCompany : canCompany;
+    const id = editable ? draft.id : (toCompany ? COMPANY_PREFIX : '') + newThemeId();
+    const label2 = !editable && inLib && label === inLib.label ? `${label} copy`.slice(0, LABEL_MAX) : label;
+    const theme: ThemeDef = { ...draft, id, label: label2 };
+    delete theme.source;
     setBusy(true);
-    const r = await saveAccountAppearance(a);
+    const r = await saveTheme(theme, toCompany);
     setBusy(false);
-    if (!r.ok) { setMsg({ tone: 'danger', text: r.error }); return false; }
-    return true;
+    if (!r.ok) { setMsg({ tone: 'danger', text: r.error }); return; }
+    if (device?.theme.id === openId) deviceAppearance.write({ mode: device.mode, theme });
+    setOpenId(id); setDraft(theme); setDirty(0);
+    setMsg({ tone: 'success', text: `Saved “${theme.label}”${toCompany ? ' for everyone in the company' : ' under My themes'}.` });
   };
-  const choose = (next: { mode: ModeChoice; theme: ThemeDef }) => chooseAppearance(next, state);
-
-  const tryOn = (t: ThemeDef) => {
-    setMsg(null); setEditing(null);
-    if (t.id === current.theme.id) { revert(); return; }
-    themePreview.set(t); setTrial({ theme: t, left: TRY_SECONDS });
+  const cancel = () => { setDraft(JSON.parse(JSON.stringify(opened)) as ThemeDef); setDirty(0); setMsg(null); };
+  const newTheme = () => {
+    const t = copyTheme(draft, `${draft.label} copy`.slice(0, LABEL_MAX));
+    setOpenId(t.id); setDraft(t); setDirty(1); setMsg({ tone: 'info', text: 'A copy of the open theme. Rename it and Save to keep it.' });
   };
-  const keep = async () => {
-    if (!trial) return;
-    const ok = await choose({ mode: current.mode, theme: trial.theme });
-    const label = trial.theme.label;
-    revert();
-    if (ok) setMsg({ tone: 'success', text: `${label} is now your theme${local ? ' on this device' : ''}.` });
-  };
-  const setDeviceOnly = (on: boolean) => { deviceAppearance.write(on ? current : null); setMsg(null); };
-
-  const saveCustom = (list: ThemeDef[], themeId = acct.themeId) => saveAccount({ ...acct, custom: list, themeId: findTheme(themeId, list) ? themeId : DEFAULT_THEME.id });
-  const startEdit = (t: ThemeDef, isNew: boolean) => {
-    revert(); setMsg(null);
-    const draft = isNew ? copyTheme(t, isBuiltinId(t.id) ? `${t.label} copy`.slice(0, LABEL_MAX) : `${t.label} copy`.slice(0, LABEL_MAX)) : (JSON.parse(JSON.stringify(t)) as ThemeDef);
-    setEditing({ draft, isNew, mode: draft.inputs[want] ? want : draft.inputs.light ? 'light' : 'dark' });
-    themePreview.set(draft);
-  };
-  const updateDraft = (draft: ThemeDef) => { setEditing((e) => (e ? { ...e, draft } : e)); themePreview.set(draft); };
-  const cancelEdit = () => { setEditing(null); themePreview.set(null); };
-  const saveEdit = async () => {
-    if (!editing) return;
-    const label = cleanLabel(editing.draft.label);
-    if (!label) { setMsg({ tone: 'danger', text: 'Give your theme a name.' }); return; }
-    const draft = { ...editing.draft, label };
-    if (editing.isNew && acct.custom.length >= CUSTOM_LIMIT) { setMsg({ tone: 'danger', text: `You can keep up to ${CUSTOM_LIMIT} themes of your own.` }); return; }
-    const list = editing.isNew ? [...acct.custom, draft] : acct.custom.map((x) => (x.id === draft.id ? draft : x));
-    if (await saveCustom(list, draft.id)) {
-      if (device) deviceAppearance.write({ mode: device.mode, theme: draft });
-      setEditing(null); themePreview.set(null); setMsg({ tone: 'success', text: `Saved “${label}”.` });
-    }
-  };
-  const remove = async (t: ThemeDef) => {
-    setConfirmDelete(null);
-    if (await saveCustom(acct.custom.filter((x) => x.id !== t.id))) {
-      if (device?.theme.id === t.id) deviceAppearance.write({ mode: device.mode, theme: DEFAULT_THEME });
-      setMsg({ tone: 'success', text: `Deleted “${t.label}”.` });
-    }
+  const remove = async () => {
+    setConfirmDelete(false); setBusy(true);
+    const r = await deleteTheme(openId);
+    setBusy(false);
+    if (!r.ok) { setMsg({ tone: 'danger', text: r.error }); return; }
+    if (device?.theme.id === openId) deviceAppearance.write({ mode: device.mode, theme: DEFAULT_THEME });
+    setMsg({ tone: 'success', text: `Deleted “${opened.label}”.` });
+    open(themeLibrary.get()?.themes.find((t) => t.id === DEFAULT_THEME.id) ?? DEFAULT_THEME);
   };
   const saveImported = async (t: ImportedTheme, label: string): Promise<boolean> => {
-    if (acct.custom.length >= CUSTOM_LIMIT) { setMsg({ tone: 'danger', text: `You can keep up to ${CUSTOM_LIMIT} themes of your own.` }); return false; }
     const def: ThemeDef = { v: 1, id: newThemeId(), label: cleanLabel(label) || t.label, inputs: t.inputs, source: t.source };
-    const ok = await saveCustom([...acct.custom, def]);
-    if (ok) setMsg({ tone: 'success', text: `Saved “${def.label}”. Click it in the gallery to try it on.` });
-    return ok;
+    const r = await saveTheme(def, false);
+    setMsg(r.ok ? { tone: 'success', text: `Saved “${def.label}” under My themes.` } : { tone: 'danger', text: r.error });
+    return r.ok;
   };
 
-  const shown = preview ?? current.theme;
-  const shownFix = fixesMessage(deriveBps(shown, want).fixes);
-
-  const group = (title: string, description: string, list: ThemeDef[]) => list.length === 0 ? null : (
-    <section aria-label={title} className="space-y-2">
-      <div>
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <p className="text-xs text-muted-foreground">{description}</p>
-      </div>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={title}>
-        {list.map((t) => {
-          const d = deriveBps(t, want); const selected = t.id === current.theme.id; const own = !isBuiltinId(t.id);
-          return (
-            <li key={t.id} data-testid={`theme-${t.id}`}
-              className={cn('flex flex-col gap-2 rounded-lg border p-3', selected && 'border-primary ring-1 ring-primary', preview?.id === t.id && 'border-dashed border-primary')}>
-              <button type="button" aria-label={`Try ${t.label}`} aria-pressed={selected} onClick={() => tryOn(t)}
-                className="flex flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                {d.preview && <ThemeSwatch tokens={d.preview} />}
-                <span className="text-sm font-medium">{t.label}</span>
-                <span className="text-xs text-muted-foreground">
-                  {selected ? 'Your theme' : own ? 'Yours' : isBuiltinId(t.id) && CURATED_THEMES.some((c) => c.id === t.id) ? 'Curated' : 'Built-in'}
-                  {d.mode !== want ? ` · ${MODE_NAME[d.mode]} only` : ''}
-                </span>
-              </button>
-              <div className="flex flex-wrap items-center gap-1">
-                {confirmDelete === t.id ? (
-                  <>
-                    <span className="text-xs">Delete “{t.label}”?</span>
-                    <Button size="sm" variant="destructive" onClick={() => void remove(t)}>Delete</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(null)}>Cancel</Button>
-                  </>
-                ) : (
-                  <>
-                    <Button size="sm" variant="ghost" disabled={!canSave} onClick={() => startEdit(t, !own)} aria-label={own ? `Edit colours of ${t.label}` : `Edit a copy of ${t.label}`}>
-                      <Pencil className="mr-1 h-3.5 w-3.5" />{own ? 'Edit' : 'Copy & edit'}
-                    </Button>
-                    {own && (
-                      <Button size="sm" variant="ghost" disabled={!canSave} onClick={() => setConfirmDelete(t.id)} aria-label={`Delete ${t.label}`}>
-                        <Trash2 className="mr-1 h-3.5 w-3.5" />Delete
-                      </Button>
-                    )}
-                  </>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+  // ---------------------------------------------------------------- sidebar
+  const settingRow = (k: SeedKey, label: string, swatch: string, value: string) => (
+    <li key={k}>
+      <button type="button" onClick={() => setPick(k)} aria-current={pick === k ? 'true' : undefined}
+        className={cn('flex h-5 w-full items-center gap-1.5 rounded px-1.5 text-left text-[10pt] hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          pick === k && 'bg-accent font-semibold text-accent-foreground')}>
+        <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-[3px] border border-border" style={{ background: swatch }} />
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className="font-mono text-[11px] font-normal text-muted-foreground">{value}</span>
+      </button>
+    </li>
+  );
+  const themeGroups: [string, ThemeDef[]][] = [['Company', themes.filter((t) => !t.mine)], ['My themes', themes.filter((t) => t.mine)]];
+  const strengthRow = (k: StrengthKey) => {
+    if (!full || !tokens) return null;
+    const [label, help] = STRENGTH_INFO[k];
+    const token = k === 'highlight' ? tokens['--accent-soft'] : k === 'hover' ? tokens['--hover'] : tokens['--border'];
+    const under = k === 'border' ? full['surface-2'] : full['surface-1'];
+    const need = k === 'border' ? 1.3 : k === 'highlight' ? 1.2 : 1.06;
+    const ratio = contrast(token, under);
+    const [lo, hi] = STRENGTH_RANGE[k];
+    return (
+      <li key={k} className="px-1" title={help}>
+        <div className="flex items-center gap-1.5 text-[10pt]">
+          <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-[3px] border border-border" style={{ background: token }} />
+          <span className="flex-1">{label}</span>
+          <span className={cn('text-[11px]', ratio >= need ? 'text-success' : 'text-destructive')}>{ratio.toFixed(2)}:1 {ratio >= need ? '✓' : '✗'}</span>
+          <span className="w-9 text-right font-mono text-[11px] text-muted-foreground">{strength[k]}%</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <input id={`strength-${k}`} type="range" min={lo} max={hi} value={strength[k]} disabled={!canSave} aria-label={`${label} strength`}
+            onChange={(e) => setStrength(k, Number(e.currentTarget.value))} className="h-4 min-w-0 flex-1 accent-[hsl(var(--primary))]" />
+          {strength[k] !== DEFAULT_STRENGTH[mode][k] && (
+            <button type="button" onClick={() => setStrength(k, DEFAULT_STRENGTH[mode][k])} className="text-[11px] text-primary hover:underline">Default</button>
+          )}
+        </div>
+      </li>
+    );
+  };
+  const side = (
+    <div className="flex flex-col gap-[22px]" aria-label="Theme settings">
+      <section>
+        <div className="mb-1 flex items-center justify-between px-1">
+          <h2 className={SIDEBAR_HEADER}>Themes</h2>
+          <Button size="sm" className="h-6 px-2 text-xs" onClick={newTheme} disabled={!canSave}><Plus className="mr-0.5 h-3 w-3" />New</Button>
+        </div>
+        <Select value={openId} onValueChange={(id) => { const t = themes.find((x) => x.id === id); if (t) open(t); }}>
+          <SelectTrigger className="h-8 text-[10pt]" aria-label="Theme"><SelectValue placeholder={draft.label} /></SelectTrigger>
+          <SelectContent className="max-h-[70vh]">
+            {themeGroups.map(([label, list]) => list.length === 0 ? null : (
+              <SelectGroup key={label}>
+                <SelectLabel className="text-[11px] text-muted-foreground">{label}</SelectLabel>
+                {list.map((t) => <SelectItem key={t.id} value={t.id} className="text-[10pt]">{t.label}{t.id === current.theme.id ? ' · in use' : ''}</SelectItem>)}
+              </SelectGroup>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="mt-2 flex gap-0.5 rounded-md bg-background p-0.5" role="tablist" aria-label="Variant">
+          {(['light', 'dark'] as ThemeMode[]).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+              className={cn('flex-1 rounded px-3 py-0.5 text-sm', mode === m ? 'bg-card font-semibold shadow-sm' : 'text-muted-foreground')}>{MODE_NAME[m]}</button>
+          ))}
+        </div>
+      </section>
+      {full && tokens && (
+        <section className={SIDEBAR_DIVIDER}>
+          <h2 className={cn(SIDEBAR_HEADER, 'mb-1 px-1')}>Strength</h2>
+          <ul className="flex flex-col gap-1">{STRENGTH_ORDER.map(strengthRow)}</ul>
+        </section>
+      )}
+      {full && tokens && (
+        <section className={SIDEBAR_DIVIDER}>
+          <h2 className={cn(SIDEBAR_HEADER, 'mb-1 px-1')}>Settings</h2>
+          <ul className="flex flex-col gap-px">{SEED_KEYS.map((k) => settingRow(k, SEED_INFO[k][0], full[k], full[k]))}</ul>
+        </section>
+      )}
+    </div>
   );
 
+  // ---------------------------------------------------------------- editor box
+  const check = (name: string, ratio: number, need: number) => (
+    <div key={name} className="flex justify-between gap-3 border-b border-border py-0.5">
+      <span>{name}</span>
+      <span className={ratio >= need ? 'font-semibold text-success' : 'font-semibold text-destructive'}>
+        {ratio.toFixed(2)}:1 {ratio >= need ? '✓' : '✗'} <span className="font-normal text-muted-foreground">({need}+)</span>
+      </span>
+    </div>
+  );
+  let editor: React.ReactNode = null;
+  if (full && tokens) {
+    const k = pick; const [label, help] = SEED_INFO[k];
+    const isText = TEXT_SEEDS.includes(k);
+    const checks = isText
+      ? [check('on Page', contrast(full[k], full['surface-0']), 4.5), check('on Sidebar', contrast(full[k], full['surface-1']), 4.5), check('on Cards', contrast(full[k], full['surface-2']), 4.5)]
+      : [check('Text on it', contrast(full['text-primary'], full[k]), 4.5), check('Muted text on it', contrast(full['text-muted'], full[k]), 4.5),
+        ...(k === 'surface-1' ? [check('Highlight vs sidebar', contrast(tokens['--accent-soft'], full[k]), 1.2)] : [])];
+    const was = opened.inputs[mode] ? completeSeeds(opened.inputs[mode]!, mode === 'dark')[k] : full[k];
+    editor = (
+      <>
+        <div aria-hidden="true" className="h-[84px] w-[120px] rounded-lg border border-border" style={{ background: full[k] }} />
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold">{label}</h2>
+          <p className="mb-2 text-xs text-muted-foreground">{help}. A color that fails a check is shown lighter or darker so text stays readable.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="color" value={full[k]} disabled={!canSave} aria-label={label} onChange={(e) => setSeed(k, e.currentTarget.value)}
+              className="h-8 w-11 cursor-pointer rounded-md border border-border bg-transparent p-0" />
+            <HexInput key={`${openId}-${mode}-${k}-${full[k]}`} value={full[k]} label={label} disabled={!canSave} onChange={(v) => setSeed(k, v)} />
+            {was !== full[k] && <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => setSeed(k, was)}>Reset to {was}</Button>}
+          </div>
+        </div>
+        <div className="min-w-[220px] text-xs"><div className="py-0.5 font-semibold">Contrast</div>{checks}</div>
+      </>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-5xl space-y-4 py-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Appearance</h1>
-        <p className="text-sm text-muted-foreground">Light, dark or following your system, and the colours of the whole app: built-in and curated themes, your own, or a Claude Code theme imported from GitHub.</p>
+    <div className="flex flex-col gap-2 p-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {editable || !inLib
+          ? <Input value={draft.label} maxLength={LABEL_MAX} aria-label="Theme name" disabled={!canSave}
+              onChange={(e) => { const label = e.currentTarget.value; setDraft((d) => ({ ...d, label })); setDirty((n) => n + 1); }} className="h-9 w-64 text-lg font-semibold" />
+          : <h1 className="text-xl font-semibold">{draft.label}</h1>}
+        {inLib && !editable && <span className="text-xs text-muted-foreground">{isProtected ? 'Protected: Save makes a copy' : 'Company theme: Save makes a copy under My themes'}</span>}
+        <span className="flex-1" />
+        <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setConfirmDelete(true)} disabled={busy}>Delete</Button>
+        <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{deletable ? `Delete “${opened.label}”?` : `“${opened.label}” can't be deleted`}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {deletable
+                  ? `${isCompany ? 'It is removed for everyone in the company' : 'It is removed from My themes'}. This can't be undone.`
+                  : isProtected ? 'Hearth, Bakery and High contrast are protected and stay for everyone. Save a copy to change one.' : 'Company themes can be deleted only by an admin with Themes write access.'}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{deletable ? 'Cancel' : 'OK'}</AlertDialogCancel>
+              {deletable && <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => void remove()}>Delete theme</AlertDialogAction>}
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        <Button variant="outline" onClick={cancel} disabled={dirty === 0 || busy}>Cancel</Button>
+        <Button onClick={() => void save()} disabled={dirty === 0 || busy || !canSave}>Save</Button>
       </div>
 
-      {trial && (
-        <div role="region" aria-label="Theme try-on" className="sticky top-0 z-20 flex flex-wrap items-center gap-3 rounded-md border border-primary bg-card px-3 py-2 text-sm shadow-sm">
-          <span role="status">Trying <strong>{trial.theme.label}</strong>.{shownFix ? ` ${shownFix}.` : ''}</span>
-          <span className="text-muted-foreground" data-testid="try-countdown">Reverts in {trial.left} s</span>
-          <span className="ml-auto flex gap-2">
-            <Button size="sm" onClick={() => void keep()} disabled={busy}>Keep this theme</Button>
-            <Button size="sm" variant="secondary" onClick={revert}>Revert</Button>
-          </span>
-        </div>
-      )}
       {msg && <Message tone={msg.tone} onDismiss={() => setMsg(null)}>{msg.text}</Message>}
-      {!account && <Message tone="info">Your account preferences could not be loaded, so your choices are kept on this device only.</Message>}
+      {!lib && <Message tone="info">Loading the company&apos;s themes… If this stays, they could not be loaded; reload the page to try again.</Message>}
 
-      <Card className="border-border/60">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base"><Palette className="h-4 w-4" />Light and dark</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <RadioGroup value={current.mode} onValueChange={(m) => { setMsg(null); void choose({ mode: m as ModeChoice, theme: current.theme }); }} className="flex flex-wrap gap-5" aria-label="Mode">
-            {MODE_OPTIONS.map((o) => (
-              <div key={o.value} className="flex items-center gap-2">
-                <RadioGroupItem value={o.value} id={`mode-${o.value}`} />
-                <Label htmlFor={`mode-${o.value}`}>{o.label}</Label>
-              </div>
-            ))}
-          </RadioGroup>
-          <p className="text-xs text-muted-foreground">Each theme has a light and a dark variant; this picks which one you see. A theme with only one variant always shows that one.</p>
-          <div className="flex items-start gap-2">
-            <Checkbox id="device-only" checked={!!device} onCheckedChange={(c) => setDeviceOnly(c === true)} disabled={!account && !device} />
-            <div>
-              <Label htmlFor="device-only">This device only</Label>
-              <p className="text-xs text-muted-foreground">Use a different mode and theme on this device; your account&apos;s choice stays as it is for your other devices.</p>
-            </div>
+      {!sidebarSlot && <div className="rounded-lg border bg-muted p-2">{side}</div>}
+
+      <div className="grid grid-cols-1 items-start gap-4 rounded-lg border bg-card p-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+        {editor ?? (
+          <div className="md:col-span-3">
+            <Message tone="info">This theme has no {mode} variant; the {mode === 'dark' ? 'light' : 'dark'} one is shown instead.
+              {canSave && <Button size="sm" variant="secondary" className="ml-2" onClick={addMode}>Add a {mode} variant</Button>}</Message>
           </div>
-        </CardContent>
-      </Card>
+        )}
+      </div>
 
-      <Card className="border-border/60">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Themes</CardTitle>
-          <CardDescription>Click a theme to try it on the whole app.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {group('Built-in', 'Made for BPS. Hearth is the default.', BUILTIN_THEMES)}
-          {group('Curated', 'Popular palettes, picked for BPS from the Claude Code theme gallery (ccthemes by livlign, MIT).', CURATED_THEMES)}
-          {group('Yours', 'Themes you made or imported. They follow your account.', acct.custom)}
-        </CardContent>
-      </Card>
+      <h2 className={cn(SIDEBAR_HEADER, 'mt-[22px] px-0.5')}>Sample · Enter Orders <span className="font-normal normal-case tracking-normal">(click any part to change it)</span></h2>
+      <EnterOrdersSample onPick={(k) => { if (k in STRENGTH_INFO) document.getElementById(`strength-${k}`)?.focus(); else setPick(k as SeedKey); }} />
 
-      {editing && <ThemeEditor draft={editing.draft} mode={editing.mode} busy={busy} onMode={(mode) => setEditing((e) => (e ? { ...e, mode } : e))} onChange={updateDraft} onSave={() => void saveEdit()} onCancel={cancelEdit} />}
-
-      <GithubImport fetchText={fetchText} disabled={!canSave} onSave={saveImported} want={want} />
-      {themes.length === 0 && null}
+      <GithubImport fetchText={fetchText} disabled={!canSave} onSave={saveImported} want={mode} />
+      {sidebarSlot ? createPortal(side, sidebarSlot) : null}
     </div>
   );
 }
 
-function ThemeEditor({ draft, mode, busy, onMode, onChange, onSave, onCancel }: { draft: ThemeDef; mode: ThemeMode; busy: boolean; onMode: (m: ThemeMode) => void; onChange: (t: ThemeDef) => void; onSave: () => void; onCancel: () => void }) {
-  const seeds = draft.inputs[mode];
-  const full = seeds ? completeSeeds(seeds, mode === 'dark') : null;
-  const fix = fixesMessage(deriveBps(draft, mode).fixes);
-  const set = (k: SeedKey, v: string) => { if (!full) return; onChange({ ...draft, inputs: { ...draft.inputs, [mode]: { ...full, [k]: v.toLowerCase() } } }); };
-  const addMode = () => onChange({ ...draft, inputs: { ...draft.inputs, [mode]: completeSeeds(DEFAULT_THEME.inputs[mode]!, mode === 'dark') } });
-  const dropMode = () => { const other: ThemeMode = mode === 'dark' ? 'light' : 'dark'; if (!draft.inputs[other]) return; const inputs = { ...draft.inputs }; delete inputs[mode]; onChange({ ...draft, inputs }); };
+function HexInput({ value, label, disabled, onChange }: { value: string; label: string; disabled: boolean; onChange: (v: string) => void }) {
+  const [text, setText] = useState(value); // remounted (key) when the color changes elsewhere
   return (
-    <Card className="border-border/60">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Edit colours</CardTitle>
-        <CardDescription>Changes show on the whole app as you make them. Save to keep them.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="max-w-sm space-y-1.5">
-          <Label htmlFor="theme-name">Theme name</Label>
-          <Input id="theme-name" value={draft.label} maxLength={LABEL_MAX} onChange={(e) => onChange({ ...draft, label: e.currentTarget.value })} />
+    <Input value={text} disabled={disabled} aria-label={`${label} hex`} spellCheck={false} className="h-8 w-24 font-mono text-sm"
+      onChange={(e) => { const v = e.currentTarget.value.trim(); setText(v); if (/^#[0-9a-f]{6}$/i.test(v)) onChange(v); }} />
+  );
+}
+
+/** Enter Orders with mock data, drawn with the app's own classes so it follows the theme being edited. */
+type SamplePick = SeedKey | StrengthKey;
+const pickName = (k: string): string => (k in STRENGTH_INFO ? STRENGTH_INFO[k as StrengthKey][0] : SEED_INFO[k as SeedKey]?.[0] ?? k);
+
+/**
+ * Enter Orders with mock data, painted by the open theme. Every part names the setting that paints it (data-pick: its background or
+ * strength; data-pick-text: its text): hover shows the name, a click picks it, and a second click on the same spot switches to its text.
+ */
+function EnterOrdersSample({ onPick }: { onPick: (k: SamplePick) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const last = useRef<{ el: Element | null; text: boolean }>({ el: null, text: false });
+  const [hover, setHover] = useState<{ top: number; left: number; width: number; height: number; name: string } | null>(null);
+  const target = (e: React.MouseEvent) => (e.target as Element).closest('[data-pick]');
+  const keyOf = (el: Element, text: boolean) => (text && el.getAttribute('data-pick-text')) || el.getAttribute('data-pick')!;
+  const onMove = (e: React.MouseEvent) => {
+    const el = target(e);
+    if (!el || !box.current) { setHover(null); return; }
+    const r = el.getBoundingClientRect(), o = box.current.getBoundingClientRect();
+    const text = last.current.el === el && last.current.text;
+    setHover({ top: r.top - o.top, left: r.left - o.left, width: r.width, height: r.height, name: pickName(keyOf(el, text)) + (el.getAttribute('data-pick-text') ? (text ? ' · click for background' : ' · click again for text') : '') });
+  };
+  const onClick = (e: React.MouseEvent) => {
+    const el = target(e);
+    if (!el) return;
+    e.preventDefault();
+    const text = last.current.el === el ? !last.current.text && !!el.getAttribute('data-pick-text') : false;
+    last.current = { el, text };
+    onPick(keyOf(el, text) as SamplePick);
+    onMove(e);
+  };
+  const tag = (bg: SamplePick, text?: SeedKey) => ({ 'data-pick': bg, ...(text ? { 'data-pick-text': text } : {}) });
+  const row = (on: boolean, text: string) => (
+    <li key={text}><span {...tag(on ? 'highlight' : 'hover', 'text-primary')} className={cn('flex h-6 items-center rounded-md px-2 text-[10pt] text-foreground/80 hover:bg-hover hover:text-foreground', on && 'bg-accent font-medium text-accent-foreground')}><span className="min-w-0 flex-1 truncate">{text}</span></span></li>
+  );
+  const field = (label: string, value: string, cls = '', bg: SeedKey = 'surface-2') => (
+    <div {...tag('surface-0', 'text-muted')} className="flex flex-col gap-1 text-xs text-muted-foreground">{label}
+      <span {...tag(bg, bg === 'surface-2' ? 'text-primary' : undefined)} className={cn('flex h-9 items-center whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm text-foreground', cls)}>{value}</span>
+    </div>
+  );
+  const lines: [string, string, string, number, string, string, string, React.ReactNode?][] = [
+    ['10719', 'WHOLE WHEAT LRG CANAPE', 'Pcs', 3, 'sliced', '6.25', '18.75', <span key="c" {...tag('accent')} className="rounded-full bg-accent px-1.5 text-[10.5px] font-semibold text-accent-foreground">copied</span>],
+    ['11655', 'BRIOCHE LRG CANAPE', 'Pcs', 3, 'sliced', '6.50', '19.50'],
+    ['12601', 'PRETZEL BAGUETTE SESAME', 'Pcs', 2, '', '3.10', '6.20'],
+    ['11631', 'BRIOCHE SOFT HAMBURGER', 'Doz', 6, '', '0.00', '0.00', <span key="w" {...tag('warning')} className="rounded-full bg-warning-soft px-1.5 text-[10.5px] font-semibold text-warning">no price</span>],
+    ['13661', 'ALPINE SAMPLES', 'Pcs', 1, '', '0.00', '0.00', <span key="s" {...tag('success')} className="rounded-full bg-success-soft px-1.5 text-[10.5px] font-semibold text-success">sample</span>],
+  ];
+  return (
+    <div ref={box} aria-label="Enter Orders sample: click any part to change the setting that paints it" onMouseMove={onMove} onMouseLeave={() => setHover(null)} onClick={onClick}
+      {...tag('surface-0', 'text-primary')} className="relative grid cursor-pointer overflow-hidden rounded-lg border bg-background md:grid-cols-[220px_minmax(0,1fr)]">
+      <aside {...tag('surface-1', 'text-primary')} className="flex flex-col gap-[22px] border-r bg-muted p-2">
+        <section>
+          <h3 {...tag('surface-1', 'text-muted')} className={cn(SIDEBAR_HEADER, 'mb-1 px-1')}>Recent customers</h3>
+          <div {...tag('surface-1', 'text-muted')} className="px-1 text-[11px] font-semibold text-muted-foreground">Today</div>
+          <ul>{row(true, '15700 FEATHERSTONE BAKING')}{row(false, '15100 MRS BAKING')}{row(false, '02080 HARVARD CLUB')}</ul>
+          <div {...tag('surface-1', 'text-muted')} className="px-1 text-[11px] font-semibold text-muted-foreground">Yesterday</div>
+          <ul>{row(false, '04579 YALE CLUB')}{row(false, '07264 W HOTEL')}</ul>
+        </section>
+        <section className={SIDEBAR_DIVIDER}>
+          <h3 {...tag('surface-1', 'text-muted')} className={cn(SIDEBAR_HEADER, 'mb-1 flex items-center gap-1.5 px-1')}>Imports waiting <span {...tag('pro')} className="rounded-full bg-info-soft px-1.5 text-[10.5px] text-info">2</span></h3>
+          <ul>{row(false, 'Featherstone · 14 rows')}{row(false, 'MRS · 22 rows')}</ul>
+        </section>
+      </aside>
+      <div className="flex min-w-0 flex-col gap-2 p-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 {...tag('surface-0', 'text-primary')} className="text-lg font-semibold">Enter Orders</h3><span className="flex-1" />
+          <Button {...tag('surface-2', 'text-primary')} size="sm" variant="outline" tabIndex={-1}>Copy</Button>
+          <Button {...tag('surface-2', 'text-primary')} size="sm" variant="outline" tabIndex={-1}>Sample</Button>
+          <Button {...tag('accent')} size="sm" tabIndex={-1}>Save order</Button>
         </div>
-        <div className="flex gap-1" role="tablist" aria-label="Variant">
-          {(['light', 'dark'] as ThemeMode[]).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => onMode(m)}
-              className={cn('rounded-md border px-3 py-1 text-sm', mode === m ? 'border-primary bg-accent text-accent-foreground' : 'text-muted-foreground')}>{MODE_NAME[m]}</button>
-          ))}
+        <div className="flex flex-wrap items-end gap-2">
+          {field('Customer', '15700 FEATHERSTONE BAKING', 'min-w-[220px]')}
+          {field('Production Date', '12/04/2026')}
+          {field('Production Date (not tomorrow)', '12/09/2026', 'bg-destructive/25 font-semibold text-destructive', 'danger')}
+          {field('Production Time', 'MORNING ▾')}
+          {field('Dept/Event', 'R01 A1006502 0005')}
         </div>
-        {!full ? (
-          <Message tone="info">This theme has no {mode} variant; the {mode === 'dark' ? 'light' : 'dark'} one is shown instead. <Button size="sm" variant="secondary" className="ml-2" onClick={addMode}>Add a {mode} variant</Button></Message>
-        ) : (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {SEED_KEYS.map((k) => (
-                <label key={k} className="flex items-center gap-2 text-sm">
-                  <input type="color" value={full[k]} aria-label={`${SEED_LABEL[k]} (${mode})`} onChange={(e) => set(k, e.currentTarget.value)} className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0" />
-                  <span><span className="block">{SEED_LABEL[k]}</span><code className="text-xs text-muted-foreground">{full[k]}</code></span>
-                </label>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-[10pt]">
+            <thead>
+              <tr {...tag('surface-1', 'text-muted')} className="bg-muted text-muted-foreground">
+                {['Item no', 'Description', 'Unit', 'Qty', 'Prep Options', 'Price', 'Extended'].map((h, i) => (
+                  <th key={h} className={cn('border-b border-border px-2 py-1 font-semibold', i === 1 || i === 4 ? 'text-left' : i >= 5 || i === 3 ? 'text-right' : 'text-center')}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map(([no, desc, unit, qty, prep, price, ext, t], i) => (
+                <tr key={no} {...tag(i === 1 ? 'highlight' : 'hover', 'text-primary')} className={cn('border-t border-border hover:bg-hover', i === 1 && 'bg-accent text-accent-foreground')}>
+                  <td className="px-2 py-1 text-center">{no}</td>
+                  <td className="px-2 py-1 text-left"><span className="flex items-center gap-1.5">{desc}{t}</span></td>
+                  <td className="px-2 py-1 text-center">{unit}</td>
+                  <td className="px-2 py-1 text-right tabular-nums">{qty}</td>
+                  <td className="px-2 py-1 text-left">{prep}</td>
+                  <td className="px-2 py-1 text-right tabular-nums">{price}</td>
+                  <td className="px-2 py-1 text-right tabular-nums">{ext}</td>
+                </tr>
               ))}
-            </div>
-            {fix && <p className="text-xs text-warning">{fix}: some colours are shown lighter or darker than picked so text stays readable.</p>}
-            {draft.inputs[mode === 'dark' ? 'light' : 'dark'] && <Button size="sm" variant="ghost" onClick={dropMode}>Remove the {mode} variant</Button>}
-          </>
-        )}
-        <div className="flex gap-2">
-          <Button onClick={onSave} disabled={busy}>Save theme</Button>
-          <Button variant="secondary" onClick={onCancel}>Cancel</Button>
+            </tbody>
+          </table>
         </div>
-      </CardContent>
-    </Card>
+        <div {...tag('surface-0', 'text-muted')} className="flex justify-end gap-4 text-sm text-muted-foreground"><span>Lines <b className="text-foreground">5</b></span><span>Qty <b className="text-foreground">15</b></span><span>Total <b className="text-foreground tabular-nums">$44.45</b></span></div>
+        <p {...tag('surface-0', 'text-muted')} className="text-xs text-muted-foreground">Standing order for Tuesday MORNING applied · <span {...tag('accent')} className="text-primary underline">Show order history</span> · <span {...tag('danger')} className="text-destructive">1 item has no price</span></p>
+      </div>
+      {hover && (
+        <div aria-hidden="true" className="pointer-events-none absolute rounded-[3px] ring-2 ring-primary" style={{ top: hover.top, left: hover.left, width: hover.width, height: hover.height }}>
+          <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{hover.name}</span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -345,7 +476,7 @@ function GithubImport({ fetchText, disabled, onSave, want }: { fetchText: FetchT
     <Card className="border-border/60">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base"><Download className="h-4 w-4" />Import from GitHub</CardTitle>
-        <CardDescription>Paste a link to a public repository, folder or file with a Claude Code theme. Only its colours are read; any code in it is never run. Terminal themes have no page background, so one is chosen for you; edit it afterwards.</CardDescription>
+        <CardDescription>Paste a link to a public repository, folder or file with a Claude Code theme. Only its colors are read; any code in it is never run. It is saved under My themes.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <form className="flex max-w-2xl items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (url.trim()) void look(); }}>
@@ -368,7 +499,6 @@ function GithubImport({ fetchText, disabled, onSave, want }: { fetchText: FetchT
                   <Input id={`found-name-${i}`} value={f.label} maxLength={LABEL_MAX} onChange={(e) => { const label = e.currentTarget.value; setFound((xs) => xs.map((x, j) => (j === i ? { ...x, label } : x))); }} />
                 </div>
                 <p className="text-xs text-muted-foreground">Found in <code>{f.theme.file}</code></p>
-                <SeedStrip theme={f.theme} />
                 {f.saved ? <Message tone="success">Saved.</Message>
                   : <Button size="sm" disabled={disabled} onClick={async () => { if (await onSave(f.theme, f.label)) setFound((xs) => xs.map((x, j) => (j === i ? { ...x, saved: true } : x))); }}>Save theme</Button>}
               </div>

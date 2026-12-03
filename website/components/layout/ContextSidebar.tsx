@@ -5,19 +5,19 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { GuardedLink } from '@/components/layout/GuardedLink';
 import { useNav } from '@/components/layout/nav-context';
 import { findActiveHref, findActiveMenu, tenantNav } from '@/lib/nav-config';
-import { recentListsFor, recordHref, type RecentRow } from '@/lib/nav-records';
+import { PAGE_SIDEBAR, recentListsFor, recordHref, type RecentRow } from '@/lib/nav-records';
 import { cn } from '@/lib/utils';
 
 type SidebarData = { recents: RecentRow[] };
 
 const rowClass =
-  'flex h-6 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-foreground/80 outline-none ' +
-  'transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
+  'flex h-6 w-full items-center gap-2 rounded-md px-2 text-left text-[10pt] text-foreground/80 outline-none ' +
+  'transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
 
 function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between px-2 pb-1">
-      <h2 className="text-[13.5px] font-bold uppercase tracking-wider text-muted-foreground">{children}</h2>
+      <h2 className="text-[10pt] font-bold uppercase tracking-wider text-muted-foreground">{children}</h2>
       {action}
     </div>
   );
@@ -64,14 +64,14 @@ export function ContextSidebar({ onNavigate, withSlot = false }: { onNavigate?: 
   const recentLists = recentListsFor(activeHref, moduleLabel);
 
   const currentSection = searchParams.get('section');
-  const adminGroups = moduleLabel === 'Admin' && adminMenu
+  const adminGroups = moduleLabel === 'Admin' && adminMenu && !(activeHref && PAGE_SIDEBAR[activeHref]?.ownSidebar)
     ? (adminMenu.groups ?? [])
         .map((g) => ({ ...g, items: g.items.filter((i) => !i.area || areas === null || areas.includes(i.area)) }))
         .filter((g) => g.items.length > 0)
     : [];
 
   return (
-    <div className="flex h-full flex-col gap-5 px-2 py-3" data-testid="context-sidebar">
+    <div className="flex h-full flex-col gap-[22px] px-2 py-3" data-testid="context-sidebar">
       {adminGroups.length > 0 && (
         <nav aria-label="Admin sections" data-testid="admin-sections" className="space-y-3 border-t border-border pt-4">
           {adminGroups.map((g) => (
@@ -127,10 +127,10 @@ export function ContextSidebar({ onNavigate, withSlot = false }: { onNavigate?: 
           ))}
         </nav>
       )}
-      {recentLists.map(({ type, title }) => {
+      {recentLists.map(({ type, title }, i) => {
         const rows = (data?.recents ?? []).filter((r) => r.record_type === type);
         return (
-          <section key={type} aria-label={title}>
+          <section key={type} aria-label={title} className={cn(i > 0 && 'border-t-2 border-border pt-[5px]')}>
             <SectionTitle>{title}</SectionTitle>
             {!data ? (
               <div aria-hidden="true" className="h-6 animate-pulse rounded-md bg-muted/60" />
@@ -147,11 +147,11 @@ export function ContextSidebar({ onNavigate, withSlot = false }: { onNavigate?: 
                   return (
                     <li key={`${row.record_type}-${row.record_key}`}>
                       {href ? (
-                        <GuardedLink href={href} onClick={onNavigate} title={row.label} className={rowClass}>
+                        <GuardedLink href={href} onClick={onNavigate} title={row.label} className={cn(rowClass, 'h-[18px]')}>
                           <span className="min-w-0 flex-1 truncate">{row.label}</span>
                         </GuardedLink>
                       ) : (
-                        <span className={cn(rowClass, 'cursor-default hover:bg-transparent')} title={row.label}>
+                        <span className={cn(rowClass, 'h-[18px] cursor-default hover:bg-transparent')} title={row.label}>
                           <span className="min-w-0 flex-1 truncate">{row.label}</span>
                         </span>
                       )}

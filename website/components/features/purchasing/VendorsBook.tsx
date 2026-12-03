@@ -17,6 +17,7 @@ import { useNav, useNavGuard } from '@/components/layout/nav-context';
 import { useDeepLinkId } from '@/lib/use-deep-link';
 import { cn } from '@/lib/utils';
 import { DAYS, ItemsTable, VendorItemDialog, type Options, type Vendor, type VendorItem } from './purchasing-ui';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 
 type Filter = 'ACTIVE' | 'INACTIVE' | 'ALL';
 const FILTERS: { key: Filter; label: string }[] = [{ key: 'ACTIVE', label: 'Active' }, { key: 'INACTIVE', label: 'Inactive' }, { key: 'ALL', label: 'All' }];
@@ -116,7 +117,7 @@ export function VendorsBook({ tenantId, canEdit, canDelete }: { tenantId: number
 
   const listPane = (
     <section aria-label="Vendor list" className={cn('flex min-h-0 flex-col',
-      sidebarSlot ? 'flex-1 border-t border-border pt-3' : cn('w-full rounded-lg border bg-card shadow-sm lg:w-[17rem] lg:shrink-0 xl:w-[19rem]', showDetail && 'hidden lg:flex'))}>
+      sidebarSlot ? cn('flex-1', SIDEBAR_DIVIDER) : cn('w-full rounded-lg border bg-card shadow-sm lg:w-[17rem] lg:shrink-0 xl:w-[19rem]', showDetail && 'hidden lg:flex'))}>
       <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
         <div className={cn('flex items-center gap-1', sidebarSlot && 'mb-4')}>
           <h1 className={cn('mr-auto text-lg font-semibold', sidebarSlot && 'sr-only')}>Vendors</h1>

@@ -1,0 +1,307 @@
+<title>Theme Editor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Admin › Themes mockup. The whole frame (top bar, sidebar, sample) is painted from the theme being edited, as the real page previews
+   the theme across the app. Sidebar: THEMES dropdown, STRENGTH sliders, then SETTINGS (the 11 seed colors). Body: the picked
+   setting's swatch editor with contrast checks, then a live Enter Orders sample with mock data. The page's own chrome (notes above the
+   frame) uses fixed neutral colors. Sample data, not real figures. */
+:root{--n-bg:#f6f6f4;--n-text:#222;--n-text3:#666;--n-line:#d8d8d4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--n-bg:#161616;--n-text:#e8e8e8;--n-text3:#a0a0a0;--n-line:#3a3a3a;color-scheme:dark}}
+:root[data-theme="dark"]{--n-bg:#161616;--n-text:#e8e8e8;--n-text3:#a0a0a0;--n-line:#3a3a3a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--n-bg);color:var(--n-text);font:14px/20px Inter,system-ui,sans-serif;margin:0;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.demo{font-size:12px;color:var(--n-text3);padding:8px 12px;border:1px dashed var(--n-line);border-radius:8px}
+.demo b{color:var(--n-text)}
+/* themed frame */
+.app{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);color:var(--text)}
+.app :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.top{position:relative;height:46px;display:flex;align-items:center;gap:18px;padding:0 14px;background:var(--bg);border-bottom:1px solid var(--line);font-size:13px;color:var(--text2);white-space:nowrap}
+.top .logo{font-weight:700;color:var(--accent);letter-spacing:.04em}
+.top .on{color:var(--text);font-weight:600;box-shadow:inset 0 -2px var(--accent);padding:13px 0}
+.top .sp{flex:1}
+.icon{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid transparent;background:none;cursor:pointer;color:var(--text2);gap:2px}
+.icon:hover{background:var(--hover)}
+.icon.open{border-color:var(--accent)}
+.av{width:30px;height:30px;border-radius:50%;background:var(--side);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--text)}
+.pop{position:absolute;top:44px;right:54px;width:230px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:5;font-size:13px;color:var(--text)}
+.pop[hidden]{display:none}
+.pop h3{margin:6px 6px 2px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text3)}
+.pop button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:5px 8px;border-radius:5px;cursor:pointer}
+.pop button:hover{background:var(--hover)}
+.pop button.sel{background:var(--hl);font-weight:600}
+.pop .chk{width:14px;color:var(--accent);font-weight:700}
+.pop hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+.pop .lnk{color:var(--accent)}
+.crumb{height:36px;display:flex;align-items:center;padding:0 14px;font-size:13px;color:var(--text2);border-bottom:1px solid var(--line);gap:6px}
+.crumb b{color:var(--text);font-weight:500}
+.shell{display:grid;grid-template-columns:299px minmax(0,1fr);min-height:760px}
+/* sidebar (sidebar rules: 10pt bold headers, 18px rows, 2px divider 22px above / 5px below) */
+.side{background:var(--side);border-right:1px solid var(--line);min-width:0;display:flex;flex-direction:column;gap:22px;padding:12px 8px}
+.sec+.sec{border-top:2px solid var(--line);padding-top:5px}
+.sec h2{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px;padding:0 4px;font-size:10pt;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 12px;border-radius:6px;border:0;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--accent-h)}
+.btn.out{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn.sm{height:24px;padding:0 8px;font-size:12px}
+.grp{padding:4px 4px 1px;font-size:11px;font-weight:600;color:var(--text3)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+.list button{display:flex;align-items:center;gap:7px;width:100%;height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border:0;background:none;padding:0 6px;border-radius:4px;cursor:pointer;font-size:10pt;color:var(--text)}
+.list button:hover{background:var(--hover)}
+.list button.on{background:var(--hl);font-weight:600}
+.sw{flex:none;width:14px;height:14px;border-radius:3px;border:1px solid var(--border)}
+.dots{display:flex;gap:2px;margin-left:auto}
+.dots i{width:9px;height:9px;border-radius:2px;border:1px solid rgba(0,0,0,.12)}
+.hex{margin-left:auto;font:11px ui-monospace,Menlo,monospace;color:var(--text3)}
+.tag{margin-left:auto;font-size:10px;font-weight:600;padding:0 5px;border-radius:7px;line-height:15px;color:var(--info);background:color-mix(in srgb,var(--info) 14%,transparent)}
+/* main */
+.main{padding:8px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.titlerow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.titlerow h1{margin:0;font-size:20px;font-weight:600}
+.tabs{display:flex;gap:2px;background:var(--side);border-radius:7px;padding:2px}
+.tabs button{border:0;background:none;padding:3px 12px;border-radius:5px;cursor:pointer;font-size:13px;color:var(--text2)}
+.tabs button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.titlerow .sp{flex:1}
+.unsaved{font-size:12px;color:var(--text3)}
+.ck{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text2)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+.ed{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:start}
+.big{width:120px;height:84px;border-radius:8px;border:1px solid var(--border)}
+.ed h2{margin:0 0 2px;font-size:16px;font-weight:600}
+.ed p{margin:0 0 8px;font-size:12.5px;color:var(--text3)}
+.inrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.inrow input[type=color]{width:44px;height:32px;padding:0;border:1px solid var(--border);border-radius:6px;background:none;cursor:pointer}
+.inrow input[type=text]{width:96px;height:32px;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);font:13px ui-monospace,Menlo,monospace}
+.inrow input[type=range]{width:240px;accent-color:var(--accent)}
+.inrow .val{font-variant-numeric:tabular-nums;font-weight:600;min-width:42px}
+.checks{font-size:12px;min-width:220px}
+.checks div{display:flex;justify-content:space-between;gap:12px;padding:2px 0;border-bottom:1px solid var(--line)}
+.ok{color:var(--success);font-weight:600}.bad{color:var(--danger);font-weight:600}
+.lbl{font-size:10pt;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text3);margin:4px 2px 0}
+/* Enter Orders sample */
+.eo{border:1px solid var(--line);border-radius:8px;overflow:hidden;display:grid;grid-template-columns:220px minmax(0,1fr);background:var(--bg)}
+.eo .side{border-right:1px solid var(--line);padding:10px 6px}
+.eo .main{padding:8px}
+.eo h3{margin:0;font-size:18px;font-weight:600}
+.flds{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text3)}
+.box{height:34px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);font-size:13px;white-space:nowrap}
+.box.red{background:color-mix(in srgb,var(--danger) 25%,var(--card));color:var(--danger);font-weight:600}
+.box.ph{color:var(--text3)}
+table{width:100%;border-collapse:collapse;font-size:10pt}
+th{background:var(--side);color:var(--text3);font-weight:600;padding:5px 8px;text-align:center;border-bottom:1px solid var(--border)}
+td{padding:4px 8px;border-top:1px solid var(--line);text-align:center;color:var(--text)}
+td.l,th.l{text-align:left}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:var(--hover)}
+tr.sel td{background:var(--hl)}
+.badge{font-size:10.5px;font-weight:600;padding:0 6px;border-radius:8px;line-height:16px}
+.b-ok{color:var(--success);background:color-mix(in srgb,var(--success) 13%,transparent)}
+.b-warn{color:var(--warning);background:color-mix(in srgb,var(--warning) 15%,transparent)}
+.b-info{color:var(--info);background:color-mix(in srgb,var(--info) 13%,transparent)}
+.b-acc{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.tot{display:flex;justify-content:flex-end;gap:18px;padding:6px 8px;font-size:13px;color:var(--text2)}
+.tot b{color:var(--text);font-variant-numeric:tabular-nums}
+.link{color:var(--accent);text-decoration:underline;cursor:pointer}
+.muted{color:var(--text3)}
+@media (max-width:900px){.shell{grid-template-columns:1fr}.eo{grid-template-columns:1fr}.ed{grid-template-columns:1fr}}
+</style>
+<div class="wrap">
+  <div class="demo"><b>Admin › Themes</b> (its own page; Profile › Appearance is gone). Pick a theme from the dropdown, drag a strength slider, click a setting in the sidebar or click any part of the sample, and change it in the box at the top, and the whole frame, including the Enter Orders sample, follows. The <b>moon icon</b> left of the avatar opens the theme dropdown every user gets. Strength defaults: Highlight 16%, Hover 6%, Borders 14%. Sample data only.</div>
+
+  <div class="app" id="app">
+    <div class="top">
+      <span class="logo">ALPINE</span>
+      <span>Dashboard</span><span>Operations</span><span>Customers</span><span>Inventory</span><span>Financials</span><span>Organizer</span><span class="on">Admin</span>
+      <span class="sp"></span>
+      <button class="icon open" id="moon" aria-haspopup="menu" aria-expanded="true" title="Theme">☾<span style="font-size:9px">▾</span></button>
+      <span class="av">GM</span>
+      <div class="pop" id="pop" role="menu" aria-label="Theme">
+        <h3>Mode</h3>
+        <div id="modes"></div>
+        <hr>
+        <h3>Theme</h3>
+        <div id="popThemes"></div>
+        <hr>
+        <button class="lnk">Edit themes… <span class="muted" style="margin-left:auto;font-size:11px">admins</span></button>
+      </div>
+    </div>
+    <div class="crumb">Admin › <b>Themes</b></div>
+    <div class="shell">
+      <aside class="side" aria-label="Theme settings">
+        <div class="sec">
+          <h2>Themes <button class="btn sm">+ New</button></h2>
+          <select id="themeList" aria-label="Theme" style="width:100%;height:30px;font:inherit;font-size:10pt;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:6px;padding:0 6px"></select>
+          <div class="tabs" role="tablist" aria-label="Variant" style="margin-top:8px"><button id="tLight" class="on">Light</button><button id="tDark">Dark</button></div>
+        </div>
+        <div class="sec">
+          <h2>Strength</h2>
+          <div id="strPanel" style="display:flex;flex-direction:column;gap:6px;font-size:10pt"></div>
+        </div>
+        <div class="sec">
+          <h2>Settings</h2>
+          <ul class="list" id="seedList"></ul>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="titlerow">
+          <h1 id="tName">Sepia</h1>
+          <span class="sp"></span>
+          <button class="btn out" style="color:var(--danger)">Delete</button><button class="btn out">Cancel</button><button class="btn">Save</button>
+        </div>
+
+        <div class="panel ed" id="editor"></div>
+
+        <div class="lbl">Sample · Enter Orders <span style="text-transform:none;letter-spacing:0;font-weight:400">(click any part to change it)</span></div>
+        <div class="eo" id="eo" style="position:relative;cursor:pointer">
+          <aside class="side">
+            <div class="sec">
+              <h2>Recent customers</h2>
+              <div class="grp">Today</div>
+              <ul class="list">
+                <li><button class="on">15700 FEATHERSTONE BAKING</button></li>
+                <li><button>15100 MRS BAKING</button></li>
+                <li><button>02080 HARVARD CLUB</button></li>
+              </ul>
+              <div class="grp">Yesterday</div>
+              <ul class="list">
+                <li><button>04579 YALE CLUB</button></li>
+                <li><button>07264 W HOTEL</button></li>
+              </ul>
+            </div>
+            <div class="sec">
+              <h2>Imports waiting <span class="badge b-info">2</span></h2>
+              <ul class="list"><li><button>Featherstone · 14 rows</button></li><li><button>MRS · 22 rows</button></li></ul>
+            </div>
+          </aside>
+          <div class="main">
+            <div style="display:flex;align-items:center;gap:8px"><h3>Enter Orders</h3><span class="sp" style="flex:1"></span><button class="btn out">Copy</button><button class="btn out">Sample</button><button class="btn">Save order</button></div>
+            <div class="flds">
+              <div class="fld">Customer<div class="box" style="min-width:230px">15700 FEATHERSTONE BAKING</div></div>
+              <div class="fld">Production Date<div class="box">12/04/2026</div></div>
+              <div class="fld">Production Date (not tomorrow)<div class="box red">12/09/2026</div></div>
+              <div class="fld">Production Time<div class="box">MORNING ▾</div></div>
+              <div class="fld">Dept/Event<div class="box">R01 A1006502 0005</div></div>
+            </div>
+            <div class="flds">
+              <div class="fld">Item<div class="box ph" style="min-width:230px">Type item no or name…</div></div>
+              <div class="fld">QTY<div class="box" style="width:60px">3</div></div>
+              <div class="fld">Prep<div class="box">sliced</div></div>
+              <div class="fld">Unit<div class="box">Pcs</div></div>
+              <button class="btn">Add</button>
+            </div>
+            <table>
+              <thead><tr><th>Item no</th><th class="l">Description</th><th>Unit</th><th class="r">Qty</th><th class="l">Prep Options</th><th class="r">Price</th><th class="r">Extended</th><th>Sample</th></tr></thead>
+              <tbody>
+                <tr><td>10719</td><td class="l">WHOLE WHEAT LRG CANAPE <span class="badge b-acc">copied</span></td><td>Pcs</td><td class="r">3</td><td class="l">sliced</td><td class="r">6.25</td><td class="r">18.75</td><td>☐</td></tr>
+                <tr class="sel"><td>11655</td><td class="l">BRIOCHE LRG CANAPE</td><td>Pcs</td><td class="r">3</td><td class="l">sliced</td><td class="r">6.50</td><td class="r">19.50</td><td>☐</td></tr>
+                <tr><td>12601</td><td class="l">PRETZEL BAGUETTE SESAME</td><td>Pcs</td><td class="r">2</td><td class="l"></td><td class="r">3.10</td><td class="r">6.20</td><td>☐</td></tr>
+                <tr><td>11631</td><td class="l">BRIOCHE SOFT HAMBURGER <span class="badge b-warn">no price</span></td><td>Doz</td><td class="r">6</td><td class="l"></td><td class="r">0.00</td><td class="r">0.00</td><td>☐</td></tr>
+                <tr><td>13661</td><td class="l">ALPINE SAMPLES <span class="badge b-ok">sample</span></td><td>Pcs</td><td class="r">1</td><td class="l"></td><td class="r">0.00</td><td class="r">0.00</td><td>☑</td></tr>
+              </tbody>
+            </table>
+            <div class="tot"><span>Lines <b>5</b></span><span>Qty <b>15</b></span><span>Total <b>$44.45</b></span></div>
+            <div class="muted" style="font-size:12px">Standing order for Tuesday MORNING applied · <span class="link">Show order history</span> · <span style="color:var(--danger)">1 item has no price</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+const THEMES=[
+ {id:'hearth',label:'Hearth',grp:'Company',light:{accent:'#a3451c',danger:'#b3312a',success:'#2d6e3e',warning:'#8f5a00',info:'#2a5fa8',s0:'#f5f3f0',s1:'#ede9e3',s2:'#fffefc',t0:'#1e1915',t1:'#544a41',t2:'#7a6e63'},
+  dark:{accent:'#e58d60',danger:'#ee8177',success:'#7cc48c',warning:'#e0aa4a',info:'#7fb0ee',s0:'#161310',s1:'#1a1613',s2:'#1f1b17',t0:'#efe9e2',t1:'#c4b9ad',t2:'#978b7e'}},
+ {id:'sepia',label:'Sepia',grp:'Company',light:{accent:'#83532a',danger:'#a3321f',success:'#4b6a27',warning:'#835800',info:'#6a4a7a',s0:'#f4ecd8',s1:'#ece1c7',s2:'#fbf6ea',t0:'#3b2f20',t1:'#594934',t2:'#6a5943'},
+  dark:{accent:'#d4a46a',danger:'#ea9787',success:'#a6c27a',warning:'#e0b45c',info:'#c3a3d6',s0:'#221c14',s1:'#2a2219',s2:'#31291e',t0:'#eadfc8',t1:'#cfc1a5',t2:'#b0a286'}},
+ {id:'bakery',label:'Bakery',grp:'Company',light:{accent:'#7e4925',danger:'#dc2828',success:'#059467',warning:'#db7706',info:'#0284c5',s0:'#faf8f5',s1:'#efebe7',s2:'#f6f3ee',t0:'#251d18',t1:'#3d3129',t2:'#8d7768'},
+  dark:{accent:'#cca35c',danger:'#d54444',success:'#36d399',warning:'#fbbd23',info:'#38bdfa',s0:'#1e1915',s1:'#342d27',s2:'#29231e',t0:'#f0ece6',t1:'#e2dbcf',t2:'#a49784'}},
+ {id:'alpine',label:'Alpine Wheat',grp:'Company',light:{accent:'#8a5a12',danger:'#b3312a',success:'#2d6e3e',warning:'#8f5a00',info:'#2a5fa8',s0:'#f7f1e3',s1:'#efe5cf',s2:'#fffaf0',t0:'#2a2115',t1:'#54452f',t2:'#75644b'},
+  dark:{accent:'#e0b25a',danger:'#ee8177',success:'#7cc48c',warning:'#e0aa4a',info:'#7fb0ee',s0:'#1b170f',s1:'#221d14',s2:'#29231a',t0:'#efe6d3',t1:'#cdbf9f',t2:'#a3957a'}},
+ {id:'mine',label:'Sepia copy',grp:'My themes',light:null,dark:null}
+];
+THEMES[4].light={...THEMES[1].light};THEMES[4].dark={...THEMES[1].dark};
+const SEEDS=[['accent','Accent','Buttons, links, active tab'],['danger','Danger','Errors, red date, negative amounts'],['success','Success','Posted, paid, OK checks'],['warning','Warning','No price, needs attention'],['info','Info','Counts, ready, information'],
+ ['s0','Page','Page background'],['s1','Sidebar','Sidebar and table headers'],['s2','Cards','Cards, fields, dialogs'],['t0','Text','Main text'],['t1','Secondary text','Labels and second lines'],['t2','Muted text','Hints, headers, timestamps']];
+const STR=[['hl','Highlight','Selected rows in sidebars, grids and menus. Mixed from the sidebar color toward the accent.',4,40],['hov','Hover','Row under the pointer. Mixed from the sidebar color toward the text.',2,20],['bd','Borders','Field and card borders. Mixed from the card color toward the text.',6,40]];
+const st={theme:'sepia',mode:'light',pick:'s1',str:{light:{hl:16,hov:6,bd:14},dark:{hl:16,hov:6,bd:14}},dirty:0,uiMode:'Light'};
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const toHex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>toHex(hx(a).map((v,i)=>v+(hx(b)[i]-v)*t));
+const lum=c=>{const[r,g,b]=hx(c).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+const cr=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const T=()=>THEMES.find(t=>t.id===st.theme);
+const S=()=>T()[st.mode];
+function tokens(){const s=S(),k=st.str[st.mode],dark=lum(s.s0)<.2;
+ const accFg=cr('#ffffff',s.accent)>=4.5?'#ffffff':'#111111';
+ return {'--bg':s.s0,'--side':s.s1,'--card':s.s2,'--text':s.t0,'--text2':s.t1,'--text3':s.t2,'--accent':s.accent,'--accent-fg':accFg,
+  '--accent-h':mix(s.accent,dark?'#ffffff':'#000000',.1),'--danger':s.danger,'--success':s.success,'--warning':s.warning,'--info':s.info,
+  '--hl':mix(s.s1,s.accent,k.hl/100),'--hover':mix(s.s1,s.t0,k.hov/100),'--border':mix(s.s2,s.t0,k.bd/100),'--line':mix(s.s2,s.t0,k.bd/100*.6)};}
+function paint(){const t=tokens(),app=document.getElementById('app');for(const k in t)app.style.setProperty(k,t[k]);}
+function el(tag,attrs,html){const e=document.createElement(tag);Object.assign(e,attrs||{});if(html!=null)e.innerHTML=html;return e;}
+function renderSide(){
+ const tl=document.getElementById('themeList');tl.innerHTML='';
+ for(const g of ['Company','My themes']){const og=el('optgroup',{label:g});
+  THEMES.filter(t=>t.grp===g).forEach(t=>{const o=el('option',{value:t.id,selected:t.id===st.theme},t.label+(['hearth','bakery'].includes(t.id)?' · protected':''));og.appendChild(o);});if(og.children.length)tl.appendChild(og);}
+ tl.onchange=e=>{st.theme=e.target.value;render();};
+ const sl=document.getElementById('seedList');sl.innerHTML='';const s=S();
+ SEEDS.forEach(([k,l])=>{const b=el('button',{className:st.pick===k?'on':''},`<span class="sw" style="background:${s[k]}"></span>${l}<span class="hex">${s[k]}</span>`);b.onclick=()=>{st.pick=k;render();};const li=el('li');li.appendChild(b);sl.appendChild(li);});
+ const rl=document.getElementById('strPanel');rl.innerHTML='';const tk=tokens(),k2=st.str[st.mode];
+ STR.forEach(([k,l,d,mn,mx])=>{const tok=k==='hl'?'--hl':k==='hov'?'--hover':'--border';const vs=k==='bd'?s.s2:s.s1;const need=k==='bd'?1.3:k==='hl'?1.2:1.06;const r=cr(tk[tok],vs);
+  const box=el('div',{title:d},`<div style="display:flex;align-items:center;gap:6px;padding:0 4px"><span class="sw" style="background:${tk[tok]}"></span><span style="flex:1">${l}</span><span style="font-size:11px;color:var(${r>=need?'--success':'--danger'})">${r.toFixed(2)}:1 ${r>=need?'✓':'✗'}</span><span class="hex">${k2[k]}%</span></div>
+   <input type="range" min="${mn}" max="${mx}" value="${k2[k]}" aria-label="${l} strength" style="width:100%">`);
+  const inp=box.querySelector('input');inp.oninput=e=>{st.str[st.mode][k]=+e.target.value;box.querySelector('.hex').textContent=e.target.value+'%';paint();};inp.onchange=()=>{st.dirty++;render();};rl.appendChild(box);});
+}
+function checkRow(name,ratio,need){const pass=ratio>=need;return `<div><span>${name}</span><span class="${pass?'ok':'bad'}">${ratio.toFixed(2)}:1 ${pass?'✓':'✗'} <span class="muted" style="font-weight:400">(${need}+)</span></span></div>`;}
+function renderEditor(){
+ const ed=document.getElementById('editor'),s=S(),tk=tokens();const seed=SEEDS.find(x=>x[0]===st.pick);
+ if(seed){const [k,l,d]=seed;const isText=k.startsWith('t')||['accent','danger','success','warning','info'].includes(k);
+  let checks='';
+  if(isText) checks=checkRow('on Page',cr(s[k],s.s0),4.5)+checkRow('on Sidebar',cr(s[k],s.s1),4.5)+checkRow('on Cards',cr(s[k],s.s2),4.5)+(k==='accent'?checkRow('Button text on accent',cr(tk['--accent-fg'],s.accent),4.5):'');
+  else checks=checkRow('Text on it',cr(s.t0,s[k]),4.5)+checkRow('Muted text on it',cr(s.t2,s[k]),4.5)+(k==='s1'?checkRow('Highlight vs sidebar',cr(tk['--hl'],s.s1),1.2):'');
+  ed.innerHTML=`<div class="big" style="background:${s[k]}"></div>
+   <div><h2>${l}</h2><p>${d}. A color that fails a check is shown in red; on save the app nudges it until it passes, as today.</p>
+    <div class="inrow"><input type="color" id="cIn" value="${s[k]}" aria-label="${l}"><input type="text" id="hIn" value="${s[k]}" aria-label="${l} hex"><button class="btn out sm" id="reset">Reset to ${T().label}</button></div></div>
+   <div class="checks"><div style="font-weight:600;border:0">Contrast</div>${checks}</div>`;
+  const set=v=>{if(!/^#[0-9a-f]{6}$/i.test(v))return;s[k]=v.toLowerCase();st.dirty++;render();};
+  ed.querySelector('#cIn').oninput=e=>set(e.target.value);ed.querySelector('#hIn').onchange=e=>set(e.target.value);
+  ed.querySelector('#reset').onclick=()=>{const base=THEMES.find(t=>t.id==='sepia')[st.mode];if(st.theme==='mine'){s[k]=base[k];render();}};
+
+ }
+}
+function renderPop(){
+ const m=document.getElementById('modes');m.innerHTML='';
+ ['Light','Dark','Follow system'].forEach(x=>{const b=el('button',{className:st.uiMode===x?'sel':''},`<span class="chk">${st.uiMode===x?'✓':''}</span>${x}`);b.onclick=()=>{st.uiMode=x;if(x!=='Follow system')st.mode=x.toLowerCase();render();};m.appendChild(b);});
+ const p=document.getElementById('popThemes');p.innerHTML='';
+ THEMES.forEach(t=>{const v=t[st.mode]||t.light;const b=el('button',{className:t.id===st.theme?'sel':''},`<span class="chk">${t.id===st.theme?'✓':''}</span>${t.label}<span class="dots">${['accent','s0','s1'].map(k=>`<i style="background:${v[k]}"></i>`).join('')}</span>`);b.onclick=()=>{st.theme=t.id;render();};p.appendChild(b);});
+}
+function render(){
+ if(!T()[st.mode])st.mode='light';
+ paint();renderSide();renderEditor();renderPop();
+ document.getElementById('tName').textContent=T().label+(['hearth','bakery'].includes(T().id)?' (protected — Save makes a copy)':'');
+ document.getElementById('tLight').className=st.mode==='light'?'on':'';document.getElementById('tDark').className=st.mode==='dark'?'on':'';
+ 
+}
+document.getElementById('tLight').onclick=()=>{st.mode='light';render();};
+document.getElementById('tDark').onclick=()=>{st.mode='dark';render();};
+document.getElementById('moon').onclick=()=>{const p=document.getElementById('pop');p.hidden=!p.hidden;document.getElementById('moon').classList.toggle('open',!p.hidden);document.getElementById('moon').setAttribute('aria-expanded',String(!p.hidden));};
+// click-to-pick: the most specific rule wins; a second click on the same spot switches to its text
+const PICK=[['.badge.b-acc','accent'],['.badge.b-warn','warning'],['.badge.b-ok','success'],['.badge.b-info','info'],['.link','accent'],['.box.red','danger'],
+ ['.btn:not(.out)','accent'],['.btn.out','s2','t0'],['.box','s2','t0'],['.list button.on','hl','t0'],['.list button','hov','t0'],['tr.sel','hl','t0'],['tbody tr','hov','t0'],
+ ['thead','s1','t2'],['.side h2','s1','t2'],['.side .grp','s1','t2'],['.side','s1','t0'],['.fld','s0','t2'],['.tot','s0','t2'],['.muted','s0','t2'],['h3','s0','t0'],['.main','s0','t0']];
+const NAMES=Object.fromEntries([...SEEDS.map(x=>[x[0],x[1]]),...STR.map(x=>[x[0],x[1]])]);
+const eo=document.getElementById('eo');let lastPick={el:null,text:false};
+const ov=el('div',{},'');ov.style.cssText='position:absolute;pointer-events:none;outline:2px solid var(--accent);border-radius:3px;display:none';
+const ovl=el('span',{},'');ovl.style.cssText='position:absolute;top:-19px;left:0;white-space:nowrap;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:600;padding:0 6px;border-radius:3px';
+ov.appendChild(ovl);eo.appendChild(ov);
+function hit(t){for(const r of PICK){const e=t.closest('#eo '+r[0]);if(e)return {e,bg:r[1],tx:r[2]};}return null;}
+eo.onmousemove=ev=>{const h=hit(ev.target);if(!h){ov.style.display='none';return;}const a=h.e.getBoundingClientRect(),o=eo.getBoundingClientRect();
+ const text=lastPick.el===h.e&&lastPick.text;Object.assign(ov.style,{display:'block',top:(a.top-o.top)+'px',left:(a.left-o.left)+'px',width:a.width+'px',height:a.height+'px'});
+ ovl.textContent=NAMES[text?h.tx:h.bg]+(h.tx?(text?' · click for background':' · click again for text'):'');};
+eo.onmouseleave=()=>{ov.style.display='none';};
+eo.onclick=ev=>{const h=hit(ev.target);if(!h)return;const text=lastPick.el===h.e?!lastPick.text&&!!h.tx:false;lastPick={el:h.e,text};const k=text?h.tx:h.bg;
+ if(STR.some(x=>x[0]===k)){const inp=document.querySelector(`#strPanel input[aria-label^="${NAMES[k]}"]`);if(inp)inp.focus();}else{st.pick=k;render();}eo.onmousemove(ev);};
+render();
+</script>

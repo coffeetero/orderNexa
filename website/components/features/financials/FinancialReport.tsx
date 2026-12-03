@@ -12,6 +12,8 @@ import { CustomerPicker, type PickAccount } from './CustomerPicker';
 import { OpenItemsDetail } from './OpenItemsDetail';
 import { useNav } from '@/components/layout/nav-context';
 import type { ReportKind } from '@/lib/reports/financial';
+import { cn } from '@/lib/utils';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 
 const CONFIG: Record<ReportKind, { title: string; help: string }> = {
   ar: { title: 'AR Open Balances Report', help: 'Click the customer name to show the transactions. Select the customers to include in the PDF report.' },
@@ -200,7 +202,7 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
       </Card>}
 
       {listInSidebar && sidebarSlot && createPortal(
-        <section aria-label="Customers with an open balance" className="flex min-h-0 flex-1 flex-col gap-2 border-t border-border px-1 pt-3">
+        <section aria-label="Customers with an open balance" className={cn('flex min-h-0 flex-1 flex-col gap-2 px-1', SIDEBAR_DIVIDER)}>
           <div className="flex items-end gap-2 px-1">
             <div className="min-w-0 flex-1">
               <Label htmlFor="asof" className="text-xs">As of date</Label>

@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { ChevronDown, ChevronRight, Download, RefreshCw } from 'lucide-react';
 import { HoverTip } from '@/components/bps/HoverTip';
 import { LABEL_STOCK_NAMES, isLabelStock, type LabelStock } from '@/lib/label-stocks';
+import { SIDEBAR_DIVIDER, SIDEBAR_HEADER, SIDEBAR_ROW } from '@/lib/sidebar-styles';
 
 export type ReportKind = 'bakers' | 'packaging' | 'invoices' | 'delivery' | 'item_packing' | 'packing_manager' | 'category_packing' | 'box_labels' | 'bill_of_lading';
 
@@ -228,17 +229,17 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
         <p className="text-sm text-muted-foreground">{picked?.description ?? description}</p>
       </div>
       {hub && variants && sidebarSlot && createPortal(
-        <section aria-label="Reports" className="space-y-2 pt-1">
-          <h2 className="px-2 text-[13.5px] font-bold uppercase tracking-wider text-muted-foreground">Reports</h2>
-          <Input type="search" aria-label="Filter reports" placeholder="Filter reports" className="h-8" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <section aria-label="Reports" className="pt-1">
+          <h2 className={cn('px-2', SIDEBAR_HEADER)}>Reports</h2>
+          <Input type="search" aria-label="Filter reports" placeholder="Filter reports" className="mt-2 h-8" value={filter} onChange={(e) => setFilter(e.target.value)} />
           {Array.from(new Set(variants.map((v) => v.group))).map((g) => {
             const f = filter.trim().toLowerCase();
             const items = variants.filter((v) => v.group === g && (!f || v.label.toLowerCase().includes(f) || g.toLowerCase().includes(f)));
             if (items.length === 0) return null;
             return (
-              <div key={g} className="border-t border-border pt-[3px]">
-                <h3 className="flex h-8 items-center px-2 text-[15px] font-bold text-foreground">{g}</h3>
-                <div className="ml-3 mr-2 pb-1.5">
+              <div key={g} className={cn('mt-[22px]', SIDEBAR_DIVIDER)}>
+                <h3 className={cn('px-2 pb-1', SIDEBAR_HEADER)}>{g}</h3>
+                <div className="ml-3 mr-2">
                 {items.map((v) => (
                   <button key={v.value} type="button" aria-pressed={variant === v.value}
                     onClick={() => {
@@ -246,7 +247,7 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
                       const sd = v.params.find((p) => p.type === 'LABEL_STOCK')?.default_value;
                       if (sd && isLabelStock(sd)) setStock(sd);
                     }}
-                    className={cn('flex w-full items-center rounded-sm py-[5.5px] pl-1 pr-1 text-left text-sm leading-5 text-foreground hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    className={cn('flex w-full items-center rounded-sm pl-1 pr-1 text-left leading-none text-foreground', SIDEBAR_ROW, ' hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       variant === v.value && 'bg-accent font-semibold text-accent-foreground hover:bg-accent')}>
                     {v.label}
                   </button>

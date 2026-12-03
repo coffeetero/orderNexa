@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { readOrderAttachment } from '@/lib/orders/read-order-attachment';
-import { STANDARD_COLUMNS } from '@/lib/orders/import-csv';
+import { STANDARD_COLUMNS, writeStandardSheet, type StandardRow } from '@/lib/orders/import-csv';
 
 const X = [30, 75, 160, 215, 285, 345, 395, 440, 560, 600, 680]; // column starts, landscape
 const ROWS = [
@@ -66,5 +66,33 @@ describe('readOrderAttachment', () => {
   it('ignores images, explains .xls', async () => {
     expect(await readOrderAttachment(Buffer.from('x'), 'logo.png', 'image/png')).toEqual({});
     expect((await readOrderAttachment(Buffer.from('x'), 'old.xls')).read_error).toMatch(/\.xls/);
+  });
+
+  it('reads back an Export Orders Excel file as the same standard rows (leading zeros kept)', async () => {
+    const keys = ['cus_no', 'customer_name', 'department_event', 'production_date', 'production_time', 'po_number', 'item_number',
+      'item_desc', 'qty', 'prep_options', 'notes'] as const;
+    const rows = [...ROWS, ['15700', 'Featherstone', '', '12/05/2026', 'MORNING', '', '00100', 'Baguette', '1.5', '', '']]
+      .map((r) => Object.fromEntries(keys.map((k, i) => [k, r[i]])) as unknown as StandardRow);
+    const wb = new ExcelJS.Workbook();
+    writeStandardSheet(wb, rows);
+    const r = await readOrderAttachment(Buffer.from(await wb.xlsx.writeBuffer()), 'orders.xlsx');
+    expect(r.read_error).toBeUndefined();
+    expect(r.order_file).toEqual({ layout: 'standard', rows, file_total: null });
+  });
+
+  it('finds the header when neighbouring labels come out of the PDF as one run', async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const page = doc.addPage([842, 595]);
+    // labels packed tight (1pt apart), so the PDF text joins them; the data sits under each label's start
+    const xs: number[] = [];
+    let x = 30;
+    for (const c of STANDARD_COLUMNS) { xs.push(x); x += font.widthOfTextAtSize(c, 7) + 1; }
+    STANDARD_COLUMNS.forEach((c, i) => page.drawText(c, { x: xs[i], y: 560, size: 7, font }));
+    ['15700', 'F', 'C-1', '12/05/2026', 'MORNING', 'P1', '11631', 'Bun', '4', '', ''].forEach((v, i) => { if (v) page.drawText(v, { x: xs[i], y: 548, size: 7, font }); });
+    const r = await readOrderAttachment(Buffer.from(await doc.save()), 'tight.pdf');
+    expect(r.read_error).toBeUndefined();
+    const f = r.order_file as unknown as { rows: Record<string, string>[] };
+    expect(f.rows[0]).toMatchObject({ cus_no: '15700', production_date: '12/05/2026', production_time: 'MORNING', item_number: '11631', qty: '4' });
   });
 });

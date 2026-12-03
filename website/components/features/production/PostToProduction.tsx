@@ -12,6 +12,7 @@ import { useNav } from '@/components/layout/nav-context';
 import {
   BASIS_LABEL, basisNote, fmtQty, fmtWeight, pickedList, timesLabel, type Basis, type NowRow, type Plan,
 } from '@/lib/production/postings';
+import { SIDEBAR_DIVIDER, SIDEBAR_HEADER, SIDEBAR_ROW } from '@/lib/sidebar-styles';
 
 type Defaults = { from_date: string; to_date: string; production_codes: { value: string; label: string }[] };
 
@@ -151,9 +152,9 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
   const timesText = timesLabel(codes, new Set(codes.map((c) => c.value).filter((v) => !offCodes.has(v))));
 
   const doughChecklist = (
-    <nav aria-label="Doughs" className={sidebarSlot ? 'flex-1 border-t border-border pt-3' : 'rounded-lg border bg-card p-2'}>
+    <nav aria-label="Doughs" className={sidebarSlot ? cn('flex-1', SIDEBAR_DIVIDER) : 'rounded-lg border bg-card p-2'}>
       <div className="flex items-center gap-2 px-2 pb-1">
-        <span className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Doughs</span>
+        <span className={cn('flex-1', SIDEBAR_HEADER)}>Doughs</span>
         <span className="text-xs text-muted-foreground">To make</span>
         <TriCheckbox label="Select all doughs or none" checked={allDoughsOn} some={someDoughsOn}
           onChange={() => setOffDoughs(allDoughsOn ? new Set(allDoughs) : new Set())} />
@@ -163,7 +164,7 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
         const on = !offDoughs.has(d.dough_code);
         return (
           <label key={d.dough_code || '~'}
-            className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+            className={cn('flex cursor-pointer items-center gap-2 rounded-md px-2 hover:bg-muted/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring', SIDEBAR_ROW)}>
             <span className={cn('min-w-0 flex-1 truncate', (!d.dough_code || !on) && 'text-muted-foreground')}>{d.dough_name}</span>
             <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
               {fmtWeight(d.make)} lb

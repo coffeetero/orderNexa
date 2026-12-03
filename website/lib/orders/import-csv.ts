@@ -1,3 +1,5 @@
+import type ExcelJS from 'exceljs';
+
 /** Customer order file (comma or tab separated, optional header row), the same layout Export Orders writes:
  *  Cus no, Customer, Department/Event, Item no, Item description, Qty. Customer and Department/Event may be blank. */
 export interface ImportRow { cus_no: string; customer_name: string; department_event: string; item_number: string; item_desc: string; qty: string }
@@ -47,13 +49,6 @@ function importRowsFromCells(rows: string[][]): ImportRow[] {
   return data.map((r) => ({ cus_no: c(r, 0), customer_name: c(r, 1), department_event: c(r, 2), item_number: c(r, 3), item_desc: c(r, 4), qty: c(r, 5) }));
 }
 
-/** Import rows → CSV text in the layout toImportRows reads, with a header row. */
-export function toImportCsv(rows: ImportRow[]): string {
-  const cell = (v: string) => (/[",\r\n]|^\s|\s$/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const lines = [IMPORT_COLUMNS, ...rows.map((r) => [r.cus_no, r.customer_name, r.department_event, r.item_number, r.item_desc, r.qty])];
-  return lines.map((l) => l.map((v) => cell(v ?? '')).join(',')).join('\r\n') + '\r\n';
-}
-
 /** The standard order file layout (email orders, backlog 20): one row per item; a file may cover several production dates
  *  and times. Prep Options are full names separated by commas ("sliced,bagged"). An optional last row "Total, <qty>". */
 export interface StandardRow {
@@ -64,6 +59,22 @@ export const STANDARD_COLUMNS = ['Cus no', 'Customer', 'Dept/Event', 'Production
   'Item description', 'Qty', 'Prep Options', 'Notes'];
 const STANDARD_KEYS: (keyof StandardRow)[] = ['cus_no', 'customer_name', 'department_event', 'production_date', 'production_time', 'po_number',
   'item_number', 'item_desc', 'qty', 'prep_options', 'notes'];
+
+/** Standard rows → CSV text with the header row (Export Orders; reads back with readOrderFile). */
+export function toStandardCsv(rows: StandardRow[]): string {
+  const cell = (v: string) => (/[",\r\n]|^\s|\s$/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const lines = [STANDARD_COLUMNS, ...rows.map((r) => STANDARD_KEYS.map((k) => r[k] ?? ''))];
+  return lines.map((l) => l.map((v) => cell(v ?? '')).join(',')).join('\r\n') + '\r\n';
+}
+
+/** Standard rows → an Excel sheet with the header row; every cell is text, so item numbers keep their leading zeros. */
+export function writeStandardSheet(wb: ExcelJS.Workbook, rows: StandardRow[]): void {
+  const widths = [9, 30, 18, 14, 14, 12, 10, 34, 8, 18, 30];
+  const ws = wb.addWorksheet('Orders', { views: [{ state: 'frozen', ySplit: 1 }] });
+  ws.columns = STANDARD_KEYS.map((k, i) => ({ header: STANDARD_COLUMNS[i], key: k, width: widths[i], style: { numFmt: '@' } }));
+  ws.getRow(1).font = { bold: true };
+  for (const r of rows) ws.addRow(Object.fromEntries(STANDARD_KEYS.map((k) => [k, r[k] ?? ''])));
+}
 
 export type OrderFile =
   | { layout: 'standard'; rows: StandardRow[]; file_total: string | null }

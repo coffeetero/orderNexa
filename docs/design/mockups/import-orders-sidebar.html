@@ -1,0 +1,225 @@
+<title>Import Orders Sidebar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Operations › Import Orders in the Hearth theme: the Email Orders / Upload Orders tabs go away; the docked sidebar (260px,
+   from 1280px) gets two groups, Email Orders (the received emails) and Upload Orders (Upload a file + Recent imports).
+   A click opens it on the page. Sidebar rules: headers 10pt bold uppercase, 2px divider 22px above / 5px below.
+   Sample data, not real figures. */
+:root{--bg:#f5f3f0;--surface:#fffefc;--side:#ede9e3;--line:#e1dbd3;--line2:#cfc7bc;--text:#1e1915;--text2:#544a41;--text3:#7a6e63;--accent:#a3451c;--accent-fg:#fff;--pos:#2d6e3e;--warn:#8f5a00;--info:#2a5fa8;--neg:#b3312a;--focus:#a3451c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--warn:#e0aa4a;--info:#7fb0ee;--neg:#ee8177;--focus:#e58d60;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--warn:#e0aa4a;--info:#7fb0ee;--neg:#ee8177;--focus:#e58d60;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/20px Inter,system-ui,sans-serif;margin:0;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.demo{font-size:12px;color:var(--text3);padding:8px 12px;border:1px dashed var(--line2);border-radius:8px}
+.app{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.top{height:44px;display:flex;align-items:center;gap:18px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px;color:var(--text2);overflow:hidden;white-space:nowrap}
+.top b{color:var(--text)}
+.crumb{height:34px;display:flex;align-items:center;padding:0 14px;font-size:13px;color:var(--text2);border-bottom:1px solid var(--line)}
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:640px}
+/* sidebar */
+.side{background:var(--side);border-right:1px solid var(--line);min-width:0;display:flex;flex-direction:column;gap:22px;padding:12px 8px}
+.sec+.sec{border-top:2px solid var(--line);padding-top:5px}
+.sec h2{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 4px;padding:0 4px;font-size:10pt;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)}
+.sec h2 .cnt{text-transform:none;letter-spacing:0;font-weight:600;font-variant-numeric:tabular-nums}
+.tools{display:flex;align-items:center;gap:6px;padding:0 4px 4px;font-size:12px;color:var(--text3)}
+.tools select{height:26px;border:1px solid var(--line2);border-radius:5px;background:var(--surface);font-size:12px;padding:0 4px}
+.tools label{display:flex;align-items:center;gap:4px}
+.btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:6px;border:0;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:600;cursor:pointer}
+.btn.out{background:var(--surface);color:var(--text);border:1px solid var(--line2)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px;max-height:250px;overflow-y:auto}
+.list button{display:block;width:100%;text-align:left;border:0;background:none;padding:3px 6px;border-radius:4px;cursor:pointer}
+.list button:hover{background:color-mix(in srgb,var(--accent) 8%,var(--side))}
+.list button.on{background:color-mix(in srgb,var(--accent) 16%,var(--side))}
+.l1{display:flex;align-items:center;gap:6px}
+.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10pt;font-weight:500}
+.l2{font-size:11px;line-height:15px;color:var(--text3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unk{color:var(--warn);font-style:italic}
+.pill{flex:none;font-size:10.5px;font-weight:600;line-height:16px;padding:0 6px;border-radius:8px}
+.p-ready{color:var(--info);background:color-mix(in srgb,var(--info) 13%,transparent)}
+.p-iss{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.p-ok{color:var(--pos);background:color-mix(in srgb,var(--pos) 13%,transparent)}
+.p-snd{color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
+.upl{margin:0 4px 6px}
+.sub{padding:6px 4px 2px;font-size:11px;font-weight:600;color:var(--text3)}
+.new{outline:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:3px;border-radius:6px}
+/* main */
+.main{padding:8px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.main h1{margin:0;font-size:20px;font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.panel h2{margin:0;font-size:16px;font-weight:600}
+.meta{font-size:12.5px;color:var(--text3)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text3)}
+.fld .box{height:36px;min-width:150px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);color:var(--text);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:10pt}
+th{background:color-mix(in srgb,var(--line) 50%,var(--surface));color:var(--text3);font-weight:600;padding:5px 8px}
+td{padding:4px 8px;border-top:1px solid var(--line)}
+.c{text-align:center}.r{text-align:right}.lft{text-align:left}
+.callout{border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));background:color-mix(in srgb,var(--warn) 7%,var(--surface));border-radius:6px;padding:8px 10px;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.callout .row{gap:8px}
+/* notes */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card h3{margin:0 0 6px;font-size:13px;font-weight:600}
+.card ul,.card ol{margin:0;padding-left:18px;font-size:12.5px;line-height:19px;color:var(--text2)}
+.card li+li{margin-top:4px}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:0 5px;border-radius:4px;margin-right:4px;border:1px solid var(--line2);color:var(--text2)}
+.t-lay{color:var(--info)}.t-wf{color:var(--warn)}
+@media (max-width:820px){.shell{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+
+<div class="wrap">
+  <div class="demo">Mockup. Click an email, an import, or <b>Upload a file</b> in the sidebar to see what the page shows. The dashed outline marks what moved.</div>
+
+  <div class="app">
+    <div class="top"><b>OrderNexa</b><span>Operations</span><span>Customers</span><span>Inventory</span><span>Financials</span><span>Admin</span></div>
+    <div class="crumb">Operations › Import Orders</div>
+    <div class="shell">
+      <aside class="side" aria-label="Sidebar">
+        <section class="sec new" aria-label="Email Orders">
+          <h2><span>Email Orders</span><span class="cnt">3 new</span></h2>
+          <div class="tools">
+            <select aria-label="Received"><option>Last 7 days</option><option>Today</option><option>Last 30 days</option></select>
+            <label><input type="checkbox"> Archived</label>
+          </div>
+          <div class="tools"><button class="btn out" type="button" data-show="pulled">Get Emails</button></div>
+          <ul class="list" id="emails">
+            <li><button type="button" data-show="email-unk">
+              <div class="l1"><span class="nm unk">orders@harborcafe.com</span><span class="pill p-snd">Sender?</span></div>
+              <div class="l2">Rcvd 12/02 8:14 AM · 1 file</div></button></li>
+            <li><button type="button" data-show="email-ok" class="on">
+              <div class="l1"><span class="nm">15700 FEATHERSTONE BAKING</span><span class="pill p-ready">Ready</span></div>
+              <div class="l2">Rcvd 12/02 7:42 AM · 2 files · 2 imports</div></button></li>
+            <li><button type="button" data-show="email-iss">
+              <div class="l1"><span class="nm">20410 ST. MARK'S SCHOOL</span><span class="pill p-iss">1 error</span></div>
+              <div class="l2">Rcvd 12/01 10:03 AM · 1 file · 1 import</div></button></li>
+            <li><button type="button" data-show="email-ok">
+              <div class="l1"><span class="nm">15700 FEATHERSTONE BAKING</span><span class="pill p-ok">Approved</span></div>
+              <div class="l2">Rcvd 11/30 6:10 PM · 1 file · 1 import</div></button></li>
+          </ul>
+        </section>
+
+        <section class="sec new" aria-label="Upload Orders">
+          <h2><span>Upload Orders</span></h2>
+          <div class="upl"><button class="btn" type="button" data-show="upload">⬆ Upload a file</button></div>
+          <div class="sub">Recent imports</div>
+          <ul class="list" id="imports">
+            <li><button type="button" data-show="import">
+              <div class="l1"><span class="nm">HARBOR STREET CAFE</span><span class="pill p-ready">Ready</span></div>
+              <div class="l2">12/05 PM · 1 order · $212.40 · orders.csv</div></button></li>
+            <li><button type="button" data-show="import">
+              <div class="l1"><span class="nm">FEATHERSTONE BAKING</span><span class="pill p-iss">2 errors</span></div>
+              <div class="l2">12/04 AM · 3 orders · $1,184.00 · dec4.xlsx</div></button></li>
+            <li><button type="button" data-show="import">
+              <div class="l1"><span class="nm">CORNER DELI</span><span class="pill p-ok">Approved</span></div>
+              <div class="l2">12/03 AM · 1 order · $96.00 · deli.pdf</div></button></li>
+          </ul>
+        </section>
+      </aside>
+
+      <main class="main">
+        <h1>Import Orders</h1>
+
+        <div class="panel" data-view="email-ok">
+          <h2>Orders for 12/08</h2>
+          <div class="meta">From Dana Lee &lt;dana@featherstone.com&gt; · Sent 12/02 7:40 AM · Rcvd 7:42 AM · Customer 15700 FEATHERSTONE BAKING</div>
+          <div class="meta"><b>Imports from this email:</b> 12/08 MORNING · 36 lines · $1,402.10 · Ready to approve (open it to approve)</div>
+          <div class="meta"><b>Attachments:</b> featherstone-15700-12-08-2026-MORNING.xlsx · featherstone-15700-12-08-2026-MORNING.pdf</div>
+          <div class="row"><button class="btn out" type="button">Archive</button><button class="btn out" type="button">Delete</button></div>
+        </div>
+
+        <div class="panel" data-view="email-unk" hidden>
+          <h2>Order for Friday</h2>
+          <div class="meta">From orders@harborcafe.com · Rcvd 12/02 8:14 AM · 1 file</div>
+          <div class="callout new">
+            <div><b>Sender not registered.</b> Pick the customer to add this sender as an approved contact and import the email. Unregistered emails are deleted after 7 days.</div>
+            <div class="row">
+              <div class="fld">Customer<div class="box" style="min-width:300px">Pick the account or department… ▾</div></div>
+              <button class="btn" type="button">Add sender and import</button>
+            </div>
+            <div class="meta">Suggested: same domain as HARBOR STREET CAFE</div>
+          </div>
+          <div class="meta"><b>Attachments:</b> friday-order.xlsx</div>
+        </div>
+
+        <div class="panel" data-view="email-iss" hidden>
+          <h2>St. Mark's lunch order</h2>
+          <div class="meta">From kitchen@stmarks.org · Rcvd 12/01 10:03 AM · Customer 20410 ST. MARK'S SCHOOL</div>
+          <div class="meta" style="color:var(--warn)"><b>Issues:</b> row 7: item 00412 not found</div>
+          <div class="meta"><b>Imports from this email:</b> 12/08 MORNING · 6 orders · 1 error</div>
+        </div>
+
+        <div class="panel" data-view="upload" hidden>
+          <h2>Upload a file</h2>
+          <div class="row">
+            <div class="fld">Customer account<div class="box" style="min-width:240px">Search number or name…</div></div>
+            <div class="fld">Production date<div class="box">12/03/2026</div></div>
+            <div class="fld">Production Time<div class="box">MORNING ▾</div></div>
+            <div class="fld">Order file (.csv, .xlsx, .pdf)<div class="box" style="min-width:200px;color:var(--text3)">Choose a file…</div></div>
+            <button class="btn" type="button" style="height:36px">⬆ Upload</button>
+          </div>
+          <div class="meta">Customer is determined from the selected customer. <a href="#" style="color:var(--accent)">Download Sample Template</a></div>
+        </div>
+
+        <div class="panel" data-view="import" hidden>
+          <h2>HARBOR STREET CAFE (30100) <span class="pill p-ready">Ready to approve</span></h2>
+          <div class="meta">12/05 · PM · delivery 12/05 · orders.csv · 4 rows · 1 order · total $212.40</div>
+          <div class="row"><button class="btn out" type="button">File rows</button><button class="btn out" type="button">Orders created</button><span style="flex:1"></span><button class="btn out" type="button">Delete</button><button class="btn" type="button">Approve for production</button></div>
+          <table>
+            <thead><tr><th class="c">Row</th><th class="c">Cus no</th><th class="lft">Customer</th><th class="lft">Event</th><th class="c">Item no</th><th class="lft">Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead>
+            <tbody>
+              <tr><td class="c">1</td><td class="c">30100</td><td>HARBOR STREET CAFE</td><td>ORDER</td><td class="c">00100</td><td>Ciabatta Roll</td><td class="r">24</td><td class="r">0.85</td><td class="r">20.40</td></tr>
+              <tr><td class="c">2</td><td class="c">30100</td><td>HARBOR STREET CAFE</td><td>ORDER</td><td class="c">00215</td><td>Brioche Bun</td><td class="r">48</td><td class="r">1.10</td><td class="r">52.80</td></tr>
+              <tr><td class="c">3</td><td class="c">30100</td><td>HARBOR STREET CAFE</td><td>ORDER</td><td class="c">00310</td><td>Sourdough Loaf</td><td class="r">12</td><td class="r">4.60</td><td class="r">55.20</td></tr>
+              <tr><td class="c">4</td><td class="c">30100</td><td>HARBOR STREET CAFE</td><td>ORDER</td><td class="c">00402</td><td>Baguette</td><td class="r">40</td><td class="r">2.10</td><td class="r">84.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel" data-view="pulled" hidden>
+          <h2>Get Emails</h2>
+          <div class="meta">Pulled 2 new emails from the cloud and processed them. They are at the top of Email Orders.</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="card">
+      <h3>What changes</h3>
+      <ul>
+        <li><span class="tag t-lay">Layout</span>The Email Orders / Upload Orders tabs are removed. The sidebar has two groups with the sidebar rules (10pt bold headers, 2px divider).</li>
+        <li><span class="tag t-lay">Layout</span><b>Email Orders</b>: Received (Today / 7 / 30 days), Archived and Get Emails at the top, then one two-line row per email: customer (or the sender's address in amber when not registered), received time, files and imports, and a status pill (Sender?, Ready, n errors, Approved).</li>
+        <li><span class="tag t-lay">Layout</span><b>Upload Orders</b>: "Upload a file" at the top, then Recent imports (customer; date and time, orders, total, file name; status pill). The status and view icons move into the opened import.</li>
+        <li><span class="tag t-wf">Workflow</span>An unregistered sender's customer picker and "Add sender and import" move from the email row to the opened email on the page.</li>
+        <li>Each list scrolls inside itself after about 8 rows. Below 1280px both groups sit in the sidebar drawer. The opened email and import look as they do today.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Owner decisions (2026-12-02)</h3>
+      <ol>
+        <li>Two sidebar groups with their lists; the page shows the picked email or import, or the upload form.</li>
+        <li>The sender picker goes in the opened email.</li>
+        <li>Mockup first; build after approval.</li>
+      </ol>
+      <p style="margin:8px 0 0;font-size:12px;color:var(--text3)">Approved and built 2026-12-02. The page opens on the upload form.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var views = document.querySelectorAll('[data-view]');
+  var picks = document.querySelectorAll('.list button');
+  document.querySelectorAll('[data-show]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      views.forEach(function (v) { v.hidden = v.dataset.view !== b.dataset.show; });
+      picks.forEach(function (p) { p.classList.toggle('on', p === b); });
+    });
+  });
+})();
+</script>

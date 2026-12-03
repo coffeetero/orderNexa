@@ -137,15 +137,32 @@ BEGIN
   PERFORM bps.om_orders_save(t, NULL, NULL, slot || jsonb_build_object('customer_id', dep, 'lines', jsonb_build_array(
             jsonb_build_object('item_id', it2, 'quantity', 4, 'unit_price', 1))));
 
-  ex := bps.om_order_export_get(t, acc, DATE '2033-03-14', 'morning');
+  ex := bps.om_order_export_get(t, acc, DATE '2033-03-14', ARRAY['morning']);
   INSERT INTO _t VALUES ('export has one row per order line of the account and its departments', jsonb_array_length(ex) = 4);
   INSERT INTO _t VALUES ('export rows carry cus no, item, item name, quantity and event',
      EXISTS (SELECT 1 FROM jsonb_array_elements(ex) x WHERE x ->> 'cus_no' = '15700' AND x ->> 'department_event' = 'LUNCH, 2ND FLOOR' AND x ->> 'qty' = '1.5'
                AND x ->> 'item_desc' = (SELECT item_name FROM fnd_items WHERE item_id = it1))
      -- a department's order is stored under its account (15700) with the department as event
      AND EXISTS (SELECT 1 FROM jsonb_array_elements(ex) x WHERE x ->> 'cus_no' = '15700' AND x ->> 'department_event' = 'ORDER' AND x ->> 'qty' = '4'));
-  INSERT INTO _t VALUES ('export of an empty slot is an empty list', jsonb_array_length(bps.om_order_export_get(t, acc, DATE '2033-03-28', 'MORNING')) = 0);
+  INSERT INTO _t VALUES ('export with all times (NULL or empty) includes the morning orders',
+     jsonb_array_length(bps.om_order_export_get(t, acc, DATE '2033-03-14', NULL)) = 4 AND jsonb_array_length(bps.om_order_export_get(t, acc, DATE '2033-03-14', '{}')) = 4);
+  INSERT INTO _t VALUES ('export of other times only leaves the morning orders out',
+     jsonb_array_length(bps.om_order_export_get(t, acc, DATE '2033-03-14', ARRAY['NOON', 'EVENING'])) = 0);
+  INSERT INTO _t VALUES ('export accounts lists the account (not its department) for that date and times',
+     bps.om_order_export_accounts(t, DATE '2033-03-14', ARRAY['MORNING']) @> to_jsonb(ARRAY[acc])
+     AND NOT bps.om_order_export_accounts(t, DATE '2033-03-14', NULL) @> to_jsonb(ARRAY[dep])
+     AND NOT bps.om_order_export_accounts(t, DATE '2033-03-14', ARRAY['NOON']) @> to_jsonb(ARRAY[acc])
+     AND NOT bps.om_order_export_accounts(t, DATE '2033-03-28', NULL) @> to_jsonb(ARRAY[acc]));
+  INSERT INTO _t VALUES ('export of an empty slot is an empty list', jsonb_array_length(bps.om_order_export_get(t, acc, DATE '2033-03-28', ARRAY['MORNING'])) = 0);
 
+  INSERT INTO _t VALUES ('export rows are the standard layout: production date and time, PO, prep options and notes',
+     (SELECT bool_and(x ->> 'production_date' = '03/14/2033' AND x ->> 'production_time' = 'MORNING' AND x ? 'po_number'
+                      AND x ? 'prep_options' AND x ? 'notes') FROM jsonb_array_elements(ex) x));
+  r := bps.om_order_import_upload(t, jsonb_build_object('customer_id', acc, 'layout', 'standard', 'rows',
+          (SELECT jsonb_agg(x || jsonb_build_object('production_date', '03/21/2033')) FROM jsonb_array_elements(ex) x)));
+  INSERT INTO _t VALUES ('the exported file, dated a week later, imports in the standard layout with no errors (events that are not departments only warn)',
+     (r ->> 'error_count')::int = 0
+     AND (SELECT bool_and(x ->> 'issue' LIKE '%kept as an event') FROM jsonb_array_elements(r -> 'rows') x WHERE x ->> 'issue' IS NOT NULL));
   r := bps.om_order_import_upload(t, jsonb_build_object('customer_id', acc, 'production_date', '2033-03-21', 'production_code', 'MORNING', 'rows', ex));
   INSERT INTO _t VALUES ('the exported file imports with no errors or warnings', (r ->> 'error_count')::int = 0 AND (r ->> 'warning_count')::int = 0);
   INSERT INTO _t VALUES ('the import makes one order per customer and event (3 orders)', (r ->> 'order_count')::int = 3);
@@ -185,7 +202,7 @@ BEGIN
      AND EXISTS (SELECT 1 FROM jsonb_array_elements(r -> 'rows') x WHERE (x ->> 'row_number')::int = 2 AND x ->> 'issue' LIKE '%is already on row 1%')
      AND (SELECT count(*) FROM om_order_lines l JOIN om_orders o USING (order_id) WHERE o.order_import_id = (r ->> 'order_import_id')::bigint) = 1);
 
-  BEGIN PERFORM bps.om_order_export_get(t, dep, DATE '2033-03-14', 'MORNING'); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
+  BEGIN PERFORM bps.om_order_export_get(t, dep, DATE '2033-03-14', ARRAY['MORNING']); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('export needs an account (not a department)', d);
 END $$;
 
@@ -227,7 +244,7 @@ BEGIN
   INSERT INTO _t VALUES ('customer user sees no imports or import rows', (SELECT count(*) FROM om_order_imports) = 0 AND (SELECT count(*) FROM om_order_import_rows) = 0);
   BEGIN PERFORM bps.om_order_import_upload(200000000002, '{}'::jsonb); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('customer user cannot upload', d);
-  BEGIN PERFORM bps.om_order_export_get(200000000002, (SELECT v FROM _v WHERE k = 'account')::bigint, DATE '2033-03-14', 'MORNING'); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
+  BEGIN PERFORM bps.om_order_export_get(200000000002, (SELECT v FROM _v WHERE k = 'account')::bigint, DATE '2033-03-14', ARRAY['MORNING']); d := false; EXCEPTION WHEN OTHERS THEN d := true; END;
   INSERT INTO _t VALUES ('customer user cannot export', d);
   INSERT INTO _t VALUES ('customer user gets no waiting imports', bps.om_order_imports_waiting_get(200000000002) = '[]'::jsonb);
 END $$;

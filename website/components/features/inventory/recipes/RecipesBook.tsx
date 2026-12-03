@@ -21,6 +21,7 @@ import {
   fmtMinutes, fmtPct, fmtQty, scaleJson, SCALE_MODES, selectCls, TypePill, UNITS,
   type Calc, type Options, type RecipeDetail, type RecipeJson, type RecipeRow, type RecipeType, type Scale, type ScaleMode, type Unit,
 } from './recipes-ui';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 
 type Filter = 'ALL' | RecipeType | 'ARCHIVED';
 const FILTERS: { key: Filter; label: string }[] = [
@@ -145,7 +146,7 @@ export function RecipesBook({ tenantId, canEdit, canDelete }: { tenantId: number
 
   const listPane = (
       <section aria-label="Recipe list" className={cn('flex min-h-0 flex-col',
-        sidebarSlot ? 'flex-1 border-t border-border pt-3' : cn('w-full rounded-lg border bg-card shadow-sm lg:w-[17rem] lg:shrink-0 xl:w-[19rem]', showDetailPane && 'hidden lg:flex'))}>
+        sidebarSlot ? cn('flex-1', SIDEBAR_DIVIDER) : cn('w-full rounded-lg border bg-card shadow-sm lg:w-[17rem] lg:shrink-0 xl:w-[19rem]', showDetailPane && 'hidden lg:flex'))}>
         <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
           {/* In the sidebar the breadcrumb already names the page and Ingredients is a tab, so only New sits on top. */}
           <div className={cn('flex items-center gap-1', sidebarSlot && 'mb-4')}>

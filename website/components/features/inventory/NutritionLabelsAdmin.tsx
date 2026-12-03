@@ -14,6 +14,7 @@ import { NutritionFactsLabel, type NutritionLabelData } from '@/components/featu
 import { cn } from '@/lib/utils';
 import { EntityComboBox } from '@/components/bps/EntityComboBox';
 import { useNav } from '@/components/layout/nav-context';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 
 type Status = 'NONE' | 'DRAFT' | 'APPROVED';
 interface ItemRow { item_id: number; item_number: string; item_name: string; category: string | null; is_active: boolean; status: Status }
@@ -189,7 +190,7 @@ export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
       {banner}
       <div className={cn('grid gap-4', !sidebarSlot && 'lg:grid-cols-[22rem_minmax(0,1fr)]')}>
         {sidebarSlot
-          ? createPortal(<section aria-label="Nutrition label items" className="flex min-h-0 flex-1 flex-col border-t border-border pt-3">
+          ? createPortal(<section aria-label="Nutrition label items" className={cn('flex min-h-0 flex-1 flex-col', SIDEBAR_DIVIDER)}>
             {listBody}
           </section>, sidebarSlot)
           : <Card><CardContent className="space-y-2 p-0">

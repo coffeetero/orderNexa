@@ -11,7 +11,6 @@ import {
   Info,
   LogOut,
   Menu,
-  Palette,
   User,
   Wheat,
 } from 'lucide-react';
@@ -74,7 +73,6 @@ type TopNavProps = {
   userName?: string | null;
   /** Staff-only user-menu entries. Omit for customer users. */
   profileHref?: string;
-  appearanceHref?: string;
   /** Staff with Health Checks access: shows the heart, linking here (Operations › Health Checks). */
   healthHref?: string;
 };
@@ -104,7 +102,6 @@ export function TopNav({
   userName,
   profileHref,
   healthHref,
-  appearanceHref,
 }: TopNavProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -245,7 +242,7 @@ export function TopNav({
       <div className="flex items-center gap-1">
         {healthHref && <HealthHeart href={healthHref} />}
         <InboxEnvelope tenantId={tenantId} />
-        <ThemeToggle />
+        <ThemeToggle menu />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -264,12 +261,6 @@ export function TopNav({
               <DropdownMenuItem onClick={() => router.push(profileHref)}>
                 <User className="mr-2 h-4 w-4" />
                 User Profile
-              </DropdownMenuItem>
-            )}
-            {appearanceHref && (
-              <DropdownMenuItem onClick={() => router.push(appearanceHref)}>
-                <Palette className="mr-2 h-4 w-4" />
-                Appearance
               </DropdownMenuItem>
             )}
             {tenantId && (

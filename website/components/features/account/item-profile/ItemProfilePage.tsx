@@ -23,6 +23,7 @@ import { ItemNutritionPanel } from './ItemNutritionPanel';
 import type { PrepOption } from '@/lib/types';
 import { useCurrentRecord, useNav, useNavGuard } from '@/components/layout/nav-context';
 import { useDeepLinkId } from '@/lib/use-deep-link';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 
 interface ItemProfile {
   tenant_id: number;
@@ -609,7 +610,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
 
         {/* ── Item list (in the docked sidebar when there is one) ───────── */}
         {sidebarSlot
-          ? createPortal(<section aria-label="Item list" className="flex min-h-0 flex-1 flex-col border-t border-border pt-3">
+          ? createPortal(<section aria-label="Item list" className={cn('flex min-h-0 flex-1 flex-col', SIDEBAR_DIVIDER)}>
             {listBody}
             </section>, sidebarSlot)
           : listOpen && (

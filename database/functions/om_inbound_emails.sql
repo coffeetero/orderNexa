@@ -441,7 +441,9 @@ GRANT EXECUTE ON FUNCTION bps.om_inbound_email_delete(bigint, bigint) TO authent
 -- ------------------------------------------------------------
 -- om_inbound_email_archive
 -- Archives (p_archived true) or restores an email: archived emails leave the Email tab's default list ("Show archived"
--- shows them) and are still deleted by the retention period. Returns the email (om_inbound_email_get).
+-- shows them) and are still deleted by the retention period. Archiving also removes the email's imports that are not
+-- approved, with their orders (owner 2026-12-03: emails are archived, not deleted; one click clears a wrong file); approved
+-- imports stay. Restoring does not bring them back. Returns the email (om_inbound_email_get).
 -- ------------------------------------------------------------
 CREATE OR REPLACE FUNCTION bps.om_inbound_email_archive(p_tenant_id bigint, p_email_id bigint, p_archived boolean)
 RETURNS jsonb
@@ -456,6 +458,11 @@ BEGIN
     UPDATE om_inbound_emails SET archived_at = CASE WHEN p_archived THEN COALESCE(archived_at, now()) END, updated_at = now()
      WHERE tenant_id = p_tenant_id AND inbound_email_id = p_email_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'Email not found'; END IF;
+    IF p_archived THEN
+        DELETE FROM om_orders o USING om_order_imports i
+         WHERE o.order_import_id = i.order_import_id AND i.tenant_id = p_tenant_id AND i.inbound_email_id = p_email_id AND i.import_status <> 'APPROVED';
+        DELETE FROM om_order_imports WHERE tenant_id = p_tenant_id AND inbound_email_id = p_email_id AND import_status <> 'APPROVED';
+    END IF;
     RETURN bps.om_inbound_email_get(p_tenant_id, p_email_id);
 END;
 $function$;

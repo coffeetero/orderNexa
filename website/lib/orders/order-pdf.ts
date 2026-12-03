@@ -4,7 +4,7 @@ import { STANDARD_COLUMNS } from '@/lib/orders/import-csv';
 interface Run { text: string; x: number; mid: number; y: number }
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
-/** Text runs of every page, grouped into lines (top to bottom, left to right). */
+/** Words of every page, grouped into lines (top to bottom, left to right). */
 async function pdfLines(bytes: Uint8Array): Promise<Run[][]> {
   const pdf = await getDocumentProxy(bytes).catch(() => { throw new Error('The PDF could not be opened'); });
   const lines: Run[][] = [];
@@ -13,8 +13,14 @@ async function pdfLines(bytes: Uint8Array): Promise<Run[][]> {
     const runs: Run[] = [];
     for (const it of content.items as { str?: string; transform?: number[]; width?: number }[]) {
       if (!it.str?.trim() || !it.transform) continue;
-      const x = it.transform[4];
-      runs.push({ text: it.str.trim(), x, mid: x + (it.width ?? 0) / 2, y: it.transform[5] });
+      // The PDF may hand over neighbouring cells as one run ("Production date Production time"), so split it into words,
+      // each placed by its share of the run's width.
+      const x0 = it.transform[4];
+      const perChar = it.str.length ? (it.width ?? 0) / it.str.length : 0;
+      for (const m of it.str.matchAll(/\S+/g)) {
+        const x = x0 + (m.index ?? 0) * perChar;
+        runs.push({ text: m[0], x, mid: x + (m[0].length * perChar) / 2, y: it.transform[5] });
+      }
     }
     runs.sort((a, b) => b.y - a.y || a.x - b.x);
     const pageLines: Run[][] = [];

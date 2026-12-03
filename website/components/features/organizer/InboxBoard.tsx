@@ -13,6 +13,7 @@ import { useDeepLinkId } from '@/lib/use-deep-link';
 import { useNav } from '@/components/layout/nav-context';
 import { INBOX_VIEWS, replyMailto, type InboxMessage, type InboxPage, type InboxView } from '@/lib/organizer/inbox';
 import { api } from './contacts-ui';
+import { SIDEBAR_DIVIDER, SIDEBAR_HEADER, SIDEBAR_ROW } from '@/lib/sidebar-styles';
 
 type Sel = { view: InboxView } | { view: 'TOPIC'; topicId: number };
 const fmt = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -110,7 +111,7 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
 
   const navBtn = (key: string, label: string, count: number, onClick: () => void, Icon?: typeof Inbox) => (
     <button key={key} type="button" onClick={onClick} aria-current={selKey(sel) === key ? 'page' : undefined}
-      className={cn('flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+      className={cn('flex w-full items-center gap-2 rounded-md px-2 text-left hover:bg-muted/60', SIDEBAR_ROW, ' focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         selKey(sel) === key && 'bg-accent font-medium text-accent-foreground')}>
       {Icon && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -179,10 +180,10 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
   ) : null;
 
   const rail = (
-    <nav aria-label="Inbox views and topics" className={sidebarSlot ? 'flex-1 border-t border-border px-0 pt-3' : 'hidden w-56 shrink-0 flex-col overflow-y-auto rounded-lg border bg-card p-2 md:flex'}>
+    <nav aria-label="Inbox views and topics" className={sidebarSlot ? cn('flex-1 px-0', SIDEBAR_DIVIDER) : 'hidden w-56 shrink-0 flex-col overflow-y-auto rounded-lg border bg-card p-2 md:flex'}>
       <h1 className={cn('px-2 pb-2 pt-1 text-lg font-semibold', sidebarSlot && 'sr-only')}>Inbox</h1>
       {views.map((v) => navBtn(v.view, v.label, v.view === 'ARCHIVED' ? 0 : page?.counts[v.view] ?? 0, () => choose({ view: v.view }), viewIcon[v.view]))}
-      <div className="mt-3 px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Topics</div>
+      <div className={cn('mt-[22px] px-2 pb-1', SIDEBAR_DIVIDER, SIDEBAR_HEADER)}>Topics</div>
       {page?.topics.map((t) => navBtn(`T${t.inbox_topic_id}`, t.topic_name, t.new_count, () => choose({ view: 'TOPIC', topicId: t.inbox_topic_id }), Tag))}
     </nav>
   );

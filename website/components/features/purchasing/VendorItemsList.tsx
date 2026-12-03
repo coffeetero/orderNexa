@@ -13,6 +13,7 @@ import { selectCls } from '@/components/features/inventory/recipes/recipes-ui';
 import { useNav } from '@/components/layout/nav-context';
 import { cn } from '@/lib/utils';
 import { ItemsTable, KINDS, VendorItemDialog, type ItemKind, type Options, type VendorItem } from './purchasing-ui';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 
 /**
  * Purchasing › Vendor Items (proof of concept): everything we buy, from every vendor, with pack price and cost per unit.
@@ -44,7 +45,7 @@ export function VendorItemsList({ tenantId, canEdit, canDelete }: { tenantId: nu
   }, [rows, vendor, ingredient, kind, inactive, search]);
 
   const filters = (
-    <section aria-label="Vendor item filters" className={cn('space-y-2', sidebarSlot ? 'border-t border-border px-2 pt-3' : 'rounded-lg border bg-card p-3 shadow-sm')}>
+    <section aria-label="Vendor item filters" className={cn('space-y-2', sidebarSlot ? cn('px-2', SIDEBAR_DIVIDER) : 'rounded-lg border bg-card p-3 shadow-sm')}>
       {canEdit && <div className={cn(sidebarSlot && 'mb-4')}><Button size="sm" className="gap-1" onClick={() => setDialog({ open: true, item: null })}><Plus className="h-4 w-4" />New</Button></div>}
       <div><Label htmlFor="vf-vendor" className="text-xs">Vendor</Label>
         <select id="vf-vendor" className={selectCls} value={vendor} onChange={(e) => setVendor(e.target.value)}>
