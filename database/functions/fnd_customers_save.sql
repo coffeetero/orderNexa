@@ -11,56 +11,25 @@ CREATE OR REPLACE FUNCTION fnd_customers_save(
 RETURNS jsonb
 LANGUAGE plpgsql
 VOLATILE
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = bps, public
 AS $$
 DECLARE
-  v_jwt_raw text;
-  v_claims jsonb;
-  v_app_user_id bigint;
-  v_user_id_from_auth bigint;
-  v_is_authorized boolean;
+  v_app_user_id bigint := bps.fnd_current_user_id();
   v_action text;
   v_customer_id bigint;
   v_customer_type text;
 BEGIN
-  -- Same pattern as fnd_tenants_get: read JWT from GUC so we never call auth.* (no USAGE on schema auth).
-  v_jwt_raw := current_setting('request.jwt.claims', true);
-  v_claims := COALESCE(NULLIF(v_jwt_raw, ''), '{}')::jsonb;
-
-  v_app_user_id := nullif(v_claims -> 'app_metadata' ->> 'app_user_id', '')::bigint;
-
-  IF nullif(trim(v_claims ->> 'sub'), '') IS NOT NULL THEN
-    SELECT usr.user_id
-      INTO v_user_id_from_auth
-    FROM fnd_users usr
-    WHERE usr.auth_user_id = (v_claims ->> 'sub')::uuid
-      AND usr.is_active = true
-    LIMIT 1;
-  END IF;
-
-  IF v_user_id_from_auth IS NOT NULL THEN
-    v_app_user_id := v_user_id_from_auth;
-  END IF;
-
-  IF v_app_user_id IS NULL THEN
-    RAISE EXCEPTION 'Missing app_user_id in JWT claims';
-  END IF;
-
-  SELECT EXISTS(
-    SELECT 1
-    FROM fnd_user_tenants usr_tnt
-    WHERE usr_tnt.user_id = v_app_user_id
-      AND usr_tnt.tenant_id = p_tenant_id
-      AND usr_tnt.is_active = true
-  )
-    INTO v_is_authorized;
-
-  IF NOT COALESCE(v_is_authorized, false) THEN
-    RAISE EXCEPTION 'Tenant access denied for tenant_id %', p_tenant_id;
-  END IF;
+  -- Runs as the caller: the fnd_customers policies decide who may create, change or delete which customers
+  -- (customers.profiles write / delete, within the user's customer scope).
+  PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
 
   v_action := lower(coalesce(trim(p_action), ''));
+  IF NOT bps.fnd_is_trusted()
+     AND NOT bps.fnd_has_access_any(ARRAY['customers.profiles'], CASE WHEN v_action = 'delete' THEN 'D' ELSE 'W' END) THEN
+    RAISE EXCEPTION 'You do not have access to % customers', CASE WHEN v_action = 'delete' THEN 'delete' ELSE 'change' END
+      USING ERRCODE = '42501';
+  END IF;
   v_customer_type := NULLIF(UPPER(TRIM(p_payload ->> 'customer_type')), '');
   IF v_customer_type = 'LOCATION' THEN
     v_customer_type := 'DEPARTMENT';
@@ -263,3 +232,6 @@ BEGIN
   RAISE EXCEPTION 'Invalid action: %. Expected create, update, or delete.', p_action;
 END;
 $$;
+
+REVOKE EXECUTE ON FUNCTION fnd_customers_save(bigint, bigint, text, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION fnd_customers_save(bigint, bigint, text, jsonb) TO authenticated, service_role, bps_dev;

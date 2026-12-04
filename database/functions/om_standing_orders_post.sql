@@ -1,7 +1,8 @@
 -- ============================================================
 -- om_standing_orders_post
 -- Posts standing orders for every production date from p_date_from to p_date_to (each date uses its own day of the
--- week), for the given production codes and, optionally, only the given standing-order customers. Staff only.
+-- week), for the given production codes and, optionally, only the given standing-order customers. Needs write on
+-- Post Standing Orders; only customers in the user's scope are posted.
 --
 -- Per standing-order customer + date + code (the "slot"):
 --   - Its order: the order this slot was posted to before (om_standing_order_postings.order_id, so a renamed
@@ -15,7 +16,7 @@
 --   - Posted before but its order was deleted -> left alone. Status ORDER_DELETED.
 --   Added lines get their prep fee (om_line_prep_fee, the customer's prices on the delivery date); a new order gets
 --   them through om_orders_save.
---   Lines from posting are never samples. Inactive items, inactive customers, customers without the standing order
+--   Lines from posting are never samples. Inactive items, inactive customers (or under an inactive parent or account), customers without the standing order
 --   flag, inactive lines and lines outside their effective dates are left out.
 --   Each slot is posted under a lock and in its own savepoint: one failure (FAILED, with the message) does not stop
 --   the others. Every posted slot is recorded in om_standing_order_postings.
@@ -53,8 +54,9 @@ DECLARE
     v_lines     jsonb;
     v_results   jsonb := '[]'::jsonb;
 BEGIN
-    IF NOT bps.fnd_is_tenant_staff(p_tenant_id) THEN
-        RAISE EXCEPTION 'Only tenant staff can post standing orders';
+    PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
+    IF NOT bps.fnd_is_trusted() AND NOT bps.fnd_has_access_any(ARRAY['orders.standing-post'], 'W') THEN
+        RAISE EXCEPTION 'You do not have access to post standing orders' USING ERRCODE = '42501';
     END IF;
     IF p_date_from IS NULL OR p_date_to IS NULL OR p_date_to < p_date_from THEN
         RAISE EXCEPTION 'A valid from date and to date are required';
@@ -80,7 +82,7 @@ BEGIN
                AND so.is_active
                AND (so.effective_from IS NULL OR so.effective_from <= v_date)
                AND (so.effective_to IS NULL OR so.effective_to >= v_date)
-               AND c.is_active AND c.is_standing_order
+               AND c.is_standing_order AND bps.fnd_customer_tree_active(p_tenant_id, c.customer_id)  -- it and its parents active
                AND (p_customer_ids IS NULL OR so.customer_id = ANY (p_customer_ids))
              ORDER BY so.production_code, c.customer_number, so.customer_id
         LOOP
@@ -107,11 +109,7 @@ BEGIN
                        AND department_event = v_event;
                 END IF;
 
-                IF v_order.order_id IS NOT NULL AND EXISTS (
-                       SELECT 1 FROM ar_transaction_lines l
-                         JOIN ar_transactions t ON t.ar_transaction_id = l.ar_transaction_id AND t.tenant_id = l.tenant_id
-                        WHERE l.tenant_id = p_tenant_id AND l.order_id = v_order.order_id
-                          AND t.document_number IS NOT NULL AND t.status <> 'CANCELLED') THEN
+                IF v_order.order_id IS NOT NULL AND bps.om_order_is_invoiced(p_tenant_id, v_order.order_id) THEN
                     v_status := 'POSTED_TO_AR';
                 ELSIF v_order.order_id IS NULL AND v_log.posting_id IS NOT NULL THEN
                     v_status := 'ORDER_DELETED';
@@ -225,3 +223,5 @@ BEGIN
         'results',    v_results);
 END;
 $function$;
+REVOKE EXECUTE ON FUNCTION bps.om_standing_orders_post(bigint, date, date, text[], bigint[], date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION bps.om_standing_orders_post(bigint, date, date, text[], bigint[], date) TO authenticated, service_role, bps_dev;

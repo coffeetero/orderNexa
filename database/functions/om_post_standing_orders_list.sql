@@ -9,8 +9,11 @@
 --          POSTED_TO_AR   its order is on an invoice with a number; posting leaves it alone
 --          ORDER_DELETED  posted before but the order was deleted; posting leaves it alone
 --   already_posted = status <> NEW.
+--   item_count = active standing order lines with a quantity above 0 for that date and time (active items).
 --
--- SECURITY DEFINER — bypasses RLS; tenant validated via JWT.
+-- SECURITY DEFINER, on purpose: posting and Post Orders to AR must see which orders are already invoiced, which their
+-- roles cannot read from ar_transactions. So it checks the role itself (read on orders.standing-post,
+-- production.post-to-ar or production.process) and keeps to the caller's data scope.
 -- ============================================================
 
 DROP FUNCTION IF EXISTS bps.om_post_standing_orders_list(bigint, date, text[]);
@@ -27,17 +30,17 @@ STABLE
 SECURITY DEFINER
 SET search_path = bps, public
 AS $$
+DECLARE
+  v_all   boolean;
+  v_scope bigint[];
 BEGIN
-  IF NOT (
-    p_tenant_id::text = ANY (ARRAY(
-      SELECT jsonb_array_elements_text(
-        (NULLIF(current_setting('request.jwt.claims', true), ''))::jsonb
-          -> 'app_metadata' -> 'allowed_tenant_ids'
-      )
-    ))
-  ) THEN
-    RAISE EXCEPTION 'Access denied for tenant %', p_tenant_id;
+  PERFORM bps.fnd_assert_active_tenant(p_tenant_id);
+  IF NOT bps.fnd_is_trusted()
+     AND NOT bps.fnd_has_access_any(ARRAY['orders.standing-post','production.post-to-ar','production.process'], 'R') THEN
+    RAISE EXCEPTION 'You cannot list standing orders for posting' USING ERRCODE = '42501';
   END IF;
+  v_all := bps.fnd_scope_is_all();
+  IF NOT v_all THEN v_scope := COALESCE(bps.fnd_scope_customer_ids(), '{}'); END IF;
   IF p_date_from IS NULL OR p_date_to IS NULL OR p_date_to < p_date_from OR p_date_to - p_date_from > 13 THEN
     RAISE EXCEPTION 'A valid date range of at most 14 days is required';
   END IF;
@@ -55,7 +58,15 @@ BEGIN
              'order_id',        x.order_id,
              'order_number',    x.order_number,
              'department_event', x.department_event,
-             'last_posted_at',  x.last_posted_at)
+             'last_posted_at',  x.last_posted_at,
+             -- active standing order lines with a quantity for that date and time (active items only, as posting)
+             'item_count',      (SELECT count(*) FROM om_standing_orders so
+                                   JOIN fnd_items i ON i.item_id = so.item_id AND i.tenant_id = so.tenant_id AND i.is_active
+                                  WHERE so.tenant_id = p_tenant_id AND so.customer_id = x.customer_id
+                                    AND so.production_dow = (ARRAY['SUN','MON','TUE','WED','THU','FRI','SAT'])[EXTRACT(DOW FROM x.production_date)::int + 1]
+                                    AND so.production_code = x.production_code AND so.is_active AND so.quantity > 0
+                                    AND (so.effective_from IS NULL OR so.effective_from <= x.production_date)
+                                    AND (so.effective_to IS NULL OR so.effective_to >= x.production_date)))
            ORDER BY x.production_date, x.production_code, x.customer_number, x.customer_id)
     FROM (
       SELECT s.*, o.order_id, o.order_number, o.department_event, lg.last_posted_at,
@@ -85,7 +96,8 @@ BEGIN
              AND (so.effective_to IS NULL OR so.effective_to >= d.d::date)
             JOIN fnd_customers c
               ON c.customer_id = so.customer_id AND c.tenant_id = p_tenant_id
-             AND c.is_standing_order AND c.is_active
+             AND c.is_standing_order AND bps.fnd_customer_tree_active(p_tenant_id, c.customer_id)  -- it and its parents active
+             AND (v_all OR c.customer_id = ANY (v_scope))
         ) s
         LEFT JOIN om_standing_order_postings lg
                ON lg.tenant_id = p_tenant_id AND lg.customer_id = s.customer_id
@@ -104,3 +116,5 @@ BEGIN
   ), '[]'::JSONB);
 END;
 $$;
+REVOKE EXECUTE ON FUNCTION bps.om_post_standing_orders_list(bigint, date, date, text[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION bps.om_post_standing_orders_list(bigint, date, date, text[]) TO authenticated, service_role, bps_dev;

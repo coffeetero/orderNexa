@@ -46,6 +46,7 @@ export const PAGE_SIDEBAR: Record<string, { width?: number; inDrawer?: boolean; 
   '/production/process': { inDrawer: true }, // Post Orders to Production dough checklist: slide-out on iPad (owner 2026-12-02)
   '/orders/import': { width: 299, inDrawer: true }, // Email Orders / Upload Orders tabs, 15% wider (owner 2026-12-03); slide-out on iPad
   '/admin/themes': { width: 299, inDrawer: true, ownSidebar: true }, // Themes and its settings only, no Admin settings list (owner 2026-12-03)
+  '/orders/standing-mgmt': { width: 299 }, // standing order customers with their quantity, 15% wider (owner request 2026-12-03)
   '/inventory/labels': { width: 286 }, // Nutrition Labels item list, 10% wider (owner request 2026-11-30)
 };
 
@@ -54,6 +55,8 @@ export const PAGE_RECENTS: Record<string, { type: RecordType; title: string }[]>
   '/orders': [
     { type: 'customer', title: 'Recent customers' },
   ], // the Call Up List sits below, in place of Recent orders (decided 2026-11-27)
+  '/orders/standing': [], // no recent lists on Post Standing Orders (owner request 2026-12-03)
+  '/orders/standing-mgmt': [], // the day's standing order customers sit in the sidebar instead (owner request 2026-12-03)
   '/orders/import': [], // no recent lists on Import Orders (owner request 2026-12-01)
   '/inventory/recipes': [], // the recipe list sits in the sidebar instead
   '/inventory/item-profile': [], // so does the item list

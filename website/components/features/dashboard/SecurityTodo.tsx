@@ -14,11 +14,14 @@ export interface SecuritySignal {
   event_id?: number; customer_name?: string | null; attempted_by?: string | null; created_at?: string; is_active_here?: boolean;
 }
 
+/** Fired after an alert is acted on, so the sidebar and the envelope reload. */
+export const TODOS_CHANGED = 'bps:todos-changed';
+
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
 const place = (s: SecuritySignal) => [s.city, s.region, s.country].filter(Boolean).join(', ');
 
 /**
- * One security To-Do on the Dashboard: a staff member inactive for N working days, or using BPS from a new place.
+ * One security alert (in the dialog opened from the sidebar Warnings or the envelope): a staff member inactive for N working days, or using BPS from a new place.
  * Buttons act through /api/todos/act. A signal about the reader themselves (only when nobody else manages users) shows
  * without buttons: nobody can clear their own.
  */
@@ -42,6 +45,7 @@ export function SecurityTodo({ tenantId, signal: s }: { tenantId: number; signal
         await post('/api/todos/act', { tenant_id: tenantId, user_id: s.user_id, action, city: s.city, region: s.region, country: s.country, event_id: s.event_id });
       }
       if (reuse && action === 'DEACTIVATE') await post('/api/admin/users/release', { tenant_id: tenantId, user_id: s.user_id });
+      window.dispatchEvent(new Event(TODOS_CHANGED));
       router.refresh();
     } catch (e) { setError((e as Error).message); setBusy(null); setConfirming(false); }
   }

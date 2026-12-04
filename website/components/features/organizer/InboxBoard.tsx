@@ -92,7 +92,7 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
     if (m.message_status === 'NEW' && page?.can_edit) change(m.inbox_message_id, { message_status: 'READ' }, true);
   }, [change, page?.can_edit]);
 
-  // the envelope and the Dashboard open a message: /organizer/inbox?message=id (in For me; else All)
+  // the envelope opens a message: /organizer/inbox?message=id (in For me; else All)
   useDeepLinkId('message', page !== null, async (id) => {
     let m = page?.messages.find((x) => x.inbox_message_id === id);
     if (!m) {
