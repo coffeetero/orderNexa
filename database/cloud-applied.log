@@ -303,3 +303,5 @@
 2026-12-04 02:22:27Z  5f1eb4f  OK      database/functions/om_standing_order_customers_get.sql
 2026-12-04 02:22:28Z  5f1eb4f  OK      database/functions/om_post_standing_orders_list.sql
 2026-12-04 02:22:29Z  5f1eb4f  OK      database/functions/om_standing_orders_post.sql
+2026-12-04 04:16:35Z  2aab362  OK      database/functions/om_orders_get_v2.sql
+2026-12-04 04:16:36Z  2aab362  OK      database/functions/om_orders_find.sql
