@@ -214,7 +214,7 @@ export function ItemSetupAdmin({ tenantId, section }: { tenantId: number; sectio
         {loaded && ro && <p className="border-b bg-muted px-3 py-2 text-nav text-muted-foreground">You can view these. Changing them needs Application Settings or Item Management access.</p>}
         <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
           <Input type="search" placeholder={meta.search} aria-label={meta.search} className="h-8 w-56" value={q} onChange={(e) => setQ(e.target.value)} />
-          {needSetting > 0 && <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-note leading-4 font-semibold text-warning">{needSetting} in use need setting</span>}
+          {needSetting > 0 && <span className="rounded-full bg-warning/10 px-2.5 py-0.5 text-note leading-4 font-semibold text-warning">{needSetting} in use need setting</span>}
           <label className="flex items-center gap-1.5 text-nav text-muted-foreground"><Checkbox checked={showOff} onCheckedChange={(v) => setShowOff(v === true)} />Show inactive</label>
           <span className="flex-1" />
           <Button size="sm" variant="outline" disabled={ro} onClick={add}>+ {meta.add}</Button>

@@ -100,12 +100,12 @@ export const COLOR_NAMES: Record<CalendarColor, string> = {
 
 /** Token classes per calendar colour: dot/fill, soft background, left bar, border. Written out so Tailwind keeps them. */
 export const COLOR_CLASS: Record<CalendarColor, { dot: string; soft: string; bar: string; border: string }> = {
-  accent: { dot: 'bg-primary', soft: 'bg-primary/15', bar: 'border-l-primary', border: 'border-primary' },
-  blue: { dot: 'bg-info', soft: 'bg-info/15', bar: 'border-l-info', border: 'border-info' },
-  green: { dot: 'bg-success', soft: 'bg-success/15', bar: 'border-l-success', border: 'border-success' },
-  amber: { dot: 'bg-warning', soft: 'bg-warning/15', bar: 'border-l-warning', border: 'border-warning' },
-  red: { dot: 'bg-destructive', soft: 'bg-destructive/15', bar: 'border-l-destructive', border: 'border-destructive' },
-  gray: { dot: 'bg-muted-foreground', soft: 'bg-muted-foreground/15', bar: 'border-l-muted-foreground', border: 'border-muted-foreground' },
+  accent: { dot: 'bg-primary', soft: 'bg-primary/10', bar: 'border-l-primary', border: 'border-primary' },
+  blue: { dot: 'bg-info', soft: 'bg-info/10', bar: 'border-l-info', border: 'border-info' },
+  green: { dot: 'bg-success', soft: 'bg-success/10', bar: 'border-l-success', border: 'border-success' },
+  amber: { dot: 'bg-warning', soft: 'bg-warning/10', bar: 'border-l-warning', border: 'border-warning' },
+  red: { dot: 'bg-destructive', soft: 'bg-destructive/10', bar: 'border-l-destructive', border: 'border-destructive' },
+  gray: { dot: 'bg-muted-foreground', soft: 'bg-muted-foreground/10', bar: 'border-l-muted-foreground', border: 'border-muted-foreground' },
 };
 
 /** 'HH:MM' → minutes after midnight. */

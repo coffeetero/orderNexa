@@ -11,9 +11,9 @@ import type { Customer } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 const statusConfig = {
-  active: { label: 'Active', className: 'bg-success/12 text-success border-success/25' },
+  active: { label: 'Active', className: 'bg-success/10 text-success border-success/25' },
   inactive: { label: 'Inactive', className: 'bg-muted text-muted-foreground border-border' },
-  suspended: { label: 'Suspended', className: 'bg-destructive/12 text-destructive border-destructive/25' },
+  suspended: { label: 'Suspended', className: 'bg-destructive/10 text-destructive border-destructive/25' },
 };
 
 interface CustomersTableProps {

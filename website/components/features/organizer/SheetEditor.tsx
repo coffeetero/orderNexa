@@ -163,7 +163,7 @@ export function SheetEditor({ tenantId, sheetId }: { tenantId: number; sheetId: 
         {meta && !meta.is_owner && meta.owner_name && <span className="text-data leading-4 text-muted-foreground">Owner: {meta.owner_name}</span>}
         <div className="ml-auto flex items-center gap-2">
           {message && <span role={message.error ? 'alert' : 'status'} className={`text-data leading-4 ${message.error ? 'text-destructive' : 'text-muted-foreground'}`}>{message.text}</span>}
-          {dirty && !message?.error && <span className="text-data leading-4 text-amber-700 dark:text-amber-400">Unsaved changes</span>}
+          {dirty && !message?.error && <span className="text-data leading-4 text-warning">Unsaved changes</span>}
           <Button size="sm" variant="ghost" onClick={() => setShowHelp((v) => !v)}>BPS functions</Button>
           <Button size="sm" variant="outline" onClick={print} disabled={!meta}>Print</Button>
           <Button size="sm" variant="outline" onClick={exportXlsx} disabled={!meta}>Export .xlsx</Button>
@@ -173,7 +173,7 @@ export function SheetEditor({ tenantId, sheetId }: { tenantId: number; sheetId: 
         </div>
       </div>
       {confirmClose && (
-        <div role="alertdialog" aria-label="Unsaved changes" className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-nav dark:border-amber-700 dark:bg-amber-950/40">
+        <div role="alertdialog" aria-label="Unsaved changes" className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning-soft p-2 text-nav">
           <span>This sheet has unsaved changes.</span>
           <Button size="sm" onClick={saveAndClose} disabled={busy || !meta?.sheet_name.trim()}>Save and close</Button>
           <Button size="sm" variant="outline" onClick={goToList}>Close without saving</Button>

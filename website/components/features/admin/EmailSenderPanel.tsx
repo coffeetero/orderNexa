@@ -49,7 +49,7 @@ export function EmailSenderPanel({ tenantId, notify }: { tenantId: number; notif
           <div>
             Emails to customers come from <span className="font-medium">{saved.tenant_name}</span>{' '}
             <span className="text-muted-foreground">&lt;{saved.email_from_address ?? 'system address'}&gt;</span>
-            {saved.email_reply_to ? <> · replies go to <span className="text-muted-foreground">{saved.email_reply_to}</span></> : <span className="text-amber-700 dark:text-amber-400"> · no reply address</span>}
+            {saved.email_reply_to ? <> · replies go to <span className="text-muted-foreground">{saved.email_reply_to}</span></> : <span className="text-warning"> · no reply address</span>}
           </div>
           <Button size="sm" variant="outline" onClick={() => setEdit({ from: saved.email_from_address ?? '', replyTo: saved.email_reply_to ?? '' })}>Change</Button>
         </div>

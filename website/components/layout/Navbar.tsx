@@ -79,7 +79,7 @@ export function Navbar() {
             <Link
               key={link.label}
               href={link.href}
-              className="text-nav font-medium text-foreground/65 hover:text-foreground transition-colors duration-200"
+              className="text-nav font-medium text-foreground/70 hover:text-foreground transition-colors duration-200"
             >
               {link.label}
             </Link>

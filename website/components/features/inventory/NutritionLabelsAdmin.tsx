@@ -62,7 +62,7 @@ const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 
 function StatusPill({ status }: { status: Status }) {
   return (
     <span className={cn('rounded px-1.5 py-0.5 text-note font-medium',
-      status === 'APPROVED' ? 'bg-primary/15 text-primary' : status === 'DRAFT' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
+      status === 'APPROVED' ? 'bg-primary/10 text-primary' : status === 'DRAFT' ? 'bg-warning/10 text-warning' : 'text-muted-foreground')}>
       {STATUS_LABEL[status]}
     </span>
   );
@@ -208,7 +208,7 @@ export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
                   <StatusPill status={detail.profile?.status ?? 'NONE'} />{' '}
                   {detail.profile?.status === 'APPROVED' && `by ${detail.profile.approved_by_name ?? '—'} on ${localDate(detail.profile.approved_at)}`}
                   {detail.profile && detail.profile.status !== 'APPROVED' && `saved ${localDate(detail.profile.updated_at)}${detail.profile.updated_by_name ? ` by ${detail.profile.updated_by_name}` : ''}`}
-                  {dirty && <span className="ml-2 text-amber-700 dark:text-amber-400">Unsaved changes</span>}
+                  {dirty && <span className="ml-2 text-warning">Unsaved changes</span>}
                 </p>
               </div>
               {detail.can_write && <Button size="sm" onClick={save} disabled={busy || !dirty}>Save Draft</Button>}

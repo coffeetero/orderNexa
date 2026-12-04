@@ -85,8 +85,8 @@ export function ContactView({ tenantId, contact: c, canEdit, canDelete, onEdit, 
           <h2 className="flex items-center gap-2 text-title font-semibold">
             <span className="truncate">{c.full_name}</span>
             <button type="button" disabled={!canEdit || busy} onClick={toggleFavorite} title={c.is_favorite ? 'Remove from favourites' : 'Add to favourites'}
-              aria-label={c.is_favorite ? 'Remove from favourites' : 'Add to favourites'} className="text-muted-foreground hover:text-amber-500 disabled:opacity-50">
-              <Star className={cn('h-5 w-5', c.is_favorite && 'fill-amber-400 text-amber-500')} />
+              aria-label={c.is_favorite ? 'Remove from favourites' : 'Add to favourites'} className="text-muted-foreground hover:text-warning disabled:opacity-50">
+              <Star className={cn('h-5 w-5', c.is_favorite && 'fill-warning text-warning')} />
             </button>
           </h2>
           {c.nickname && <p className="text-nav text-muted-foreground">“{c.nickname}”</p>}
@@ -178,7 +178,7 @@ export function ContactView({ tenantId, contact: c, canEdit, canDelete, onEdit, 
         {(c.timeline ?? []).length === 0 ? <p className="text-nav text-muted-foreground">No notes yet.</p> : (
           <ul className="space-y-2">
             {(c.timeline ?? []).map((n) => (
-              <li key={n.note_id} className={cn('rounded-md border p-2 text-nav', n.is_pinned && 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30')}>
+              <li key={n.note_id} className={cn('rounded-md border p-2 text-nav', n.is_pinned && 'border-warning/40 bg-warning-soft')}>
                 <div className="mb-1 flex items-center gap-2 text-data leading-4 text-muted-foreground">
                   <span>{n.author_name} · {fmt(n.created_at)}</span>
                   {canEdit && (

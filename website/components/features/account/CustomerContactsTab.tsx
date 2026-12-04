@@ -42,7 +42,7 @@ const SYSTEM_CONFIG: Record<'ADDRESSES' | 'OTHER_CONTACTS', {
   },
   OTHER_CONTACTS: {
     icon: PhoneCall,
-    color: 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300',
+    color: 'bg-muted text-muted-foreground',
     description: 'Legacy contact data — review and update',
   },
 };
@@ -149,13 +149,11 @@ function deriveCardName(department: string, jobTitle: string) {
 
 const AVATAR_COLORS = [
   'bg-info-soft text-info',
-  'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300',
+  'bg-primary/10 text-primary',
   'bg-destructive/10 text-destructive',
   'bg-warning-soft text-warning',
   'bg-success-soft text-success',
-  'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300',
-  'bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300',
-  'bg-pink-100 text-pink-700 dark:bg-pink-950/50 dark:text-pink-300',
+  'bg-muted text-muted-foreground',
 ];
 
 function avatarColor(name: string) {
@@ -176,7 +174,7 @@ function GeocodeStatus({ status, formattedAddress }: { status?: string; formatte
   if (status === 'PENDING')      return <p className="mt-0.5 text-note text-warning">Pending geocoding…</p>;
   if (status === 'PROCESSING')   return <p className="mt-0.5 text-note text-info">Processing…</p>;
   if (status === 'OK')           return <p className="mt-0.5 text-note text-success truncate">{formattedAddress ?? 'Geocoded'}</p>;
-  if (status === 'ZERO_RESULTS') return <p className="mt-0.5 text-note text-orange-600 dark:text-orange-400">Address not found</p>;
+  if (status === 'ZERO_RESULTS') return <p className="mt-0.5 text-note text-warning">Address not found</p>;
   if (status === 'FAILED')       return <p className="mt-0.5 text-note text-destructive">Geocoding failed</p>;
   return null;
 }
@@ -701,11 +699,11 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                     </div>
                     <div className="flex items-center gap-0.5 pt-0.5">
                       <button type="button" title={p.is_primary ? 'Primary' : 'Set as primary'} onClick={() => togglePointPrimary(i)}
-                        className={cn('rounded p-0.5 transition-colors', p.is_primary ? 'text-warning' : 'text-muted-foreground/40 hover:text-amber-400')}>
+                        className={cn('rounded p-0.5 transition-colors', p.is_primary ? 'text-warning' : 'text-muted-foreground/40 hover:text-warning')}>
                         <Star className="h-3.5 w-3.5" fill={p.is_primary ? 'currentColor' : 'none'} />
                       </button>
                       <button type="button" title={p.do_not_contact ? 'Do not contact' : 'Mark as do not contact'} onClick={() => updatePoint(i, { do_not_contact: !p.do_not_contact })}
-                        className={cn('rounded p-0.5 transition-colors', p.do_not_contact ? 'text-destructive' : 'text-muted-foreground/40 hover:text-rose-400')}>
+                        className={cn('rounded p-0.5 transition-colors', p.do_not_contact ? 'text-destructive' : 'text-muted-foreground/40 hover:text-destructive')}>
                         <Ban className="h-3.5 w-3.5" />
                       </button>
                       <button type="button" onClick={() => removePoint(i)} className="rounded p-0.5 text-muted-foreground/40 hover:text-destructive transition-colors">

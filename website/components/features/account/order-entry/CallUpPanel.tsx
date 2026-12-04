@@ -138,7 +138,7 @@ export function CallUpPanel({
                       {codeLabel(o.production_code)} ${Number(o.amount ?? 0).toFixed(2)}
                     </button>
                   ))}
-                  {r.not_posted && <span className="text-amber-700 dark:text-amber-400">not posted</span>}
+                  {r.not_posted && <span className="text-warning">not posted</span>}
                   {r.phone && (
                     <a href={`tel:${r.phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-0.5 hover:underline">
                       <Phone className="h-3 w-3" />{r.phone}
