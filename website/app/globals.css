@@ -218,3 +218,15 @@
     border-radius: 2px;
   }
 }
+
+/* Focus ring (owner decision 2026-12-03): the field that has the cursor gets a 2px outline in the theme's focus colour
+   (--ring), drawn over its own border so nothing moves or overlaps the next cell. Outside every layer and more specific
+   than the per-component focus utilities (outline-none, ring-0), so every page inherits it. A box that wraps an input with
+   its border (data-focus-box, e.g. EntityComboBox) is outlined as a whole instead of the input inside it. Buttons keep
+   their keyboard-only ring. */
+:root :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']), select, textarea, button[role='combobox']):focus-visible:not([data-focus-box] *),
+:root [data-focus-box]:focus-within {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -1px;
+  box-shadow: none;
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { EntityComboBox } from '@/components/bps/EntityComboBox';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -37,6 +37,7 @@ export interface DepartmentEventOption {
   amount: number;
   is_new: boolean;
   import_status?: string | null;
+  invoice_number?: string | null;
 }
 
 /** Centred label for the read-only Invoice No. / Order Number boxes (same row height as the other labels). */
@@ -78,6 +79,8 @@ interface OrderHeaderRowProps {
   /** Read only, on the Customer line (owner 2026-12-01): the order number, and the invoice number or its state. */
   orderNumber: string;
   invoiceLabel: string;
+  /** The "/" command popup, shown under the Customer box. */
+  customerCommands?: ReactNode;
   invoiceIssued: boolean;
 }
 
@@ -130,6 +133,7 @@ export function OrderHeaderRow({
   onFieldChange,
   orderNumber,
   invoiceLabel,
+  customerCommands,
   invoiceIssued,
 }: OrderHeaderRowProps) {
   const maxProductionDate = addDays(draft.order_date || draft.production_date, 7);
@@ -169,15 +173,18 @@ export function OrderHeaderRow({
       maximumFractionDigits: 2,
     }).format(amount);
 
+  // Existing orders: invoice no. (once issued) and amount.
   const getDepartmentEventAmount = (option: DepartmentEventOption) =>
-    option.is_new || option.order_id === null ? undefined : formatMoney(option.amount);
+    option.is_new || option.order_id === null
+      ? undefined
+      : `${option.invoice_number ? `Inv ${option.invoice_number}   ` : ''}${formatMoney(option.amount)}`;
 
   return (
     <div className="border-b border-border/60 bg-card px-3 py-2">
       {/* Single row: Customer + production slot (+ optional toolbar) */}
         <div className="flex flex-wrap items-end gap-2">
         {/* Customer */}
-        <div className="flex flex-col gap-1 flex-[1.2_1_173px] min-w-[130px]">
+        <div className="relative flex flex-col gap-1 flex-[1.2_1_173px] min-w-[130px]">
           <Label htmlFor="customer-select" className="text-xs font-semibold text-muted-foreground tracking-wide">
             Customer
           </Label>
@@ -205,7 +212,7 @@ export function OrderHeaderRow({
               customerIdsWithOrders?.has(c.customer_id) || (topIdsWithOrders.has(c.customer_id) && !c.customer_parent_id)
                 ? 'text-sky-700 dark:text-sky-300'
                 : undefined}
-            placeholder="Search number or name…"
+            placeholder="Search number or name… (/ for commands)"
             disabled={isLoadingCustomers}
             loading={isLoadingCustomers}
             autoFocus
@@ -217,6 +224,7 @@ export function OrderHeaderRow({
             inputRef={customerInputRef}
             triggerId="customer-select"
           />
+          {customerCommands}
         </div>
 
         {/* Department/Event */}
@@ -242,7 +250,8 @@ export function OrderHeaderRow({
               `${option.order_number ?? ''} ${option.department_event} ${option.total_quantity} ${option.amount}`
             }
             getParentId={() => null}
-            getSortKey={(option) => option.department_event}
+            getSortKey={(option) => `${option.is_new ? '1' : '0'}|${option.department_event}`}
+            contentClassName="right-auto w-max min-w-full max-w-[480px]"
             placeholder="Dept/Event"
             disabled={!draft.customer_id}
             loading={isLoadingDepartmentEvents}

@@ -44,9 +44,12 @@ function CellInput({
   onEnter,
   onTab,
   inputRef,
+  align = 'right',
 }: {
   value: number;
   decimals?: number;
+  /** Money stays right-aligned; other numbers (Qty) are centered. */
+  align?: 'right' | 'center';
   blankZero?: boolean;
   onChange: (n: number) => void;
   onEnter?: () => void;
@@ -71,8 +74,9 @@ function CellInput({
       ref={inputRef}
       type="number"
       className={cn(
-        'w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-right',
-        'text-xs tabular-nums font-medium text-foreground',
+        'w-full rounded border border-transparent bg-transparent px-1 py-0.5',
+        align === 'center' ? 'text-center' : 'text-right',
+        'text-[10pt] tabular-nums font-medium text-foreground',
         'focus:border-primary focus:bg-background focus:outline-none focus:ring-0',
         'hover:border-border',
         '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
@@ -149,7 +153,7 @@ function PrepFeeCell({
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); (e.target as HTMLInputElement).blur(); } }}
         className={cn(
-          'w-16 rounded border px-1 py-0.5 text-right text-xs tabular-nums',
+          'w-16 rounded border px-1 py-0.5 text-right text-[10pt] tabular-nums',
           'focus:border-primary focus:bg-background focus:outline-none',
           typed ? 'border-info/50 bg-info-soft font-semibold text-info'
             : needsFee ? 'border-warning bg-warning-soft text-foreground'
@@ -207,7 +211,7 @@ export function PrepOptionsDropdown({
           type="button"
           className={cn(
             'flex h-7 w-36 max-w-36 min-w-36 items-center justify-between gap-1 rounded border border-input bg-background px-2',
-            'text-left text-xs text-foreground shadow-sm transition-colors hover:bg-muted/40',
+            'text-left text-[10pt] text-foreground shadow-sm transition-colors hover:bg-muted/40',
             'focus:outline-none focus:ring-1 focus:ring-primary',
             disabled && 'cursor-not-allowed bg-muted/40 text-muted-foreground opacity-60 hover:bg-muted/40',
           )}
@@ -290,18 +294,18 @@ export function OrderLineGrid({
 
   return (
     <div className="flex-1 overflow-auto rounded-lg border border-border/60">
-      <table className="w-full border-collapse text-xs">
+      <table className="w-full border-collapse text-[10pt]">
         <thead>
           <tr className="bg-muted/50 border-b border-border/60">
             <th className="px-2 py-1.5 text-left font-semibold text-muted-foreground whitespace-nowrap w-20">Item No.</th>
             <th className="px-2 py-1.5 text-left font-semibold text-muted-foreground">Item Description</th>
-            <th className="px-2 py-1.5 text-center font-semibold text-muted-foreground w-14">Unit</th>
             <th className="px-2 py-1.5 text-left font-semibold text-muted-foreground w-40 min-w-40 max-w-40">Prep Options</th>
-            <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-20">Quantity</th>
-            <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-20">Price</th>
-            <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-20">Discnt</th>
-            <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-24">Prep Fee</th>
-            <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground w-24">Total</th>
+            <th className="px-2 py-1.5 text-center font-semibold text-muted-foreground w-20">Qty</th>
+            <th className="px-2 py-1.5 text-center font-semibold text-muted-foreground w-14">UOM</th>
+            <th className="px-2 py-1.5 !text-right font-semibold text-muted-foreground w-20">Unit<br />Price</th>
+            <th className="px-2 py-1.5 !text-right font-semibold text-muted-foreground w-20">Discnt</th>
+            <th className="px-2 py-1.5 !text-right font-semibold text-muted-foreground w-24">Prep Fee</th>
+            <th className="px-2 py-1.5 !text-right font-semibold text-muted-foreground w-24">Total</th>
             <th className="w-7" aria-label="Remove" />
             <th className="px-1 py-1.5 text-center font-semibold text-muted-foreground w-12">Sample</th>
           </tr>
@@ -311,7 +315,7 @@ export function OrderLineGrid({
             <tr>
               <td
                 colSpan={11}
-                className="py-8 text-center text-xs text-muted-foreground italic"
+                className="py-8 text-center text-[10pt] text-muted-foreground italic"
               >
                 No items added yet. Use the search above to add items.
               </td>
@@ -332,22 +336,19 @@ export function OrderLineGrid({
                     : line.copied ? 'bg-sky-50 hover:bg-sky-100/70 dark:bg-sky-950/40' : 'hover:bg-muted/20',
                 )}
               >
-                <td className="px-2 py-1 font-mono text-muted-foreground whitespace-nowrap">
+                <td className="px-2 py-1 text-center font-mono text-muted-foreground whitespace-nowrap">
                   {line.item_number}
                 </td>
 
                 <td className="px-2 py-1 font-medium text-foreground">
                   {line.item_description}
                   {line.copied && (
-                    <span className="ml-1.5 text-[9px] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300" title="Copied from a previous order; changing the quantity clears this">
+                    <span className="ml-1.5 text-[10pt] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300" title="Copied from a previous order; changing the quantity clears this">
                       copied
                     </span>
                   )}
                 </td>
 
-                <td className="px-2 py-1 text-center text-muted-foreground whitespace-nowrap">
-                  {item?.unit_of_sale ?? ''}
-                </td>
                 <td className="w-40 min-w-40 max-w-40 px-1 py-0.5">
                   <PrepOptionsDropdown
                     idBase={`prep-${line.tempId}`}
@@ -358,7 +359,7 @@ export function OrderLineGrid({
                   />
                   {unpriced.length > 0 && (
                     <div
-                      className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold leading-3 text-warning"
+                      className="mt-0.5 flex items-center gap-1 text-[10pt] font-semibold leading-4 text-warning"
                       title={`${unpriced.join(', ')}: not in this customer's pricing books`}
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />
@@ -371,6 +372,7 @@ export function OrderLineGrid({
                   <CellInput
                     value={line.quantity}
                     decimals={0}
+                    align="center"
                     inputRef={(el) => registerGridCell(line.tempId, 'qty', el)}
                     onChange={(v) => onLineUpdate(line.tempId, { quantity: v })}
                     onEnter={() => {
@@ -380,6 +382,10 @@ export function OrderLineGrid({
                       // handled by browser tab naturally
                     }}
                   />
+                </td>
+
+                <td className="px-2 py-1 text-center text-muted-foreground whitespace-nowrap">
+                  {item?.unit_of_sale ?? ''}
                 </td>
 
                 <td className="px-1 py-0.5">
@@ -459,14 +465,15 @@ export function OrderLineGrid({
         {lines.length > 0 && (
           <tfoot>
             <tr className="border-t border-border/60 bg-muted/30 font-semibold">
-              <td colSpan={4} className="px-2 py-1.5 text-xs text-muted-foreground">
+              <td colSpan={3} className="px-2 py-1.5 text-muted-foreground">
                 {lines.length} {lines.length === 1 ? 'item' : 'items'}
               </td>
-              <td className="px-2 py-1.5 text-right tabular-nums text-xs">{totals.qty}</td>
+              <td className="px-2 py-1.5 text-center tabular-nums">{totals.qty}</td>
               <td className="px-2 py-1.5" />
               <td className="px-2 py-1.5" />
-              <td className="px-2 py-1.5 text-right tabular-nums text-xs">${totals.prep.toFixed(2)}</td>
-              <td className="px-2 py-1.5 text-right tabular-nums text-sm font-bold text-foreground">
+              <td className="px-2 py-1.5" />
+              <td className="px-2 py-1.5 text-right tabular-nums">${totals.prep.toFixed(2)}</td>
+              <td className="px-2 py-1.5 text-right tabular-nums font-bold text-foreground">
                 ${totals.amount.toFixed(2)}
               </td>
               <td />

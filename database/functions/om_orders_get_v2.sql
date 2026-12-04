@@ -21,7 +21,11 @@
 --
 -- Customer type: DEPARTMENT customers are looked up via their parent (their orders are stored there, om_orders_save);
 -- an ACCOUNT or SITE by its own customer_id.
+-- p_account_family (list only): with a customer, list the orders of its whole account family instead: every customer
+-- sharing its top_customer_id (the account, its departments and its sites). Order Entry › Search existing orders uses it.
 -- ============================================================
+
+DROP FUNCTION IF EXISTS bps.om_orders_get_v2(bigint, bigint, bigint, date, date, text, boolean, boolean, boolean);
 
 CREATE OR REPLACE FUNCTION bps.om_orders_get_v2(
     p_tenant_id              bigint,
@@ -32,7 +36,8 @@ CREATE OR REPLACE FUNCTION bps.om_orders_get_v2(
     p_production_code        text    DEFAULT NULL,
     p_return_headers_only    boolean DEFAULT true,
     p_return_actives_only    boolean DEFAULT true,
-    p_department_events_only boolean DEFAULT false
+    p_department_events_only boolean DEFAULT false,
+    p_account_family         boolean DEFAULT false
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -42,6 +47,7 @@ AS $function$
 DECLARE
     v_result                   JSONB;
     v_lookup_customer_id       BIGINT;
+    v_top_customer_id          BIGINT;
     v_production_code          TEXT;
     v_default_department_event TEXT := 'ORDER';
 BEGIN
@@ -153,8 +159,9 @@ BEGIN
         SELECT
             CASE WHEN UPPER(TRIM(customer_type)) = 'DEPARTMENT' AND customer_parent_id IS NOT NULL
                  THEN customer_parent_id ELSE customer_id END,
-            COALESCE(NULLIF(UPPER(TRIM(customer_name)), ''), 'ORDER')
-          INTO v_lookup_customer_id, v_default_department_event
+            COALESCE(NULLIF(UPPER(TRIM(customer_name)), ''), 'ORDER'),
+            COALESCE(top_customer_id, customer_id)
+          INTO v_lookup_customer_id, v_default_department_event, v_top_customer_id
           FROM fnd_customers
          WHERE tenant_id = p_tenant_id AND customer_id = p_customer_id;
     END IF;
@@ -207,7 +214,12 @@ BEGIN
         FROM om_orders o
         LEFT JOIN fnd_customers c ON c.customer_id = o.customer_id AND c.tenant_id = o.tenant_id
        WHERE o.tenant_id = p_tenant_id
-         AND (v_lookup_customer_id IS NULL OR o.customer_id = v_lookup_customer_id)
+         AND (v_lookup_customer_id IS NULL
+              OR (NOT p_account_family AND o.customer_id = v_lookup_customer_id)
+              OR (p_account_family AND o.customer_id IN (
+                      SELECT f.customer_id FROM fnd_customers f
+                       WHERE f.tenant_id = p_tenant_id
+                         AND (f.customer_id = v_top_customer_id OR f.top_customer_id = v_top_customer_id))))
          AND (p_production_date_from IS NULL OR o.production_date >= p_production_date_from)
          AND (p_production_date_to   IS NULL OR o.production_date <= p_production_date_to)
          AND (v_production_code IS NULL OR o.production_code = v_production_code)
@@ -218,3 +230,5 @@ BEGIN
     RETURN COALESCE(v_result, '[]'::JSONB);
 END;
 $function$;
+REVOKE EXECUTE ON FUNCTION bps.om_orders_get_v2(bigint, bigint, bigint, date, date, text, boolean, boolean, boolean, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION bps.om_orders_get_v2(bigint, bigint, bigint, date, date, text, boolean, boolean, boolean, boolean) TO authenticated, service_role;

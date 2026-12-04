@@ -47,6 +47,7 @@ import { OrderPickSheet } from './OrderPickSheet';
 import { CallUpPanel, type CallUpOrder, type CallUpRow } from './CallUpPanel';
 import { ImportsWaitingPanel } from './ImportsWaitingPanel';
 import { CopyOrderSheet, type CopyPick } from './CopyOrderSheet';
+import { CustomerCommandPopup, type CustomerCommand } from './CustomerCommands';
 
 function normalizeOrderHeaderRow(raw: Record<string, unknown>): OrderHeaderListRow | null {
   const order_id = Number(raw.order_id);
@@ -96,7 +97,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return typeof error === 'string' && error.trim().length > 0 ? error : fallback;
 }
 
-type OrderPickMode = 'customer-scoped' | 'global-search';
+type OrderPickMode = 'customer-scoped' | 'global-search' | 'find';
 
 function localToday(): string {
   const now = new Date();
@@ -531,7 +532,7 @@ export function OrderEntryForm({
   ]);
 
   const fetchOrderHeaders = useCallback(
-    async (customerId: number | null, productionCode?: string): Promise<OrderHeaderListRow[]> => {
+    async (customerId: number | null, productionCode?: string, accountFamily = false): Promise<OrderHeaderListRow[]> => {
       if (!tenantId || !draft.production_date) return [];
 
       const qs = new URLSearchParams({
@@ -544,6 +545,7 @@ export function OrderEntryForm({
       if (code) qs.set('production_code', code);
       if (customerId !== null) {
         qs.set('customer_id', String(customerId));
+        if (accountFamily) qs.set('account_family', 'true');
       }
 
       const response = await fetch(`/api/orders?${qs}`);
@@ -628,6 +630,7 @@ export function OrderEntryForm({
         amount: r.amount ?? 0,
         is_new: false,
         import_status: r.import_status ?? null,
+        invoice_number: r.invoice_number ?? null,
       }));
       const withOrders = new Set(existingOptions.map((o) => o.department_event));
       const recentOptions: DepartmentEventOption[] = Array.from(new Set(
@@ -649,7 +652,8 @@ export function OrderEntryForm({
         if (!name || withOrders.has(name) || recentOptions.some((o) => o.department_event === name)) continue;
         recentOptions.push({ id: `new:${name}`, order_id: null, order_number: null, department_event: name, total_quantity: 0, amount: 0, is_new: true });
       }
-      setDepartmentEventOptions([...existingOptions, ...recentOptions].sort((a, b) => a.department_event.localeCompare(b.department_event)));
+      // The day's existing orders first, then the other departments/events, each alphabetically.
+      setDepartmentEventOptions([...existingOptions, ...recentOptions].sort((a, b) => Number(a.is_new) - Number(b.is_new) || a.department_event.localeCompare(b.department_event)));
     } catch {
       // silently ignore — the field still takes typed text
     } finally {
@@ -720,8 +724,9 @@ export function OrderEntryForm({
     setOrderPickOpen(true);
     setIsLoadingOrderPickCandidates(true);
     try {
-      // Search uses the selected production slot: date + production code.
-      const rows = await fetchOrderHeaders(null);
+      // Search uses the selected production slot: date + production code; with a customer entered (account,
+      // department or site), only that account's orders (account, departments and sites).
+      const rows = await fetchOrderHeaders(draft.customer_id ?? null, undefined, true);
       if (generation !== orderPickLookupGenerationRef.current) return;
       if (rows.length === 0) {
         setOrderPickCandidates([]);
@@ -742,7 +747,7 @@ export function OrderEntryForm({
         setIsLoadingOrderPickCandidates(false);
       }
     }
-  }, [tenantId, draft.production_date, fetchOrderHeaders, showStatusMessage]);
+  }, [tenantId, draft.production_date, draft.customer_id, fetchOrderHeaders, showStatusMessage]);
 
   const handleOrderPickOpenChange = useCallback((nextOpen: boolean) => {
     if (!nextOpen) {
@@ -1364,6 +1369,43 @@ export function OrderEntryForm({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleClear, handleSave, handleSearchExistingOrders, isSaving]);
 
+  // ── Customer box "/" commands ─────────────────────────────────────────
+  const handleCustomerCommand = useCallback(async (cmd: CustomerCommand) => {
+    if (cmd.kind === 'search') { void handleSearchExistingOrders(); return; }
+    if (cmd.kind === 'clear') { handleClear(); return; }
+    if (cmd.kind === 'slot') {
+      if (warnIfExistingOrderLoaded()) return;
+      if (cmd.date) {
+        const daysAhead = daysAfterToday(cmd.date);
+        handleProductionDateChange(cmd.date);
+        if (daysAhead !== null && daysAhead > 7) return; // the "too far ahead" popup is showing
+      }
+      if (cmd.code) handleProductionCodeChange(cmd.code as ProductionCode);
+      return;
+    }
+    if (!tenantId) return;
+    const open = async () => {
+      const qs = new URLSearchParams({ tenant_id: String(tenantId), kind: cmd.find, number: cmd.number });
+      const json = (await fetch(`/api/orders/find?${qs}`).then((r) => r.json()).catch(() => ({}))) as { data?: unknown; error?: string };
+      const rows = (Array.isArray(json.data) ? json.data : [])
+        .map((r) => normalizeOrderHeaderRow(r as Record<string, unknown>))
+        .filter((r): r is OrderHeaderListRow => r !== null);
+      if (json.error || rows.length === 0) {
+        showStatusMessage({ text: json.error ?? `No order found for ${cmd.number.toUpperCase()}.`, type: 'error' });
+        return;
+      }
+      if (rows.length === 1) {
+        suppressNextSlotLookupRef.current = true;
+        void loadOrderById(rows[0].order_id, { preserveSelectedCustomer: false });
+        return;
+      }
+      setOrderPickMode('find');
+      setOrderPickCandidates(rows);
+      setOrderPickOpen(true);
+    };
+    if (confirmLeave(() => void open())) void open();
+  }, [confirmLeave, handleClear, handleProductionCodeChange, handleProductionDateChange, handleSearchExistingOrders, loadOrderById, showStatusMessage, tenantId, warnIfExistingOrderLoaded]);
+
   // ── Delete ─────────────────────────────────────────────────────────────
 
   const handleDelete = useCallback(async () => {
@@ -1391,6 +1433,9 @@ export function OrderEntryForm({
       setIsSaving(false);
     }
   }, [tenantId, draft.order_id, draft.order_number, router, showStatusMessage]);
+
+  // Invoiced orders are changed at the item level only: no Copy, Sample or Clear Order.
+  const invoiceIssued = Boolean(draft.order_id && draft.invoice_status === 'ISSUED' && draft.invoice_number);
 
   return (
     <div className="flex h-full bg-background overflow-hidden">
@@ -1464,7 +1509,7 @@ export function OrderEntryForm({
             onCustomerAfterSelect={focusDepartmentEvent}
             onSearchExistingOrders={handleSearchExistingOrders}
             onCopyOrder={() => setCopyOpen(true)}
-            copyDisabled={!draft.customer_id || orderPickOpen}
+            copyDisabled={!draft.customer_id || orderPickOpen || invoiceIssued}
             onDepartmentEventInputChange={handleDepartmentEventInputChange}
             onDepartmentEventSelect={handleDepartmentEventSelect}
             onDepartmentEventCommit={handleDepartmentEventCommit}
@@ -1476,7 +1521,15 @@ export function OrderEntryForm({
             onProductionCodeEnter={focusCustomer}
             onFieldChange={setField}
             orderNumber={draft.order_number}
-            invoiceIssued={Boolean(draft.order_id && draft.invoice_status === 'ISSUED' && draft.invoice_number)}
+            invoiceIssued={invoiceIssued}
+            customerCommands={
+              <CustomerCommandPopup
+                inputRef={customerInputRef}
+                screenDate={draft.production_date}
+                codes={productionCodes}
+                onRun={handleCustomerCommand}
+              />
+            }
             invoiceLabel={
               !draft.order_id ? 'New'
                 : draft.invoice_status === 'ISSUED' && draft.invoice_number ? draft.invoice_number
@@ -1514,7 +1567,7 @@ export function OrderEntryForm({
                     size="sm"
                     className="h-9 w-9 p-0"
                     onClick={handleSample}
-                    disabled={isSaving || draft.lines.length === 0}
+                    disabled={isSaving || draft.lines.length === 0 || invoiceIssued}
                     aria-label="Sample: zero line prices"
                   >
                     <Gift className="h-4 w-4" />
@@ -1526,6 +1579,7 @@ export function OrderEntryForm({
                     size="sm"
                     className="h-9 w-9 p-0"
                     onClick={handleRefreshOrder}
+                    disabled={invoiceIssued}
                     aria-label="Clear Order"
                   >
                     <Eraser className="h-4 w-4" />
@@ -1587,6 +1641,10 @@ export function OrderEntryForm({
         loading={isLoadingOrderPickCandidates}
         onNewOrder={handleOrderPickNew}
         onSelect={handleOrderPickSelect}
+        showRowDates={orderPickMode === 'find'}
+        codeLabel={(code) => productionCodes.find((c) => c.value === code)?.label ?? code}
+        productionDate={draft.production_date}
+        productionTime={productionCodes.find((c) => c.value === draft.production_code)?.label ?? draft.production_code}
       />
       <CopyOrderSheet
         open={copyOpen}
