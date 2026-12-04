@@ -159,7 +159,7 @@ export function OrderPickSheet({
             setActiveIndex(-1);
           }}
           placeholder="Search invoice, order, PO, customer or department…"
-          className="h-8 text-sm"
+          className="h-8 text-[10pt]"
           onKeyDown={(event) => {
             if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter'].includes(event.key)) {
               event.stopPropagation();
@@ -213,7 +213,7 @@ export function OrderPickSheet({
                     role="option"
                     aria-selected={active}
                     className={cn(
-                      'w-full py-px pl-6 pr-3 text-left text-sm transition-colors',
+                      'w-full py-px pl-6 pr-3 text-left text-[10pt] transition-colors',
                       active ? 'bg-primary text-primary-foreground' : 'hover:bg-accent/80',
                       'focus:outline-none',
                     )}
@@ -221,14 +221,14 @@ export function OrderPickSheet({
                     onClick={() => onSelect(row)}
                   >
                     <div className="grid grid-cols-[minmax(0,1fr)_5rem_5rem_5.5rem] items-center gap-2 [&>span]:leading-4">
-                      <span className="truncate text-xs font-medium">
+                      <span className="truncate text-[10pt] font-medium">
                         {showRowDates && row.production_date ? `${row.production_date.slice(5, 7)}/${row.production_date.slice(8, 10)} ${codeLabel(row.production_code ?? '')} · ` : ''}
                         {row.department_event || ''}
                         {row.po_number && <span className="opacity-75"> · PO {row.po_number}</span>}
                       </span>
-                      <span className="text-center text-xs tabular-nums">{row.invoice_number || ''}</span>
-                      <span className="text-center text-xs tabular-nums">{row.order_number || `#${row.order_id}`}</span>
-                      <span className="text-right text-sm font-semibold tabular-nums">
+                      <span className="text-center text-[10pt] tabular-nums">{row.invoice_number || ''}</span>
+                      <span className="text-center text-[10pt] tabular-nums">{row.order_number || `#${row.order_id}`}</span>
+                      <span className="text-right text-[10pt] font-semibold tabular-nums">
                         $
                         {Number(row.amount ?? 0).toLocaleString(undefined, {
                           minimumFractionDigits: 2,

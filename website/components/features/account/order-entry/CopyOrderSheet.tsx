@@ -29,7 +29,7 @@ function weekday(iso: string, style: 'long' | 'short'): string {
   return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: style });
 }
 
-const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-[10pt] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const key = (row: OrderHeaderListRow, line: OrderEntryLine) => `${row.order_id}:${line.tempId}`;
 
 interface CopyOrderSheetProps {
@@ -126,7 +126,7 @@ export function CopyOrderSheet({ open, onOpenChange, customerName, productionDat
 
         <div className="flex flex-wrap items-end gap-2 px-4 pb-2 lg:px-3">
           <div className="w-32 space-y-1">
-            <Label htmlFor="copy-when" className="text-xs">Orders from</Label>
+            <Label htmlFor="copy-when" className="text-[10pt] font-semibold text-muted-foreground">Orders from</Label>
             <select id="copy-when" className={selectCls} value={when}
               onChange={(e) => {
                 const v = e.target.value as When;
@@ -140,12 +140,12 @@ export function CopyOrderSheet({ open, onOpenChange, customerName, productionDat
             </select>
           </div>
           <div className="w-36 space-y-1">
-            <Label htmlFor="copy-date" className="text-xs">Production Date</Label>
+            <Label htmlFor="copy-date" className="text-[10pt] font-semibold text-muted-foreground">Production Date</Label>
             <Input id="copy-date" type="date" className="h-9" value={date} max={productionDate}
               onChange={(e) => { setWhen('date'); setDate(e.target.value); }} />
           </div>
           <div className="w-[6.5rem] space-y-1">
-            <Label htmlFor="copy-code" className="text-xs">Code</Label>
+            <Label htmlFor="copy-code" className="text-[10pt] font-semibold text-muted-foreground">Code</Label>
             <select id="copy-code" className={selectCls} value={code} onChange={(e) => setCode(e.target.value)}>
               <option value="">All</option>
               {productionCodes.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -154,7 +154,7 @@ export function CopyOrderSheet({ open, onOpenChange, customerName, productionDat
         </div>
 
         <div className="flex items-center justify-between gap-2 px-4 pb-2 lg:px-3">
-          <span className="text-xs text-muted-foreground">
+          <span className="text-[10pt] text-muted-foreground">
             {groups ? `${nOrders} order${nOrders === 1 ? '' : 's'} · ${dateLabel}` : 'Loading…'}
           </span>
           <Button size="sm" className="h-8 gap-1" disabled={nChecked === 0} onClick={copy}>
@@ -164,7 +164,7 @@ export function CopyOrderSheet({ open, onOpenChange, customerName, productionDat
         </div>
 
         <div className="min-h-0 flex-1 space-y-2 overflow-auto px-4 pb-4 lg:px-3 lg:pb-3">
-          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           {groups?.length === 0 && <p className="rounded-md border border-border/80 px-3 py-3 text-sm text-muted-foreground">No orders for this customer on that date.</p>}
           {groups?.map((g) => {
             const ks = copyableIn(g.orders).map((c) => c.k);
@@ -179,7 +179,7 @@ export function CopyOrderSheet({ open, onOpenChange, customerName, productionDat
                 </label>
                 {g.orders.map(({ row, lines }) => (
                   <div key={row.order_id}>
-                    <div className="truncate border-t border-border/60 px-3 py-0.5 text-xs text-muted-foreground">
+                    <div className="truncate border-t border-border/60 px-3 py-0.5 text-[10pt] text-muted-foreground">
                       <span>
                         {row.order_number || `Order #${row.order_id}`}
                         {row.production_code ? ` · ${row.production_code}` : ''}
@@ -191,12 +191,12 @@ export function CopyOrderSheet({ open, onOpenChange, customerName, productionDat
                       const item = itemById.get(l.item_id);
                       const k = key(row, l);
                       return (
-                        <label key={k} className={cn('grid grid-cols-[3.5rem_minmax(0,1fr)_3rem_1rem] items-center gap-2 border-t border-border/40 px-3 py-0.5 text-xs', !item && 'text-muted-foreground')}>
+                        <label key={k} className={cn('grid grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_1rem] items-center gap-2 border-t border-border/40 px-3 py-0.5 text-[10pt]', !item && 'text-muted-foreground')}>
                           <span className="tabular-nums">{l.item_number}</span>
                           <span className="truncate">
                             <span className={cn(!item && 'line-through')}>{l.item_description}</span>
                             {!item && ' (inactive)'}
-                            {item?.in_pricebook === false && <span className="ml-1.5 text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">no price</span>}
+                            {item?.in_pricebook === false && <span className="ml-1.5 text-[8pt] font-bold uppercase text-warning">no price</span>}
                           </span>
                           <span className="text-right tabular-nums">{l.quantity}</span>
                           <Checkbox aria-label={`Copy ${l.item_description}`} disabled={!item}
