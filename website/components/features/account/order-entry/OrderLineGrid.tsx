@@ -332,7 +332,7 @@ export function OrderLineGrid({
                 className={cn(
                   'border-b border-border/40 transition-colors',
                   isActive
-                    ? 'bg-primary/8 border-l-2 border-l-primary'
+                    ? 'bg-primary/10 border-l-2 border-l-primary'
                     : line.copied ? 'bg-info-soft hover:bg-info/20' : 'hover:bg-muted/20',
                 )}
               >

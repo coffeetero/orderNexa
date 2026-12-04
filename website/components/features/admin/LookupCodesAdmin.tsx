@@ -139,7 +139,7 @@ export function LookupCodesAdmin({ tenantId }: { tenantId: number }) {
               <div className="space-y-1.5 border-b p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="mr-auto text-title font-semibold">{detail.name}</h2>
-                  <span className="rounded-full bg-info/15 px-2.5 py-0.5 text-note leading-4 font-semibold text-info">{detail.multi ? 'Multiple choice' : 'Single choice'}</span>
+                  <span className="rounded-full bg-info/10 px-2.5 py-0.5 text-note leading-4 font-semibold text-info">{detail.multi ? 'Multiple choice' : 'Single choice'}</span>
                 </div>
                 <p className="text-nav text-muted-foreground">
                   <span className="font-semibold text-foreground">{NOTE[detail.kind]}</span> {detail.used_on}{' '}

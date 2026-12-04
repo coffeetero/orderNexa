@@ -247,7 +247,7 @@ export function TopNav({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="ml-1 h-9 border-l border-border px-2 hover:bg-muted" aria-label={`User menu${userName ? `, ${userName}` : ''}`}>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-note leading-4 font-semibold text-primary">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-note leading-4 font-semibold text-primary">
                 {initials(userName) ?? <User className="h-3.5 w-3.5" />}
               </span>
             </Button>

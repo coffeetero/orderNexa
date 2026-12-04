@@ -14,10 +14,10 @@ import { Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const statusConfig = {
-  open: { label: 'Open', className: 'bg-info/12 text-info border-info/25' },
-  partial: { label: 'Partial', className: 'bg-warning/12 text-warning border-warning/25' },
-  paid: { label: 'Paid', className: 'bg-success/12 text-success border-success/25' },
-  overdue: { label: 'Overdue', className: 'bg-destructive/12 text-destructive border-destructive/25' },
+  open: { label: 'Open', className: 'bg-info/10 text-info border-info/25' },
+  partial: { label: 'Partial', className: 'bg-warning/10 text-warning border-warning/25' },
+  paid: { label: 'Paid', className: 'bg-success/10 text-success border-success/25' },
+  overdue: { label: 'Overdue', className: 'bg-destructive/10 text-destructive border-destructive/25' },
 };
 
 export default function AccountInvoicingPage() {
