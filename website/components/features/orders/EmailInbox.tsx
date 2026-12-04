@@ -53,7 +53,7 @@ const STATUS: Record<Status, { label: string; cls: string }> = {
 };
 // Short labels for the sidebar rows
 const SHORT: Record<Status, string> = { READY: 'Ready', ISSUES: 'Issues', APPROVED: 'Approved', REFUSED: 'Rejected', SENDER: 'Sender?', NO_FILE: 'No file', REPLACED: 'Replaced' };
-const Pill = ({ s }: { s: Status }) => <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium ${STATUS[s].cls}`}>{STATUS[s].label}</span>;
+const Pill = ({ s }: { s: Status }) => <span className={`whitespace-nowrap rounded px-2 py-0.5 text-data leading-4 font-medium ${STATUS[s].cls}`}>{STATUS[s].label}</span>;
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -205,19 +205,19 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
     <>
       {canPull && (
         <div className="px-1 pb-1">
-          <Button size="sm" onClick={pull} disabled={busy} className="h-7 w-full gap-1 px-2 text-xs tabular-nums"
+          <Button size="sm" onClick={pull} disabled={busy} className="h-7 w-full gap-1 px-2 text-data leading-4 tabular-nums"
             title="Reads the emails received since the last time they were read">
             <MailPlus className="h-3.5 w-3.5" />{busy ? 'Working…' : pulledAt ? `Get New Emails Since ${sinceLabel(pulledAt)}` : 'Get New Emails'}
           </Button>
         </div>
       )}
-      <label className="mb-1 flex items-center justify-end gap-1.5 border-b-2 border-border px-1 pb-[5px] text-xs text-muted-foreground">
+      <label className="mb-1 flex items-center justify-end gap-1.5 border-b-2 border-border px-1 pb-[5px] text-data leading-4 text-muted-foreground">
         Show Archived <Checkbox checked={showArchived} onCheckedChange={(v) => setShowArchived(v === true)} />
       </label>
-      {message && <p role="status" className={`px-1 pb-1 text-xs ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
+      {message && <p role="status" className={`px-1 pb-1 text-data leading-4 ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       <ul className="max-h-[300px] space-y-px overflow-y-auto">
-        {rows === null && <li className="px-2 py-1 text-xs text-muted-foreground">Loading…</li>}
-        {rows?.length === 0 && <li className="px-2 py-1 text-xs text-muted-foreground">No emails.</li>}
+        {rows === null && <li className="px-2 py-1 text-data leading-4 text-muted-foreground">Loading…</li>}
+        {rows?.length === 0 && <li className="px-2 py-1 text-data leading-4 text-muted-foreground">No emails.</li>}
         {(rows ?? []).map((r) => {
           const errors = r.imports.reduce((n, i) => n + i.error_count, 0);
           const on = active && selected?.inbound_email_id === r.inbound_email_id;
@@ -227,13 +227,13 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
                 className={cn('block w-full rounded px-1.5 py-1 text-left hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', on && 'bg-accent')}>
                 <span className="flex items-center gap-1.5">
                   {r.status === 'SENDER'
-                    ? <span className="min-w-0 flex-1 truncate text-[10pt] font-medium italic text-warning">{r.from_address}</span>
-                    : <span className="min-w-0 flex-1 truncate text-[10pt] font-medium">{r.customer_number ? `${r.customer_number} ` : ''}{r.customer_name ?? r.from_address}</span>}
-                  <span className={`shrink-0 rounded-full px-1.5 text-[10.5px] font-semibold leading-4 ${STATUS[r.status].cls}`}>
+                    ? <span className="min-w-0 flex-1 truncate text-data font-medium italic text-warning">{r.from_address}</span>
+                    : <span className="min-w-0 flex-1 truncate text-data font-medium">{r.customer_number ? `${r.customer_number} ` : ''}{r.customer_name ?? r.from_address}</span>}
+                  <span className={`shrink-0 rounded-full px-1.5 text-note font-semibold leading-4 ${STATUS[r.status].cls}`}>
                     {r.status === 'ISSUES' && errors > 0 ? `${errors} error${errors === 1 ? '' : 's'}` : SHORT[r.status]}
                   </span>
                 </span>
-                <span className="block truncate text-[11px] tabular-nums text-muted-foreground">
+                <span className="block truncate text-note tabular-nums text-muted-foreground">
                   Rcvd {when(r.received_at)} · {r.files.length} file{r.files.length === 1 ? '' : 's'}
                   {r.imports.length > 0 ? ` · ${r.imports.length} import${r.imports.length === 1 ? '' : 's'}` : ''}
                   {r.after_cutoff && <span className="text-destructive"> · after cutoff</span>}{r.archived && ' · archived'}
@@ -250,14 +250,14 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
     <>
       {listTarget ? createPortal(list, listTarget) : null}
       {active && !selected && (
-        <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">Pick an email in the sidebar to see it.</p>
+        <p className="rounded-lg border bg-card p-6 text-center text-nav text-muted-foreground">Pick an email in the sidebar to see it.</p>
       )}
       {active && selected && (
         <Card><CardContent className="space-y-2 p-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <h2 className="text-lg font-medium">{selected.subject || '(no subject)'}</h2>
-              <p className="text-sm text-muted-foreground">
+              <h2 className="text-title font-medium">{selected.subject || '(no subject)'}</h2>
+              <p className="text-nav text-muted-foreground">
                 From {selected.from_address}{selected.to_address ? ` to ${selected.to_address}` : ''}
                 {selected.sent_at ? ` · sent ${when(selected.sent_at)}` : ''} · received {when(selected.received_at)} ·{' '}
                 <button type="button" className="font-medium text-primary hover:underline" onClick={() => setShowText((v) => !v)}>{showText ? 'Hide' : 'Show'} the email text</button>
@@ -268,7 +268,7 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
                   imports not approved yet, so it asks first when there are any. */}
               {confirmDelete === selected.inbound_email_id ? (
                 <>
-                  <span className="self-center text-sm">Archive and remove its {pending} pending import{pending === 1 ? '' : 's'} and their orders? Approved orders stay.</span>
+                  <span className="self-center text-nav">Archive and remove its {pending} pending import{pending === 1 ? '' : 's'} and their orders? Approved orders stay.</span>
                   <Button variant="outline" size="sm" onClick={() => setConfirmDelete(null)} disabled={busy}>Keep</Button>
                   <Button size="sm" onClick={() => archive(selected.inbound_email_id, true)} disabled={busy}>Archive</Button>
                 </>
@@ -286,9 +286,9 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
               )}
             </div>
           </div>
-          {showText && <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/40 p-3 font-sans text-sm">{selected.text_body || '(no text)'}</pre>}
+          {showText && <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/40 p-3 font-sans text-nav">{selected.text_body || '(no text)'}</pre>}
           {selected.customer_id === null && (
-            <div className="space-y-2 rounded-md border border-warning/40 bg-warning-soft/40 px-3 py-2 text-sm">
+            <div className="space-y-2 rounded-md border border-warning/40 bg-warning-soft/40 px-3 py-2 text-nav">
               <p>
                 <span className="font-semibold text-destructive">Rejected: {(selected.issue ?? 'Sender not registered').toLowerCase()}.</span>{' '}
                 Emails from senders who are not registered get no reply and import nothing. Pick the customer to add the sender as an approved contact and
@@ -307,7 +307,7 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
                     />
                   </div>
                   <Button size="sm" disabled={busy || !chosen} onClick={() => registerSender(selRow)}>Add sender and import</Button>
-                  {selRow.suggested_customer && !pick[selRow.inbound_email_id] && <span className="pb-1.5 text-xs text-muted-foreground">Suggested: same domain as {selRow.suggested_customer}</span>}
+                  {selRow.suggested_customer && !pick[selRow.inbound_email_id] && <span className="pb-1.5 text-data leading-4 text-muted-foreground">Suggested: same domain as {selRow.suggested_customer}</span>}
                 </div>
               )}
             </div>
@@ -315,14 +315,14 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
           {selected.checks.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {selected.checks.map((c) => (
-                <span key={c.text} className={`rounded-md px-2.5 py-1 text-xs font-medium ${c.ok ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'}`}>{c.ok ? '✓ ' : '! '}{c.text}</span>
+                <span key={c.text} className={`rounded-md px-2.5 py-1 text-data leading-4 font-medium ${c.ok ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'}`}>{c.ok ? '✓ ' : '! '}{c.text}</span>
               ))}
             </div>
           )}
           {selected.issues.length > 0 && (
             <div className="space-y-1">
-              <h3 className="text-sm font-medium">Issues</h3>
-              <ul className="space-y-0.5 text-[13px]">
+              <h3 className="text-nav font-medium">Issues</h3>
+              <ul className="space-y-0.5 text-data">
                 {selected.issues.map((i) => (
                   <li key={i.text} className={i.severity === 'ERROR' ? 'text-destructive' : 'text-warning'}>{i.severity === 'ERROR' ? '✕ ' : '! '}{i.text}</li>
                 ))}
@@ -331,10 +331,10 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
           )}
           <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,1fr)]">
             <div className="space-y-1.5">
-              <h3 className="text-sm font-medium">Imports from this email</h3>
+              <h3 className="text-nav font-medium">Imports from this email</h3>
               <div className="overflow-x-auto rounded-md border">
-                <table className="w-full text-[13px]">
-                  <thead className="bg-muted/50 text-left text-xs text-muted-foreground"><tr>
+                <table className="w-full text-data">
+                  <thead className="bg-muted/50 text-left text-data leading-4 text-muted-foreground"><tr>
                     <th className={th}>Production</th><th className={th}>Delivery</th><th className={`${th} text-right`}>Orders</th><th className={`${th} text-right`}>Rows</th>
                     <th className={`${th} text-right`}>Qty</th><th className={`${th} text-right`}>Total</th><th className={th}>Status</th><th className={th}>View</th>
                   </tr></thead>
@@ -347,7 +347,7 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
                         <td className="px-2 py-1 text-right">{i.row_count}</td>
                         <td className="px-2 py-1 text-right">{qty(i.quantity)}</td>
                         <td className="px-2 py-1 text-right">{money(i.total_amount)}</td>
-                        <td className="px-2 py-1"><Pill s={i.import_status === 'IMPORTED' ? 'READY' : i.import_status} />{i.error_count > 0 && <span className="ml-1 text-xs text-destructive">{i.error_count} errors</span>}</td>
+                        <td className="px-2 py-1"><Pill s={i.import_status === 'IMPORTED' ? 'READY' : i.import_status} />{i.error_count > 0 && <span className="ml-1 text-data leading-4 text-destructive">{i.error_count} errors</span>}</td>
                         <td className="whitespace-nowrap px-2 py-1">
                           <button type="button" className="font-medium text-primary hover:underline" onClick={() => openImport(i.order_import_id, 'file')}>File rows</button>{' · '}
                           <button type="button" className="font-medium text-primary hover:underline" onClick={() => openImport(i.order_import_id, 'orders')}>Orders</button>
@@ -358,12 +358,12 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-muted-foreground">File rows and Orders open the import, as for an uploaded file (row issues, prices, Approve for production).</p>
+              <p className="text-data leading-4 text-muted-foreground">File rows and Orders open the import, as for an uploaded file (row issues, prices, Approve for production).</p>
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-sm font-medium">Attachments</h3>
+              <h3 className="text-nav font-medium">Attachments</h3>
               {selected.attachments.map((a) => (
-                <div key={a.attachment_id} className="flex items-start justify-between gap-2 rounded-md border px-2.5 py-1.5 text-sm">
+                <div key={a.attachment_id} className="flex items-start justify-between gap-2 rounded-md border px-2.5 py-1.5 text-nav">
                   <span className="min-w-0"><span className="break-all">{a.file_name}</span> <span className="text-muted-foreground">· {kb(a.size_bytes)}</span></span>
                   <span className="flex shrink-0 gap-3">
                     {/\.(csv|txt|xlsx|pdf)$/i.test(a.file_name) && (
@@ -375,18 +375,18 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
                   </span>
                 </div>
               ))}
-              {selected.attachments.length === 0 && <p className="text-sm text-muted-foreground">None.</p>}
+              {selected.attachments.length === 0 && <p className="text-nav text-muted-foreground">None.</p>}
             </div>
           </div>
           {content && (
             <div className="space-y-1.5">
-              <h3 className="text-sm font-medium">
+              <h3 className="text-nav font-medium">
                 {selected.attachments.find((x) => x.attachment_id === content.id)?.file_name}
-                {content.file && <span className="ml-2 text-xs font-normal text-muted-foreground">{content.file.rows.length} row{content.file.rows.length === 1 ? '' : 's'} as in the file</span>}
+                {content.file && <span className="ml-2 text-data leading-4 font-normal text-muted-foreground">{content.file.rows.length} row{content.file.rows.length === 1 ? '' : 's'} as in the file</span>}
               </h3>
-              {content.error ? <p className="text-sm text-destructive">{content.error}</p>
+              {content.error ? <p className="text-nav text-destructive">{content.error}</p>
                 : content.file ? <OrderFileGrid file={content.file} />
-                : <p className="text-sm text-muted-foreground">Reading the file…</p>}
+                : <p className="text-nav text-muted-foreground">Reading the file…</p>}
             </div>
           )}
         </CardContent></Card>

@@ -16,7 +16,7 @@ export default async function AccountSpecSheetsPage(props: { params: Promise<{ a
   return (
     <div className="space-y-2">
       <h2 className="text-2xl font-bold text-foreground">Product Spec Sheets</h2>
-      <p className="text-sm text-muted-foreground">Sizes, case details, shelf life, nutrition and ingredients for the products you order.</p>
+      <p className="text-nav text-muted-foreground">Sizes, case details, shelf life, nutrition and ingredients for the products you order.</p>
       <SpecSheetsList tenantId={tenantId} customerId={customer.customer_id} />
     </div>
   );

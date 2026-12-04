@@ -96,8 +96,8 @@ export default function TenantProfilePage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">User Profile</h1>
-          <p className="text-sm text-muted-foreground">Locale and formatting preferences.</p>
+          <h1 className="text-title font-semibold tracking-tight">User Profile</h1>
+          <p className="text-nav text-muted-foreground">Locale and formatting preferences.</p>
         </div>
         <Button size="sm" onClick={handleSave} disabled={isSaving}>
           {isSaving ? 'Saving...' : 'Save'}
@@ -105,7 +105,7 @@ export default function TenantProfilePage() {
       </div>
 
       {statusMessage && (
-        <p className={statusMessage.type === 'success' ? 'text-sm text-success' : 'text-sm text-destructive'}>
+        <p className={statusMessage.type === 'success' ? 'text-nav text-success' : 'text-nav text-destructive'}>
           {statusMessage.text}
         </p>
       )}

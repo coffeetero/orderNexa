@@ -72,19 +72,19 @@ export function ContactImportDialog({ tenantId, open, onOpenChange, onImported }
           <input ref={fileRef} type="file" accept=".vcf,.vcard,.csv,text/vcard,text/csv" className="hidden"
             onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
           <Button variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>{fileName ? 'Pick another file' : 'Pick a file'}</Button>
-          <span className="truncate text-sm text-muted-foreground">{busy ? 'Reading…' : fileName}</span>
+          <span className="truncate text-nav text-muted-foreground">{busy ? 'Reading…' : fileName}</span>
         </div>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
         {result && (
           <>
-            <p className="text-sm">
+            <p className="text-nav">
               {done ? `Added ${result.new}` : `${result.new} to add`} · {result.duplicate} duplicate{result.duplicate === 1 ? '' : 's'} skipped
               {result.invalid > 0 && ` · ${result.invalid} with problems`}
             </p>
             <div className="max-h-[50vh] overflow-auto rounded border">
-              <table className="w-full text-sm">
+              <table className="w-full text-data">
                 <thead className="sticky top-0 bg-background">
-                  <tr className="border-b text-left text-xs text-muted-foreground">
+                  <tr className="border-b text-left text-data leading-4 text-muted-foreground">
                     <th className="px-2 py-1 font-medium">#</th>
                     <th className="px-2 py-1 font-medium">Name</th>
                     <th className="px-2 py-1 font-medium">Company</th>

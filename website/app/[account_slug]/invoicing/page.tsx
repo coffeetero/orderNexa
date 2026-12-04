@@ -34,7 +34,7 @@ export default function AccountInvoicingPage() {
           >
             Statements & Invoices
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">Le Jardin Restaurant — ACC-0042</p>
+          <p className="text-nav text-muted-foreground mt-0.5">Le Jardin Restaurant — ACC-0042</p>
         </div>
         <Button variant="outline" size="sm" className="gap-1.5">
           <Download className="h-3.5 w-3.5" />
@@ -51,7 +51,7 @@ export default function AccountInvoicingPage() {
             >
               ${totalBalance.toFixed(2)}
             </div>
-            <div className="text-xs text-muted-foreground font-medium">Total Outstanding</div>
+            <div className="text-data leading-4 text-muted-foreground font-medium">Total Outstanding</div>
           </CardContent>
         </Card>
         <Card className="border-border/60">
@@ -62,7 +62,7 @@ export default function AccountInvoicingPage() {
             >
               {myInvoices.length}
             </div>
-            <div className="text-xs text-muted-foreground font-medium">Open Invoices</div>
+            <div className="text-data leading-4 text-muted-foreground font-medium">Open Invoices</div>
           </CardContent>
         </Card>
         <Card className="border-border/60">
@@ -73,7 +73,7 @@ export default function AccountInvoicingPage() {
             >
               30 days
             </div>
-            <div className="text-xs text-muted-foreground font-medium">Payment Terms</div>
+            <div className="text-data leading-4 text-muted-foreground font-medium">Payment Terms</div>
           </CardContent>
         </Card>
       </div>
@@ -81,7 +81,7 @@ export default function AccountInvoicingPage() {
       <Card className="border-border/60">
         <CardHeader className="pb-3">
           <CardTitle
-            className="text-base font-semibold"
+            className="text-title font-semibold"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
           >
             Invoice History
@@ -92,12 +92,12 @@ export default function AccountInvoicingPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40 border-b border-border/60">
-                  <TableHead className="text-xs font-semibold text-muted-foreground">Invoice #</TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground">Order</TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground">Issued</TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground">Due</TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground">Status</TableHead>
-                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Balance</TableHead>
+                  <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Invoice #</TableHead>
+                  <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Order</TableHead>
+                  <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Issued</TableHead>
+                  <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Due</TableHead>
+                  <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Status</TableHead>
+                  <TableHead className="text-right text-data leading-4 font-semibold text-muted-foreground">Balance</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -108,14 +108,14 @@ export default function AccountInvoicingPage() {
                       key={invoice.id}
                       className="border-b border-border/40 hover:bg-muted/20 transition-colors cursor-pointer"
                     >
-                      <TableCell className="font-mono text-xs text-muted-foreground">
+                      <TableCell className="font-mono text-data leading-4 text-muted-foreground">
                         {invoice.invoiceNumber}
                       </TableCell>
                       <TableCell>
-                        <span className="text-xs text-foreground">{invoice.orderNumber}</span>
+                        <span className="text-data leading-4 text-foreground">{invoice.orderNumber}</span>
                       </TableCell>
                       <TableCell>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-data leading-4 text-muted-foreground">
                           {new Date(invoice.issuedAt).toLocaleDateString('en-GB', {
                             day: 'numeric',
                             month: 'short',
@@ -124,7 +124,7 @@ export default function AccountInvoicingPage() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-data leading-4 text-muted-foreground">
                           {new Date(invoice.dueAt).toLocaleDateString('en-GB', {
                             day: 'numeric',
                             month: 'short',
@@ -133,12 +133,12 @@ export default function AccountInvoicingPage() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={cn('text-xs font-medium border', status.className)}>
+                        <Badge variant="outline" className={cn('text-data leading-4 font-medium border', status.className)}>
                           {status.label}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <span className="text-sm font-semibold text-foreground tabular-nums">
+                        <span className="text-nav font-semibold text-foreground tabular-nums">
                           ${invoice.balance.toFixed(2)}
                         </span>
                       </TableCell>

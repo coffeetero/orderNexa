@@ -55,9 +55,9 @@ const toneClass: Record<Tone, string> = {
 };
 function Message({ tone, children, onDismiss }: { tone: Tone; children: React.ReactNode; onDismiss?: () => void }) {
   return (
-    <div role="status" className={cn('flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-sm', toneClass[tone])}>
+    <div role="status" className={cn('flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-nav', toneClass[tone])}>
       <span>{children}</span>
-      {onDismiss && <button type="button" onClick={onDismiss} className="shrink-0 text-xs underline" aria-label="Dismiss message">Dismiss</button>}
+      {onDismiss && <button type="button" onClick={onDismiss} className="shrink-0 text-data leading-4 underline" aria-label="Dismiss message">Dismiss</button>}
     </div>
   );
 }
@@ -192,11 +192,11 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
   const settingRow = (k: SeedKey, label: string, swatch: string, value: string) => (
     <li key={k}>
       <button type="button" onClick={() => setPick(k)} aria-current={pick === k ? 'true' : undefined}
-        className={cn('flex h-5 w-full items-center gap-1.5 rounded px-1.5 text-left text-[10pt] hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        className={cn('flex h-5 w-full items-center gap-1.5 rounded px-1.5 text-left text-data hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           pick === k && 'bg-accent font-semibold text-accent-foreground')}>
         <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-[3px] border border-border" style={{ background: swatch }} />
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        <span className="font-mono text-[11px] font-normal text-muted-foreground">{value}</span>
+        <span className="font-mono text-note font-normal text-muted-foreground">{value}</span>
       </button>
     </li>
   );
@@ -211,17 +211,17 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
     const [lo, hi] = STRENGTH_RANGE[k];
     return (
       <li key={k} className="px-1" title={help}>
-        <div className="flex items-center gap-1.5 text-[10pt]">
+        <div className="flex items-center gap-1.5 text-data">
           <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-[3px] border border-border" style={{ background: token }} />
           <span className="flex-1">{label}</span>
-          <span className={cn('text-[11px]', ratio >= need ? 'text-success' : 'text-destructive')}>{ratio.toFixed(2)}:1 {ratio >= need ? '✓' : '✗'}</span>
-          <span className="w-9 text-right font-mono text-[11px] text-muted-foreground">{strength[k]}%</span>
+          <span className={cn('text-note', ratio >= need ? 'text-success' : 'text-destructive')}>{ratio.toFixed(2)}:1 {ratio >= need ? '✓' : '✗'}</span>
+          <span className="w-9 text-right font-mono text-note text-muted-foreground">{strength[k]}%</span>
         </div>
         <div className="flex items-center gap-1.5">
           <input id={`strength-${k}`} type="range" min={lo} max={hi} value={strength[k]} disabled={!canSave} aria-label={`${label} strength`}
             onChange={(e) => setStrength(k, Number(e.currentTarget.value))} className="h-4 min-w-0 flex-1 accent-[hsl(var(--primary))]" />
           {strength[k] !== DEFAULT_STRENGTH[mode][k] && (
-            <button type="button" onClick={() => setStrength(k, DEFAULT_STRENGTH[mode][k])} className="text-[11px] text-primary hover:underline">Default</button>
+            <button type="button" onClick={() => setStrength(k, DEFAULT_STRENGTH[mode][k])} className="text-note text-primary hover:underline">Default</button>
           )}
         </div>
       </li>
@@ -231,7 +231,7 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
     <div className="flex gap-0.5 rounded-md border border-border bg-background p-0.5" role="tablist" aria-label="Page">
       {([['themes', 'Themes'], ['rules', 'Design Rules']] as const).map(([k, label]) => (
         <button key={k} type="button" role="tab" aria-selected={page === k} onClick={() => { setPage(k); setRuleHover(null); }}
-          className={cn('flex-1 rounded px-2 py-0.5 text-[10pt]', page === k ? 'bg-card font-semibold shadow-sm' : 'text-muted-foreground')}>{label}</button>
+          className={cn('flex-1 rounded px-2 py-0.5 text-data', page === k ? 'bg-card font-semibold shadow-sm' : 'text-muted-foreground')}>{label}</button>
       ))}
     </div>
   );
@@ -239,15 +239,15 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
     <div className="flex flex-col gap-[22px]" aria-label="Design rules">
       {pageTabs}
       <section>
-        <h2 className={cn(SIDEBAR_HEADER, 'mb-1 flex items-center justify-between px-1')}>Design Rules <span className="rounded-full bg-warning-soft px-1.5 text-[10px] normal-case tracking-normal text-warning">dev only</span></h2>
+        <h2 className={cn(SIDEBAR_HEADER, 'mb-1 flex items-center justify-between px-1')}>Design Rules <span className="rounded-full bg-warning-soft px-1.5 text-note normal-case tracking-normal text-warning">dev only</span></h2>
         <ul className="flex flex-col gap-px">
           {(rulesDoc.sections ?? []).map((sec) => (
             <li key={sec.title}>
               <button type="button" onClick={() => { setRuleTitle(sec.title); setRuleOn(-1); }} aria-current={ruleSection?.title === sec.title ? 'true' : undefined}
-                className={cn('flex h-5 w-full items-center gap-1.5 rounded px-1.5 text-left text-[10pt] hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                className={cn('flex h-5 w-full items-center gap-1.5 rounded px-1.5 text-left text-data hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   ruleSection?.title === sec.title && 'bg-accent font-semibold text-accent-foreground')}>
                 <span className="min-w-0 flex-1 truncate">{sec.title}</span>
-                <span className="font-mono text-[11px] font-normal text-muted-foreground">{sec.rules.length}</span>
+                <span className="font-mono text-note font-normal text-muted-foreground">{sec.rules.length}</span>
               </button>
             </li>
           ))}
@@ -261,15 +261,15 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
       <section>
         <div className="mb-1 flex items-center justify-between px-1">
           <h2 className={SIDEBAR_HEADER}>Themes</h2>
-          <Button size="sm" className="h-6 px-2 text-xs" onClick={newTheme} disabled={!canSave}><Plus className="mr-0.5 h-3 w-3" />New</Button>
+          <Button size="sm" className="h-6 px-2 text-data leading-4" onClick={newTheme} disabled={!canSave}><Plus className="mr-0.5 h-3 w-3" />New</Button>
         </div>
         <Select value={openId} onValueChange={(id) => { const t = themes.find((x) => x.id === id); if (t) open(t); }}>
-          <SelectTrigger className="h-8 text-[10pt]" aria-label="Theme"><SelectValue placeholder={draft.label} /></SelectTrigger>
+          <SelectTrigger className="h-8 text-data" aria-label="Theme"><SelectValue placeholder={draft.label} /></SelectTrigger>
           <SelectContent className="max-h-[70vh]">
             {themeGroups.map(([label, list]) => list.length === 0 ? null : (
               <SelectGroup key={label}>
-                <SelectLabel className="text-[11px] text-muted-foreground">{label}</SelectLabel>
-                {list.map((t) => <SelectItem key={t.id} value={t.id} className="text-[10pt]">{t.label}{t.id === current.theme.id ? ' · in use' : ''}</SelectItem>)}
+                <SelectLabel className="text-note text-muted-foreground">{label}</SelectLabel>
+                {list.map((t) => <SelectItem key={t.id} value={t.id} className="text-data">{t.label}{t.id === current.theme.id ? ' · in use' : ''}</SelectItem>)}
               </SelectGroup>
             ))}
           </SelectContent>
@@ -277,7 +277,7 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
         <div className="mt-2 flex gap-0.5 rounded-md bg-background p-0.5" role="tablist" aria-label="Variant">
           {(['light', 'dark'] as ThemeMode[]).map((m) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
-              className={cn('flex-1 rounded px-3 py-0.5 text-sm', mode === m ? 'bg-card font-semibold shadow-sm' : 'text-muted-foreground')}>{MODE_NAME[m]}</button>
+              className={cn('flex-1 rounded px-3 py-0.5 text-nav', mode === m ? 'bg-card font-semibold shadow-sm' : 'text-muted-foreground')}>{MODE_NAME[m]}</button>
           ))}
         </div>
       </section>
@@ -320,16 +320,16 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
       <>
         <div aria-hidden="true" className="h-[84px] w-[120px] rounded-lg border border-border" style={{ background: full[k] }} />
         <div className="min-w-0">
-          <h2 className="text-base font-semibold">{label}</h2>
-          <p className="mb-2 text-xs text-muted-foreground">{help}. A color that fails a check is shown lighter or darker so text stays readable.</p>
+          <h2 className="text-title font-semibold">{label}</h2>
+          <p className="mb-2 text-data leading-4 text-muted-foreground">{help}. A color that fails a check is shown lighter or darker so text stays readable.</p>
           <div className="flex flex-wrap items-center gap-2">
             <input type="color" value={full[k]} disabled={!canSave} aria-label={label} onChange={(e) => setSeed(k, e.currentTarget.value)}
               className="h-8 w-11 cursor-pointer rounded-md border border-border bg-transparent p-0" />
             <HexInput key={`${openId}-${mode}-${k}-${full[k]}`} value={full[k]} label={label} disabled={!canSave} onChange={(v) => setSeed(k, v)} />
-            {was !== full[k] && <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => setSeed(k, was)}>Reset to {was}</Button>}
+            {was !== full[k] && <Button size="sm" variant="outline" className="h-6 px-2 text-data leading-4" onClick={() => setSeed(k, was)}>Reset to {was}</Button>}
           </div>
         </div>
-        <div className="min-w-[220px] text-xs"><div className="py-0.5 font-semibold">Contrast</div>{checks}</div>
+        <div className="min-w-[220px] text-data leading-4"><div className="py-0.5 font-semibold">Contrast</div>{checks}</div>
       </>
     );
   }
@@ -338,9 +338,9 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
     return (
       <div className="flex flex-col gap-2 p-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold">{ruleSection?.title ?? 'Design Rules'}</h1>
+          <h1 className="text-title font-semibold">{ruleSection?.title ?? 'Design Rules'}</h1>
           <span className="flex-1" />
-          <span className="text-xs text-muted-foreground">Read only · from <code className="font-mono">docs/design/BPS-UI-UX-GUIDELINES.md</code> · shown in local development only</span>
+          <span className="text-data leading-4 text-muted-foreground">Read only · from <code className="font-mono">docs/design/BPS-UI-UX-GUIDELINES.md</code> · shown in local development only</span>
         </div>
         {rulesDoc.error && <Message tone="danger">{rulesDoc.error}</Message>}
         {!rulesDoc.sections && !rulesDoc.error && <Message tone="info">Reading the guidelines…</Message>}
@@ -368,9 +368,9 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
       <div className="flex flex-wrap items-center gap-2">
         {editable || !inLib
           ? <Input value={draft.label} maxLength={LABEL_MAX} aria-label="Theme name" disabled={!canSave}
-              onChange={(e) => { const label = e.currentTarget.value; setDraft((d) => ({ ...d, label })); setDirty((n) => n + 1); }} className="h-9 w-64 text-lg font-semibold" />
-          : <h1 className="text-xl font-semibold">{draft.label}</h1>}
-        {inLib && !editable && <span className="text-xs text-muted-foreground">{isProtected ? 'Protected: Save makes a copy' : 'Company theme: Save makes a copy under My themes'}</span>}
+              onChange={(e) => { const label = e.currentTarget.value; setDraft((d) => ({ ...d, label })); setDirty((n) => n + 1); }} className="h-9 w-64 text-title font-semibold" />
+          : <h1 className="text-title font-semibold">{draft.label}</h1>}
+        {inLib && !editable && <span className="text-data leading-4 text-muted-foreground">{isProtected ? 'Protected: Save makes a copy' : 'Company theme: Save makes a copy under My themes'}</span>}
         <span className="flex-1" />
         {(() => {
           // Apply: the open theme becomes the one in use (as saved), in the user's own light/dark mode
@@ -431,7 +431,7 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
 function HexInput({ value, label, disabled, onChange }: { value: string; label: string; disabled: boolean; onChange: (v: string) => void }) {
   const [text, setText] = useState(value); // remounted (key) when the color changes elsewhere
   return (
-    <Input value={text} disabled={disabled} aria-label={`${label} hex`} spellCheck={false} className="h-8 w-24 font-mono text-sm"
+    <Input value={text} disabled={disabled} aria-label={`${label} hex`} spellCheck={false} className="h-8 w-24 font-mono text-data"
       onChange={(e) => { const v = e.currentTarget.value.trim(); setText(v); if (/^#[0-9a-f]{6}$/i.test(v)) onChange(v); }} />
   );
 }
@@ -491,19 +491,19 @@ function EnterOrdersSample({ onPick, rules }: {
   const tag = (bg: SamplePick, text?: SeedKey) => ({ 'data-pick': bg, ...(text ? { 'data-pick-text': text } : {}) });
   const rule = (keys: string) => ({ 'data-rule': keys }); // parts the guidelines' rules point at (<!-- sample: … --> in the doc)
   const row = (on: boolean, text: string) => (
-    <li key={text}><span {...tag(on ? 'highlight' : 'hover', 'text-primary')} {...rule('sidebar-row')} className={cn('flex h-6 items-center rounded-md px-2 text-[10pt] text-foreground/80 hover:bg-hover hover:text-foreground', on && 'bg-accent font-medium text-accent-foreground')}><span className="min-w-0 flex-1 truncate">{text}</span></span></li>
+    <li key={text}><span {...tag(on ? 'highlight' : 'hover', 'text-primary')} {...rule('sidebar-row')} className={cn('flex h-6 items-center rounded-md px-2 text-data text-foreground/80 hover:bg-hover hover:text-foreground', on && 'bg-accent font-medium text-accent-foreground')}><span className="min-w-0 flex-1 truncate">{text}</span></span></li>
   );
   const field = (label: string, value: string, cls = '', bg: SeedKey = 'surface-2') => (
-    <div {...tag('surface-0', 'text-muted')} {...rule('field-label')} className="flex flex-col gap-1 text-xs text-muted-foreground">{label}
-      <span {...tag(bg, bg === 'surface-2' ? 'text-primary' : undefined)} {...rule('field')} className={cn('flex h-9 items-center whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm text-foreground', cls)}>{value}</span>
+    <div {...tag('surface-0', 'text-muted')} {...rule('field-label')} className="flex flex-col gap-1 text-data leading-4 text-muted-foreground">{label}
+      <span {...tag(bg, bg === 'surface-2' ? 'text-primary' : undefined)} {...rule('field')} className={cn('flex h-9 items-center whitespace-nowrap rounded-md border border-input bg-background px-3 text-data text-foreground', cls)}>{value}</span>
     </div>
   );
   const lines: [string, string, string, number, string, string, string, React.ReactNode?][] = [
-    ['10719', 'WHOLE WHEAT LRG CANAPE', 'Pcs', 3, 'sliced', '6.25', '18.75', <span key="c" {...tag('accent')} {...rule('badge')} className="rounded-full bg-accent px-1.5 text-[10.5px] font-semibold text-accent-foreground">copied</span>],
+    ['10719', 'WHOLE WHEAT LRG CANAPE', 'Pcs', 3, 'sliced', '6.25', '18.75', <span key="c" {...tag('accent')} {...rule('badge')} className="rounded-full bg-accent px-1.5 text-note font-semibold text-accent-foreground">copied</span>],
     ['11655', 'BRIOCHE LRG CANAPE', 'Pcs', 3, 'sliced', '6.50', '19.50'],
     ['12601', 'PRETZEL BAGUETTE SESAME', 'Pcs', 2, '', '3.10', '6.20'],
-    ['11631', 'BRIOCHE SOFT HAMBURGER', 'Doz', 6, '', '0.00', '0.00', <span key="w" {...tag('warning')} {...rule('badge')} className="rounded-full bg-warning-soft px-1.5 text-[10.5px] font-semibold text-warning">no price</span>],
-    ['13661', 'ALPINE SAMPLES', 'Pcs', 1, '', '0.00', '0.00', <span key="s" {...tag('success')} {...rule('badge')} className="rounded-full bg-success-soft px-1.5 text-[10.5px] font-semibold text-success">sample</span>],
+    ['11631', 'BRIOCHE SOFT HAMBURGER', 'Doz', 6, '', '0.00', '0.00', <span key="w" {...tag('warning')} {...rule('badge')} className="rounded-full bg-warning-soft px-1.5 text-note font-semibold text-warning">no price</span>],
+    ['13661', 'ALPINE SAMPLES', 'Pcs', 1, '', '0.00', '0.00', <span key="s" {...tag('success')} {...rule('badge')} className="rounded-full bg-success-soft px-1.5 text-note font-semibold text-success">sample</span>],
   ];
   return (
     <div ref={box} aria-label={rules ? 'Enter Orders sample: click any part for its design rules' : 'Enter Orders sample: click any part to change the setting that paints it'}
@@ -512,19 +512,19 @@ function EnterOrdersSample({ onPick, rules }: {
       <aside {...tag('surface-1', 'text-primary')} className="flex flex-col gap-[22px] border-r bg-muted p-2">
         <section>
           <h3 {...tag('surface-1', 'text-muted')} {...rule('sidebar-header')} className={cn(SIDEBAR_HEADER, 'mb-1 px-1')}>Recent customers</h3>
-          <div {...tag('surface-1', 'text-muted')} {...rule('sidebar-group')} className="px-1 text-[11px] font-semibold text-muted-foreground">Today</div>
+          <div {...tag('surface-1', 'text-muted')} {...rule('sidebar-group')} className="px-1 text-note font-semibold text-muted-foreground">Today</div>
           <ul>{row(true, '15700 FEATHERSTONE BAKING')}{row(false, '15100 MRS BAKING')}{row(false, '02080 HARVARD CLUB')}</ul>
-          <div {...tag('surface-1', 'text-muted')} {...rule('sidebar-group')} className="px-1 text-[11px] font-semibold text-muted-foreground">Yesterday</div>
+          <div {...tag('surface-1', 'text-muted')} {...rule('sidebar-group')} className="px-1 text-note font-semibold text-muted-foreground">Yesterday</div>
           <ul>{row(false, '04579 YALE CLUB')}{row(false, '07264 W HOTEL')}</ul>
         </section>
         <section className={SIDEBAR_DIVIDER} {...rule('sidebar-divider')}>
-          <h3 {...tag('surface-1', 'text-muted')} {...rule('sidebar-header')} className={cn(SIDEBAR_HEADER, 'mb-1 flex items-center gap-1.5 px-1')}>Imports waiting <span {...tag('pro')} {...rule('badge')} className="rounded-full bg-info-soft px-1.5 text-[10.5px] text-info">2</span></h3>
+          <h3 {...tag('surface-1', 'text-muted')} {...rule('sidebar-header')} className={cn(SIDEBAR_HEADER, 'mb-1 flex items-center gap-1.5 px-1')}>Imports waiting <span {...tag('pro')} {...rule('badge')} className="rounded-full bg-info-soft px-1.5 text-note text-info">2</span></h3>
           <ul>{row(false, 'Featherstone · 14 rows')}{row(false, 'MRS · 22 rows')}</ul>
         </section>
       </aside>
       <div className="flex min-w-0 flex-col gap-2 p-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 {...tag('surface-0', 'text-primary')} {...rule('page-title')} className="text-lg font-semibold">Enter Orders</h3><span className="flex-1" />
+          <h3 {...tag('surface-0', 'text-primary')} {...rule('page-title')} className="text-title font-semibold">Enter Orders</h3><span className="flex-1" />
           <span {...rule('title-buttons')} className="flex gap-2">
             <Button {...tag('surface-2', 'text-primary')} {...rule('button-outline')} size="sm" variant="outline" tabIndex={-1}>Copy</Button>
             <Button {...tag('surface-2', 'text-primary')} {...rule('button-outline')} size="sm" variant="outline" tabIndex={-1}>Sample</Button>
@@ -539,7 +539,7 @@ function EnterOrdersSample({ onPick, rules }: {
           {field('Dept/Event', 'R01 A1006502 0005')}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-[10pt]">
+          <table className="w-full border-collapse text-data">
             <thead>
               <tr {...tag('surface-1', 'text-muted')} {...rule('grid-header')} className="bg-muted text-muted-foreground">
                 {['Item no', 'Description', 'Unit', 'Qty', 'Prep Options', 'Price', 'Extended'].map((h, i) => (
@@ -562,15 +562,15 @@ function EnterOrdersSample({ onPick, rules }: {
             </tbody>
           </table>
         </div>
-        <div {...tag('surface-0', 'text-muted')} {...rule('totals')} className="flex justify-end gap-4 text-sm text-muted-foreground"><span>Lines <b className="text-foreground">5</b></span><span>Qty <b className="text-foreground">15</b></span><span>Total <b {...rule('money')} className="text-foreground tabular-nums">$44.45</b></span></div>
-        <p {...tag('surface-0', 'text-muted')} {...rule('muted-text')} className="text-xs text-muted-foreground">Standing order for Tuesday MORNING applied · <span {...tag('accent')} className="text-primary underline">Show order history</span> · <span {...tag('danger')} className="text-destructive">1 item has no price</span></p>
+        <div {...tag('surface-0', 'text-muted')} {...rule('totals')} className="flex justify-end gap-4 text-nav text-muted-foreground"><span>Lines <b className="text-foreground">5</b></span><span>Qty <b className="text-foreground">15</b></span><span>Total <b {...rule('money')} className="text-foreground tabular-nums">$44.45</b></span></div>
+        <p {...tag('surface-0', 'text-muted')} {...rule('muted-text')} className="text-data leading-4 text-muted-foreground">Standing order for Tuesday MORNING applied · <span {...tag('accent')} className="text-primary underline">Show order history</span> · <span {...tag('danger')} className="text-destructive">1 item has no price</span></p>
       </div>
       {outlines.map((r, i) => (
         <div key={i} aria-hidden="true" className="pointer-events-none absolute rounded-[3px] bg-primary/10 outline-dashed outline-2 outline-offset-1 outline-primary" style={r} />
       ))}
       {hover && (
         <div aria-hidden="true" className="pointer-events-none absolute rounded-[3px] ring-2 ring-primary" style={{ top: hover.top, left: hover.left, width: hover.width, height: hover.height }}>
-          <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{hover.name}</span>
+          <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-primary px-1.5 text-note font-semibold text-primary-foreground">{hover.name}</span>
         </div>
       )}
     </div>
@@ -593,7 +593,7 @@ function GithubImport({ fetchText, disabled, onSave, want }: { fetchText: FetchT
   return (
     <Card className="border-border/60">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base"><Download className="h-4 w-4" />Import from GitHub</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-title"><Download className="h-4 w-4" />Import from GitHub</CardTitle>
         <CardDescription>Paste a link to a public repository, folder or file with a Claude Code theme. Only its colors are read; any code in it is never run. It is saved under My themes.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -616,7 +616,7 @@ function GithubImport({ fetchText, disabled, onSave, want }: { fetchText: FetchT
                   <Label htmlFor={`found-name-${i}`}>Name</Label>
                   <Input id={`found-name-${i}`} value={f.label} maxLength={LABEL_MAX} onChange={(e) => { const label = e.currentTarget.value; setFound((xs) => xs.map((x, j) => (j === i ? { ...x, label } : x))); }} />
                 </div>
-                <p className="text-xs text-muted-foreground">Found in <code>{f.theme.file}</code></p>
+                <p className="text-data leading-4 text-muted-foreground">Found in <code>{f.theme.file}</code></p>
                 {f.saved ? <Message tone="success">Saved.</Message>
                   : <Button size="sm" disabled={disabled} onClick={async () => { if (await onSave(f.theme, f.label)) setFound((xs) => xs.map((x, j) => (j === i ? { ...x, saved: true } : x))); }}>Save theme</Button>}
               </div>

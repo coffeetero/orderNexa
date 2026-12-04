@@ -24,7 +24,7 @@ const FILTERS: { key: Filter; label: string }[] = [{ key: 'ACTIVE', label: 'Acti
 type Tab = 'profile' | 'contacts' | 'items';
 const TABS: { key: Tab; label: string }[] = [{ key: 'profile', label: 'Profile' }, { key: 'contacts', label: 'Contacts' }, { key: 'items', label: 'Items' }];
 const TAB_TRIGGER =
-  '-mb-px rounded-none border-b-2 border-transparent bg-transparent px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground ' +
+  '-mb-px rounded-none border-b-2 border-transparent bg-transparent px-4 py-2 text-nav font-medium text-muted-foreground hover:text-foreground ' +
   'data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none';
 
 interface Form {
@@ -120,13 +120,13 @@ export function VendorsBook({ tenantId, canEdit, canDelete }: { tenantId: number
       sidebarSlot ? cn('flex-1', SIDEBAR_DIVIDER) : cn('w-full rounded-lg border bg-card shadow-sm lg:w-[17rem] lg:shrink-0 xl:w-[19rem]', showDetail && 'hidden lg:flex'))}>
       <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
         <div className={cn('flex items-center gap-1', sidebarSlot && 'mb-4')}>
-          <h1 className={cn('mr-auto text-lg font-semibold', sidebarSlot && 'sr-only')}>Vendors</h1>
+          <h1 className={cn('mr-auto text-title font-semibold', sidebarSlot && 'sr-only')}>Vendors</h1>
           {canEdit && <Button size="sm" className={cn('gap-1', sidebarSlot && '-order-1')} onClick={startNew}><Plus className="h-4 w-4" />New</Button>}
         </div>
         <div className="flex flex-wrap gap-1" role="group" aria-label="Filter vendors">
           {FILTERS.map((x) => (
             <button key={x.key} type="button" onClick={() => setFilter(x.key)} aria-pressed={filter === x.key}
-              className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              className={cn('rounded-full px-2.5 py-0.5 text-note leading-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 filter === x.key ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground')}>
               {x.label}
             </button>
@@ -138,23 +138,23 @@ export function VendorsBook({ tenantId, canEdit, canDelete }: { tenantId: number
         </div>
       </div>
       <ul className="flex-1 overflow-y-auto">
-        {rows === null ? <li className="p-3 text-sm text-muted-foreground">Loading…</li>
-          : shown.length === 0 ? <li className="p-3 text-sm text-muted-foreground">{rows.length === 0 ? 'No vendors yet. Add the companies you buy from.' : 'No vendor matches.'}</li>
+        {rows === null ? <li className="p-3 text-nav text-muted-foreground">Loading…</li>
+          : shown.length === 0 ? <li className="p-3 text-nav text-muted-foreground">{rows.length === 0 ? 'No vendors yet. Add the companies you buy from.' : 'No vendor matches.'}</li>
             : shown.map((r) => (
               <li key={r.vendor_id}>
                 <button type="button" onClick={() => select(r)}
                   className={cn('flex w-full items-center gap-2 border-b px-3 py-[4.8px] text-left hover:bg-muted/40 focus-visible:bg-muted/60 focus-visible:outline-none',
                     selectedId === r.vendor_id && 'bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]')}>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12.5px] font-medium">{r.vendor_name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{r.vendor_code} · {r.item_count} item{r.item_count === 1 ? '' : 's'}</span>
+                    <span className="block truncate text-data font-medium">{r.vendor_name}</span>
+                    <span className="block truncate text-data leading-4 text-muted-foreground">{r.vendor_code} · {r.item_count} item{r.item_count === 1 ? '' : 's'}</span>
                   </span>
                   {!r.is_active && <Pill dot="bg-border">Inactive</Pill>}
                 </button>
               </li>
             ))}
       </ul>
-      <div className="border-t px-3 py-1.5 text-xs text-muted-foreground">{shown.length} of {rows?.length ?? 0} vendors</div>
+      <div className="border-t px-3 py-1.5 text-data leading-4 text-muted-foreground">{shown.length} of {rows?.length ?? 0} vendors</div>
     </section>
   );
 
@@ -163,21 +163,21 @@ export function VendorsBook({ tenantId, canEdit, canDelete }: { tenantId: number
       {sidebarSlot ? createPortal(listPane, sidebarSlot) : listPane}
 
       <main className={cn('min-w-0 flex-1 overflow-y-auto', !showDetail && !sidebarSlot && 'hidden lg:block')}>
-        <button type="button" className="mb-2 flex items-center gap-1 text-sm text-primary lg:hidden"
+        <button type="button" className="mb-2 flex items-center gap-1 text-nav text-primary lg:hidden"
           onClick={() => { if (!leave()) return; setSelectedId(null); setIsNew(false); }}>
           <ArrowLeft className="h-4 w-4" /> Vendors
         </button>
-        {error && <p role="alert" className="mb-2 rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{error}</p>}
-        {notice && <p role="status" className="mb-2 text-sm text-muted-foreground">{notice}</p>}
+        {error && <p role="alert" className="mb-2 rounded-md border border-destructive/40 px-3 py-2 text-nav text-destructive">{error}</p>}
+        {notice && <p role="status" className="mb-2 text-nav text-muted-foreground">{notice}</p>}
 
         {!showDetail ? (
-          <div className="flex h-full min-h-[20rem] items-center justify-center rounded-lg border bg-card text-sm text-muted-foreground">Pick a vendor, or add a new one.</div>
+          <div className="flex h-full min-h-[20rem] items-center justify-center rounded-lg border bg-card text-nav text-muted-foreground">Pick a vendor, or add a new one.</div>
         ) : (
           <div className="space-y-3">
             <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-card px-3 py-2.5 shadow-sm">
               <div className="mr-auto min-w-0">
-                <h2 className="truncate text-lg font-semibold">{isNew ? 'New vendor' : saved.vendor_name}</h2>
-                {!isNew && <p className="text-xs text-muted-foreground">{saved.vendor_code}{saved.account_number ? ` · our account ${saved.account_number}` : ''}{saved.is_active ? '' : ' · Inactive'}</p>}
+                <h2 className="truncate text-title font-semibold">{isNew ? 'New vendor' : saved.vendor_name}</h2>
+                {!isNew && <p className="text-data leading-4 text-muted-foreground">{saved.vendor_code}{saved.account_number ? ` · our account ${saved.account_number}` : ''}{saved.is_active ? '' : ' · Inactive'}</p>}
               </div>
               {!isNew && canDelete && (
                 <DropdownMenu>
@@ -208,36 +208,36 @@ export function VendorsBook({ tenantId, canEdit, canDelete }: { tenantId: number
               <div className="grid items-start gap-3 lg:grid-cols-2">
                 <Panel title="Vendor">
                   <div className="grid gap-3 p-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
-                    <div><Label htmlFor="v-code" className="text-xs">Code *</Label>
+                    <div><Label htmlFor="v-code" className="text-data leading-4">Code *</Label>
                       <Input id="v-code" value={form.vendor_code} disabled={ro} placeholder="GIUSTO" onChange={(e) => set('vendor_code', e.target.value.toUpperCase())} /></div>
-                    <div><Label htmlFor="v-name" className="text-xs">Name *</Label>
+                    <div><Label htmlFor="v-name" className="text-data leading-4">Name *</Label>
                       <Input id="v-name" value={form.vendor_name} disabled={ro} onChange={(e) => set('vendor_name', e.target.value)} /></div>
-                    <div className="sm:col-span-2"><Label htmlFor="v-acct" className="text-xs">Our account number with them</Label>
+                    <div className="sm:col-span-2"><Label htmlFor="v-acct" className="text-data leading-4">Our account number with them</Label>
                       <Input id="v-acct" value={form.account_number} disabled={ro} onChange={(e) => set('account_number', e.target.value)} /></div>
-                    <div className="sm:col-span-2"><Label htmlFor="v-web" className="text-xs">Website</Label>
+                    <div className="sm:col-span-2"><Label htmlFor="v-web" className="text-data leading-4">Website</Label>
                       <Input id="v-web" value={form.website} disabled={ro} placeholder="https://" onChange={(e) => set('website', e.target.value)} /></div>
-                    <label className="flex items-center gap-2 text-sm sm:col-span-2"><Checkbox checked={form.is_active} disabled={ro} onCheckedChange={(v) => set('is_active', v === true)} />Active</label>
+                    <label className="flex items-center gap-2 text-nav sm:col-span-2"><Checkbox checked={form.is_active} disabled={ro} onCheckedChange={(v) => set('is_active', v === true)} />Active</label>
                   </div>
                 </Panel>
                 <Panel title="Ordering">
                   <div className="grid gap-3 p-3 sm:grid-cols-2">
-                    <div><Label htmlFor="v-terms" className="text-xs">Payment terms</Label>
+                    <div><Label htmlFor="v-terms" className="text-data leading-4">Payment terms</Label>
                       <Input id="v-terms" value={form.payment_terms} disabled={ro} placeholder="Net 30" onChange={(e) => set('payment_terms', e.target.value)} /></div>
-                    <div><Label htmlFor="v-lead" className="text-xs">Lead time (days)</Label>
+                    <div><Label htmlFor="v-lead" className="text-data leading-4">Lead time (days)</Label>
                       <Input id="v-lead" type="number" min={0} max={90} className="text-right" value={form.lead_time_days} disabled={ro} onChange={(e) => set('lead_time_days', e.target.value)} /></div>
-                    <div><Label htmlFor="v-min" className="text-xs">Minimum order</Label>
+                    <div><Label htmlFor="v-min" className="text-data leading-4">Minimum order</Label>
                       <Input id="v-min" type="number" min={0} step="any" className="text-right" value={form.min_order_amount} disabled={ro} placeholder="None" onChange={(e) => set('min_order_amount', e.target.value)} /></div>
-                    <div><Label htmlFor="v-cur" className="text-xs">Currency</Label>
+                    <div><Label htmlFor="v-cur" className="text-data leading-4">Currency</Label>
                       <Input id="v-cur" value={form.currency_code} maxLength={3} disabled={ro} onChange={(e) => set('currency_code', e.target.value.toUpperCase())} /></div>
                     <div className="sm:col-span-2">
-                      <span className="text-xs font-medium">Delivers on</span>
+                      <span className="text-data leading-4 font-medium">Delivers on</span>
                       <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="Delivery days">
                         {DAYS.map((d) => {
                           const on = form.delivery_days.includes(d);
                           return (
                             <button key={d} type="button" disabled={ro} aria-pressed={on}
                               onClick={() => set('delivery_days', on ? form.delivery_days.filter((x) => x !== d) : DAYS.filter((x) => x === d || form.delivery_days.includes(x)))}
-                              className={cn('h-8 w-11 rounded-md border text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
+                              className={cn('h-8 w-11 rounded-md border text-data leading-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
                                 on ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background text-muted-foreground hover:text-foreground')}>
                               {d.charAt(0) + d.slice(1).toLowerCase()}
                             </button>
@@ -249,7 +249,7 @@ export function VendorsBook({ tenantId, canEdit, canDelete }: { tenantId: number
                 </Panel>
                 <Panel title="Notes" className="lg:col-span-2">
                   <textarea aria-label="Notes" rows={3} value={form.notes} disabled={ro} onChange={(e) => set('notes', e.target.value)}
-                    className="w-full resize-y rounded-b-lg bg-transparent px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" />
+                    className="w-full resize-y rounded-b-lg bg-transparent px-3 py-2 text-nav focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" />
                 </Panel>
               </div>
             )}
@@ -261,7 +261,7 @@ export function VendorsBook({ tenantId, canEdit, canDelete }: { tenantId: number
 
             {tab === 'items' && (
               <Panel title="What we buy from this vendor" sub={items ? `${items.length} item${items.length === 1 ? '' : 's'}${saved.min_order_amount ? ` · minimum order ${fmtMoney(Number(saved.min_order_amount))}` : ''}` : undefined}>
-                {items === null ? <p className="px-3 py-2.5 text-sm text-muted-foreground">Loading…</p>
+                {items === null ? <p className="px-3 py-2.5 text-nav text-muted-foreground">Loading…</p>
                   : <ItemsTable items={items} onOpen={(i) => setDialog({ open: true, item: i })} />}
               </Panel>
             )}

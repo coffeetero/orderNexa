@@ -45,12 +45,12 @@ export default async function AccountCustomerDashboardPage({ params }: Props) {
         <Card className="border-border/60 lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle
-              className="text-base font-semibold"
+              className="text-title font-semibold"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
             >
               Recent Orders
             </CardTitle>
-            <Button asChild variant="ghost" size="sm" className="text-xs text-primary gap-1">
+            <Button asChild variant="ghost" size="sm" className="text-data leading-4 text-primary gap-1">
               <Link href={`${base}/orders`}>
                 View all <ArrowRight className="h-3 w-3" />
               </Link>
@@ -65,7 +65,7 @@ export default async function AccountCustomerDashboardPage({ params }: Props) {
           <Card className="border-border/60">
             <CardHeader className="pb-3">
               <CardTitle
-                className="text-base font-semibold"
+                className="text-title font-semibold"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 Open Invoices
@@ -75,8 +75,8 @@ export default async function AccountCustomerDashboardPage({ params }: Props) {
               {myInvoices.map((invoice) => (
                 <div key={invoice.id} className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-foreground truncate">{invoice.invoiceNumber}</p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-data leading-4 font-medium text-foreground truncate">{invoice.invoiceNumber}</p>
+                    <p className="text-note text-muted-foreground">
                       Due:{' '}
                       {new Date(invoice.dueAt).toLocaleDateString('en-GB', {
                         day: 'numeric',
@@ -85,15 +85,15 @@ export default async function AccountCustomerDashboardPage({ params }: Props) {
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-xs font-semibold text-foreground tabular-nums">
+                    <p className="text-data leading-4 font-semibold text-foreground tabular-nums">
                       ${invoice.balance.toFixed(2)}
                     </p>
                     <Badge
                       variant="outline"
                       className={
                         invoice.status === 'overdue'
-                          ? 'text-[10px] bg-destructive/10 text-destructive border-destructive/25 mt-0.5'
-                          : 'text-[10px] bg-warning/10 text-warning border-warning/25 mt-0.5'
+                          ? 'text-note bg-destructive/10 text-destructive border-destructive/25 mt-0.5'
+                          : 'text-note bg-warning/10 text-warning border-warning/25 mt-0.5'
                       }
                     >
                       {invoice.status === 'overdue' ? 'Overdue' : 'Open'}
@@ -101,7 +101,7 @@ export default async function AccountCustomerDashboardPage({ params }: Props) {
                   </div>
                 </div>
               ))}
-              <Button asChild variant="outline" size="sm" className="w-full text-xs mt-2">
+              <Button asChild variant="outline" size="sm" className="w-full text-data leading-4 mt-2">
                 <Link href={`${base}/invoicing`}>View Statements</Link>
               </Button>
             </CardContent>
@@ -110,22 +110,22 @@ export default async function AccountCustomerDashboardPage({ params }: Props) {
           <Card className="border-border/60 bg-primary/5 border-primary/20">
             <CardContent className="p-5">
               <h3
-                className="text-sm font-semibold text-foreground mb-2"
+                className="text-nav font-semibold text-foreground mb-2"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 Next Delivery
               </h3>
               <div className="flex items-center gap-2 mb-3">
                 <Calendar className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium text-foreground">Tuesday, 17 Dec 2024</span>
+                <span className="text-nav font-medium text-foreground">Tuesday, 17 Dec 2024</span>
               </div>
               <div className="space-y-1">
-                <div className="flex justify-between text-xs">
+                <div className="flex justify-between text-data leading-4">
                   <span className="text-muted-foreground">Pane di Altamura 1kg</span>
                   <span className="font-medium text-foreground">6x</span>
                 </div>
               </div>
-              <Button asChild size="sm" className="w-full mt-4 text-xs">
+              <Button asChild size="sm" className="w-full mt-4 text-data leading-4">
                 <Link href={`${base}/orders`}>Manage Order</Link>
               </Button>
             </CardContent>

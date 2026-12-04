@@ -59,8 +59,8 @@ export function HealthChecksAdmin({ tenantId }: { tenantId: number }) {
 
       <Card><CardContent className="p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs">
+          <table className="w-full text-data">
+            <thead className="bg-muted/50 text-left text-data leading-4">
               <tr><th className="w-16 px-3 py-2 text-center">Enabled</th><th className="px-3 py-2">Check</th><th className="px-3 py-2">Last run</th>
                 <th className="px-3 py-2 text-center">Info</th><th className="px-3 py-2 text-center">Warnings</th><th className="px-3 py-2 text-center">Errors</th><th className="w-20 px-3 py-2" /></tr>
             </thead>
@@ -68,17 +68,17 @@ export function HealthChecksAdmin({ tenantId }: { tenantId: number }) {
               {checks.map((c, i) => (
                 <Fragment key={c.check_code}>
                   {(i === 0 || checks[i - 1].category !== c.category) && (
-                    <tr className="border-t border-l-4 border-l-primary bg-muted"><td colSpan={7} className="px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-primary">{c.category}</td></tr>
+                    <tr className="border-t border-l-4 border-l-primary bg-muted"><td colSpan={7} className="px-3 py-1.5 text-data leading-4 font-bold uppercase tracking-wide text-primary">{c.category}</td></tr>
                   )}
                   <tr className={cn('border-t', !c.is_enabled && 'opacity-50')}>
                     <td className="px-3 py-2 text-center"><Checkbox checked={c.is_enabled} onCheckedChange={(v) => void setEnabled(c.check_code, v === true)} aria-label={`${c.name} enabled`} /></td>
                     <td className="px-3 py-2">
                       <div className="font-medium">
                         <Link href={`/production/health-checks?check=${encodeURIComponent(c.check_code)}`} title="Show this check's findings (Operations › Health Checks)" className="hover:underline">{c.name}</Link>
-                        {c.runs_before_production && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">Before Production Run</span>}</div>
-                      {c.description && <div className="text-xs text-muted-foreground">{c.description}</div>}
+                        {c.runs_before_production && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-note font-medium uppercase text-muted-foreground">Before Production Run</span>}</div>
+                      {c.description && <div className="text-data leading-4 text-muted-foreground">{c.description}</div>}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">{fmt(c.last_run_at)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-data leading-4 text-muted-foreground">{fmt(c.last_run_at)}</td>
                     <td className="px-3 py-2 text-center">{count(c.infos, 'text-foreground')}</td>
                     <td className="px-3 py-2 text-center">{count(c.warnings, 'font-semibold text-warning')}</td>
                     <td className="px-3 py-2 text-center">{count(c.errors, 'font-semibold text-destructive')}</td>

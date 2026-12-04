@@ -69,7 +69,7 @@ function LoginForm() {
       </div>
       <div className="relative z-10 w-full max-w-md">
         <div className="mb-8 text-center">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-white/80 hover:text-white transition-colors mb-6">
+          <Link href="/" className="inline-flex items-center gap-1.5 text-nav text-white/80 hover:text-white transition-colors mb-6">
             <ArrowLeft className="h-3.5 w-3.5" /> Back to home
           </Link>
           <div className="flex justify-center mb-4 text-amber-300">
@@ -92,7 +92,7 @@ function LoginForm() {
               <div className="space-y-1.5 text-left">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <Link href="/forgot-password" className="text-xs text-muted-foreground hover:text-foreground">Forgot password?</Link>
+                  <Link href="/forgot-password" className="text-data leading-4 text-muted-foreground hover:text-foreground">Forgot password?</Link>
                 </div>
                 <div className="relative">
                   <Input id="password" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
@@ -101,7 +101,7 @@ function LoginForm() {
                   </button>
                 </div>
               </div>
-              {error && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-xs text-destructive">{error}</div>}
+              {error && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-data leading-4 text-destructive">{error}</div>}
               <Button type="submit" className="w-full h-10" disabled={loading}>
                 {loading ? 'Signing in...' : 'Sign In'}
               </Button>

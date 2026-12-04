@@ -89,7 +89,7 @@ export const ItemComponentsTab = forwardRef<ItemComponentsTabHandle, Props>(func
     return candidates.filter((c) => !c.is_compound && c.item_id !== itemId && !inList.has(c.item_id) && `${c.item_number} ${c.item_name}`.toLowerCase().includes(t)).slice(0, 8);
   }, [q, candidates, itemId, inList]);
 
-  if (!itemId) return <p className="py-4 text-sm text-muted-foreground">Save the item first, then add its components.</p>;
+  if (!itemId) return <p className="py-4 text-nav text-muted-foreground">Save the item first, then add its components.</p>;
 
   return (
     <div className="space-y-3">
@@ -99,7 +99,7 @@ export const ItemComponentsTab = forwardRef<ItemComponentsTabHandle, Props>(func
           <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border bg-popover shadow">
             {matches.map((c) => (
               <li key={c.item_id}>
-                <button type="button" className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
+                <button type="button" className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-nav hover:bg-muted"
                   onClick={() => { setRows((rs) => [...rs, { item_id: c.item_id, item_number: c.item_number, item_name: c.item_name, is_active: c.is_active, quantity: '1' }]); setQ(''); }}>
                   <Plus className="h-3.5 w-3.5" />{c.item_number} {c.item_name}
                 </button>
@@ -109,12 +109,12 @@ export const ItemComponentsTab = forwardRef<ItemComponentsTabHandle, Props>(func
         )}
       </div>
       <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-xs"><tr><th className="px-3 py-2">Component</th><th className="w-32 px-3 py-2 text-right">Quantity</th><th className="w-8" /></tr></thead>
+        <table className="w-full text-data">
+          <thead className="bg-muted/50 text-left text-data leading-4"><tr><th className="px-3 py-2">Component</th><th className="w-32 px-3 py-2 text-right">Quantity</th><th className="w-8" /></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.item_id} className="border-t">
-                <td className="px-3 py-1.5">{r.item_number} {r.item_name}{!r.is_active && <span className="ml-2 text-xs text-warning">Inactive</span>}</td>
+                <td className="px-3 py-1.5">{r.item_number} {r.item_name}{!r.is_active && <span className="ml-2 text-data leading-4 text-warning">Inactive</span>}</td>
                 <td className="px-3 py-1.5">
                   <Input type="number" min={0} step="any" value={r.quantity} disabled={disabled} aria-label={`Quantity of ${r.item_name}`}
                     onChange={(e) => setRows((rs) => rs.map((x) => (x.item_id === r.item_id ? { ...x, quantity: e.target.value } : x)))}

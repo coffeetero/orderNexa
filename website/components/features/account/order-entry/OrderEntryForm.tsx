@@ -1461,7 +1461,7 @@ export function OrderEntryForm({
         {/* ── Title bar ─────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between px-3 py-2 border-b border-border/60 bg-card shrink-0">
           <div>
-            <h2 className="text-base font-semibold text-foreground">
+            <h2 className="text-title font-semibold text-foreground">
               {mode === 'edit'
                 ? 'Edit Order'
                 : `Enter Orders - ${draft.customer_name || ''}`}
@@ -1472,7 +1472,7 @@ export function OrderEntryForm({
             <Button
               variant="outline"
               size="sm"
-              className="h-7 text-sm"
+              className="h-7 text-nav"
               onClick={handleClear}
               disabled={isSaving}
             >
@@ -1480,7 +1480,7 @@ export function OrderEntryForm({
             </Button>
             <Button
               size="sm"
-              className="h-7 text-sm gap-1"
+              className="h-7 text-nav gap-1"
               onClick={() => void handleSave()}
               disabled={isSaving || !canSave}
             >
@@ -1539,7 +1539,7 @@ export function OrderEntryForm({
         </div>
 
         {draft.order_id && (importStatus === 'IMPORTED' || importStatus === 'ISSUES') && (
-          <p role="status" className="mt-1 rounded bg-warning-soft px-2 py-1 text-sm font-medium text-foreground">
+          <p role="status" className="mt-1 rounded bg-warning-soft px-2 py-1 text-nav font-medium text-foreground">
             Imported order — waiting for approval in Orders › Import Orders. Uploading that file again replaces this order and any changes made here.
           </p>
         )}
@@ -1589,7 +1589,7 @@ export function OrderEntryForm({
             }
           />
           {itemsError && (
-            <p className="px-3 pb-1 text-sm text-destructive">
+            <p className="px-3 pb-1 text-nav text-destructive">
               Item search error: {itemsError}
             </p>
           )}
@@ -1623,7 +1623,7 @@ export function OrderEntryForm({
             <Button
               variant="destructive"
               size="sm"
-              className="h-7 text-sm gap-1"
+              className="h-7 text-nav gap-1"
               onClick={handleDelete}
               disabled={isSaving}
             >
@@ -1662,7 +1662,7 @@ export function OrderEntryForm({
           <AlertDialogHeader>
             <AlertDialogTitle>Prep options not in the pricing book</AlertDialogTitle>
             <AlertDialogDescription asChild>
-              <div className="space-y-2 text-sm text-muted-foreground">
+              <div className="space-y-2 text-nav text-muted-foreground">
                 <p>These lines have prep options that are not in the customer&apos;s pricing books and no typed fee:</p>
                 <ul className="list-disc space-y-0.5 pl-5 text-foreground">
                   {(prepSaveCheck ?? []).map((c) => <li key={c.tempId}>{c.name}: {c.labels}</li>)}

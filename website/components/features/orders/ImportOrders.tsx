@@ -46,7 +46,7 @@ const STATUS: Record<Status, { label: string; cls: string }> = {
 const SHORT: Record<Status, string> = { IMPORTED: 'Ready', ISSUES: 'Issues', APPROVED: 'Approved' };
 const mdyIso = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}` : iso);
 const mmdd = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(8, 10)}`;
-const Badge = ({ s }: { s: Status }) => <span className={`rounded px-2 py-0.5 text-xs font-medium ${STATUS[s].cls}`}>{STATUS[s].label}</span>;
+const Badge = ({ s }: { s: Status }) => <span className={`rounded px-2 py-0.5 text-data leading-4 font-medium ${STATUS[s].cls}`}>{STATUS[s].label}</span>;
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -215,7 +215,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
       <div role="tablist" aria-label="Import source" className="mb-2 flex border-b-2 border-border">
         <button type="button" role="tab" id="tab-email" aria-selected={tab === 'email'} aria-controls="side-email" className={tabCls('email')} onClick={() => chooseTab('email')}>
           Email Orders
-          {emailCount > 0 && <span className="rounded-full bg-primary px-1.5 text-[10.5px] normal-case leading-4 tracking-normal text-primary-foreground tabular-nums">{emailCount}</span>}
+          {emailCount > 0 && <span className="rounded-full bg-primary px-1.5 text-note normal-case leading-4 tracking-normal text-primary-foreground tabular-nums">{emailCount}</span>}
         </button>
         <button type="button" role="tab" id="tab-upload" aria-selected={tab === 'upload'} aria-controls="side-upload" className={tabCls('upload')} onClick={() => chooseTab('upload')}>
           Upload Orders
@@ -227,12 +227,12 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
       </section>
       <section id="side-upload" role="tabpanel" aria-labelledby="tab-upload" hidden={tab !== 'upload'}>
         <div className="px-1 pb-2">
-          <Button size="sm" className="h-7 w-full text-xs" disabled={busy}
+          <Button size="sm" className="h-7 w-full text-data leading-4" disabled={busy}
             onClick={() => { clearFile(); setMessage(null); setPane('upload'); }}>New Import</Button>
         </div>
-        <p className="px-1 pb-0.5 text-[11px] font-semibold text-muted-foreground">Recent imports</p>
+        <p className="px-1 pb-0.5 text-note font-semibold text-muted-foreground">Recent imports</p>
         <ul className="max-h-[300px] space-y-px overflow-y-auto">
-          {recent.length === 0 && <li className="px-2 py-1 text-xs text-muted-foreground">No imports yet.</li>}
+          {recent.length === 0 && <li className="px-2 py-1 text-data leading-4 text-muted-foreground">No imports yet.</li>}
           {recent.map((i) => {
             const on = pane === 'import' && detail?.order_import_id === i.order_import_id;
             return (
@@ -240,12 +240,12 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
                 <button type="button" disabled={busy} onClick={() => { setTab('upload'); void open(i.order_import_id, 'file'); }} aria-current={on ? 'true' : undefined}
                   className={cn('block w-full rounded px-1.5 py-1 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', on && 'bg-accent')}>
                   <span className="flex items-center gap-1.5">
-                    <span className="min-w-0 flex-1 truncate text-[10pt] font-medium">{i.customer_name}</span>
-                    <span className={`shrink-0 rounded-full px-1.5 text-[10.5px] font-semibold leading-4 ${STATUS[i.import_status].cls}`}>
+                    <span className="min-w-0 flex-1 truncate text-data font-medium">{i.customer_name}</span>
+                    <span className={`shrink-0 rounded-full px-1.5 text-note font-semibold leading-4 ${STATUS[i.import_status].cls}`}>
                       {i.error_count > 0 ? `${i.error_count} error${i.error_count === 1 ? '' : 's'}` : SHORT[i.import_status]}
                     </span>
                   </span>
-                  <span className="block truncate text-[11px] tabular-nums text-muted-foreground">
+                  <span className="block truncate text-note tabular-nums text-muted-foreground">
                     {mmdd(i.production_date)} {i.production_code} · {i.order_count} order{i.order_count === 1 ? '' : 's'} · ${money(i.total_amount)}{i.file_name ? ` · ${i.file_name}` : ''}
                   </span>
                 </button>
@@ -265,55 +265,55 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
       {sidebarSlot ? createPortal(side, sidebarSlot) : <div className="rounded-lg border bg-card p-2">{side}</div>}
       <input ref={fileInput} type="file" accept=".csv,.txt,.xlsx,.pdf,text/csv" className="sr-only" tabIndex={-1} aria-hidden="true"
         onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} />
-      {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
+      {message && <p role="status" className={`text-nav ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
 
       <EmailInbox tenantId={tenantId} customers={customers} openImport={open} onCount={setEmailCount}
         listTarget={emailTarget} active={pane === 'email'} onOpened={() => { setPane('email'); setMessage(null); }} />
 
       {pane === 'upload' && (
       <Card><CardContent className="space-y-2 p-3">
-        <h2 className="text-lg font-medium">Upload a file</h2>
+        <h2 className="text-title font-medium">Upload a file</h2>
         <div className="w-full sm:w-80">
           <div className="flex items-baseline justify-between gap-2">
-            <Label htmlFor="imp-file" className="text-xs">Order file (.csv, .xlsx, .pdf)</Label>
-            <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Label htmlFor="imp-file" className="text-data leading-4">Order file (.csv, .xlsx, .pdf)</Label>
+            <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 text-data leading-4 font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Download className="h-3.5 w-3.5" />Download Sample
             </button>
           </div>
           {/* shows only the file name once one is picked (the native box also shows "Choose File") */}
           <button id="imp-file" type="button" onClick={() => fileInput.current?.click()}
-            className="mt-1 flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-left text-sm hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            className="mt-1 flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-left text-data hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <span className={`min-w-0 flex-1 truncate ${file ? '' : 'text-muted-foreground'}`} title={file?.name}>{file?.name ?? 'Choose a file…'}</span>
           </button>
         </div>
-        {busy && file && !preview && <p className="text-sm text-muted-foreground">Reading {file.name}…</p>}
+        {busy && file && !preview && <p className="text-nav text-muted-foreground">Reading {file.name}…</p>}
         {preview && (<>
           {/* The customer only when the file names none (or several accounts). Override with: the date and time chosen here replace
               the file's on every row; a file without them always uses these. */}
           <div className="flex flex-wrap items-end gap-3 pt-1">
             {fileAccount === null ? (
               <div className="w-full sm:w-80">
-                <Label htmlFor="imp-cust" className="text-xs">Customer account</Label>
+                <Label htmlFor="imp-cust" className="text-data leading-4">Customer account</Label>
                 <AccountPicker customers={customers} value={account} onChange={setAccount} id="imp-cust" />
               </div>
             ) : (
-              <p className="pb-2.5 text-sm">Customer <span className="font-medium">{fileAccount.customer_number ? `${fileAccount.customer_number} - ` : ''}{fileAccount.customer_name}</span> <span className="text-muted-foreground">(from the file)</span></p>
+              <p className="pb-2.5 text-nav">Customer <span className="font-medium">{fileAccount.customer_number ? `${fileAccount.customer_number} - ` : ''}{fileAccount.customer_name}</span> <span className="text-muted-foreground">(from the file)</span></p>
             )}
-            <label className="flex h-10 items-center gap-2 text-sm"
+            <label className="flex h-10 items-center gap-2 text-nav"
               title={preview.layout === 'standard' ? undefined : 'This file has no production date or time: the ones chosen here are used'}>
               <Checkbox checked={override} disabled={preview.layout !== 'standard'} onCheckedChange={(v) => setUseSelected(v === true)} />
               Override with
             </label>
-            <div className="w-40"><Label htmlFor="imp-date" className="text-xs">Production date</Label>
+            <div className="w-40"><Label htmlFor="imp-date" className="text-data leading-4">Production date</Label>
               <Input id="imp-date" type="date" value={date} disabled={!override} onChange={(e) => setDate(e.target.value)} /></div>
             <div className="w-36">
-              <Label htmlFor="imp-code" className="text-xs">Production Time</Label>
-              <select id="imp-code" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50" value={code} disabled={!override}
+              <Label htmlFor="imp-code" className="text-data leading-4">Production Time</Label>
+              <select id="imp-code" className="h-10 w-full rounded-md border border-input bg-background px-2 text-data disabled:opacity-50" value={code} disabled={!override}
                 onChange={(e) => setCode(e.target.value)}>
                 {codes.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </div>
-            <span className="ml-auto pb-2.5 text-xs text-muted-foreground">{preview.rows.length} row{preview.rows.length === 1 ? '' : 's'}</span>
+            <span className="ml-auto pb-2.5 text-data leading-4 text-muted-foreground">{preview.rows.length} row{preview.rows.length === 1 ? '' : 's'}</span>
             <Button onClick={upload} disabled={busy || !uploadAccount || !code} className="gap-1.5"><Upload className="h-4 w-4" />{busy ? 'Working…' : 'Upload'}</Button>
           </div>
           <OrderFileGrid file={preview} override={override ? { date: mdyIso(date), time: code } : null} />
@@ -326,13 +326,13 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-medium">{detail.customer_name}{detail.customer_number ? ` (${detail.customer_number})` : ''}</h2>
+                <h2 className="text-title font-medium">{detail.customer_name}{detail.customer_number ? ` (${detail.customer_number})` : ''}</h2>
                 <Badge s={detail.import_status} />
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-nav text-muted-foreground">
                 {detail.production_date} · {detail.production_code} · delivery {detail.delivery_date}{detail.file_name ? ` · ${detail.file_name}` : ''}
               </p>
-              <p className="text-sm">
+              <p className="text-nav">
                 {detail.row_count} rows · {detail.order_count} orders · total {money(detail.total_amount)}
                 {detail.error_count > 0 && <span className="text-destructive"> · {detail.error_count} with errors</span>}
                 {detail.warning_count > 0 && <span className="text-amber-700 dark:text-amber-400"> · {detail.warning_count} warnings</span>}
@@ -342,7 +342,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
               <div className="flex flex-wrap gap-2">
                 {confirmDelete ? (
                   <>
-                    <span className="self-center text-sm">Delete this import and its {detail.order_count} orders?</span>
+                    <span className="self-center text-nav">Delete this import and its {detail.order_count} orders?</span>
                     <Button variant="destructive" size="sm" onClick={remove} disabled={busy}>Delete</Button>
                     <Button variant="outline" size="sm" onClick={() => setConfirmDelete(false)} disabled={busy}>Keep</Button>
                   </>
@@ -360,7 +360,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
           <div role="tablist" aria-label="Show" className="flex gap-1 border-b">
             {([['file', 'File Rows'], ['orders', 'Orders Created']] as const).map(([v, label]) => (
               <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                className={cn('-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                className={cn('-mb-px border-b-2 px-3 py-2 text-nav font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   view === v ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
                 {label}
               </button>
@@ -368,14 +368,14 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
           </div>
           {view === 'file' && (<>
           <div className="flex items-center justify-end gap-2">
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 text-nav">
               <input type="checkbox" className="h-4 w-4 rounded border-input" checked={issuesOnly} onChange={(e) => setIssuesOnly(e.target.checked)} />
               Only rows with issues
             </label>
           </div>
           <div className="max-h-[28rem] overflow-auto rounded-md border">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-muted text-left text-xs">
+            <table className="w-full text-data">
+              <thead className="sticky top-0 bg-muted text-left text-data leading-4">
                 <tr>
                   <th className="px-2 py-1.5">Row</th><th className="px-2 py-1.5">Cus no</th><th className="px-2 py-1.5">Customer</th><th className="px-2 py-1.5">Event</th>
                   {standard && <th className="px-2 py-1.5">PO</th>}
@@ -410,8 +410,8 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
 
           {view === 'orders' && (<>
           <div className="overflow-auto rounded-md border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted text-left text-xs">
+            <table className="w-full text-data">
+              <thead className="bg-muted text-left text-data leading-4">
                 <tr><th className="px-2 py-1.5">Item no</th><th className="px-2 py-1.5">Item</th><th className="px-2 py-1.5 text-right">Qty</th><th className="px-2 py-1.5 text-right">Amount</th></tr>
               </thead>
               <tbody>

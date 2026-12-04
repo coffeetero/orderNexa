@@ -54,7 +54,7 @@ export function SecurityTodo({ tenantId, signal: s }: { tenantId: number; signal
   const reuse = s.kind === 'EMAIL_REUSE';
   const deactivateLabel = reuse ? (s.is_active_here ? 'Deactivate and release email' : 'Release email') : 'Deactivate account';
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 text-sm">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 text-nav">
       {reuse ? <MailWarning className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
         : inactive ? <UserX className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" /> : <MapPin className="h-4 w-4 shrink-0 text-info" aria-hidden="true" />}
       <span className="min-w-0 flex-1">
@@ -65,13 +65,13 @@ export function SecurityTodo({ tenantId, signal: s }: { tenantId: number; signal
         ) : (
           <><span className="font-medium">{s.user_name}</span> used BPS from a new place: <span className="font-medium">{place(s)}</span>{s.ip ? <span className="text-muted-foreground"> (IP {s.ip})</span> : null} on {when(s.first_seen_at)}. Expected?</>
         )}
-        {error && <span role="alert" className="block text-xs text-destructive">{error}</span>}
+        {error && <span role="alert" className="block text-data leading-4 text-destructive">{error}</span>}
       </span>
       {s.self ? (
-        <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">About you: needs another administrator</span>
+        <span className="rounded bg-muted px-2 py-0.5 text-data leading-4 text-muted-foreground">About you: needs another administrator</span>
       ) : confirming ? (
         <span className="flex items-center gap-2">
-          <span className="text-xs">{reuse ? `${s.is_active_here ? 'Deactivate' : 'Release'} ${s.user_name}? Their old account ends for good (history is kept) and the email becomes free for a new account.` : `Deactivate ${s.user_name}? They lose access at once.`}</span>
+          <span className="text-data leading-4">{reuse ? `${s.is_active_here ? 'Deactivate' : 'Release'} ${s.user_name}? Their old account ends for good (history is kept) and the email becomes free for a new account.` : `Deactivate ${s.user_name}? They lose access at once.`}</span>
           <Button size="sm" variant="destructive" className="h-7" disabled={busy !== null} onClick={() => act('DEACTIVATE')}>{busy === 'DEACTIVATE' ? 'Working…' : 'Confirm'}</Button>
           <Button size="sm" variant="ghost" className="h-7" disabled={busy !== null} onClick={() => setConfirming(false)}>Cancel</Button>
         </span>

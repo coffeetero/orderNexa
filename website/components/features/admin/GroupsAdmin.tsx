@@ -67,41 +67,41 @@ export function GroupsAdmin({ tenantId }: { tenantId: number }) {
           <Button size="sm" onClick={() => setDraft({ group_name: '', is_active: true, customer_ids: [] })}>New group</Button>
           {groups.map((g) => (
             <button key={g.group_id} onClick={() => setDraft({ ...g })}
-              className={`flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-sm hover:bg-muted ${draft?.group_id === g.group_id ? 'border-primary bg-muted' : ''}`}>
+              className={`flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-nav hover:bg-muted ${draft?.group_id === g.group_id ? 'border-primary bg-muted' : ''}`}>
               <span>{g.group_name}{!g.is_active ? ' · inactive' : ''}</span>
-              <span className="text-xs text-muted-foreground">{g.is_all_customers ? 'everyone' : `${g.effective_count} cust.`} · {g.user_count} users</span>
+              <span className="text-data leading-4 text-muted-foreground">{g.is_all_customers ? 'everyone' : `${g.effective_count} cust.`} · {g.user_count} users</span>
             </button>
           ))}
         </div>
         {draft ? (
           <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-end gap-3">
-              <div className="w-72 max-w-full"><Label className="text-xs">Group name</Label>
+              <div className="w-72 max-w-full"><Label className="text-data leading-4">Group name</Label>
                 <Input aria-label="Group name" value={draft.group_name} disabled={locked} onChange={(e) => setDraft({ ...draft, group_name: e.target.value })} /></div>
-              <label className="flex items-center gap-2 text-sm"><Checkbox checked={draft.is_active} disabled={locked} onCheckedChange={(v) => setDraft({ ...draft, is_active: v === true })} /> Active</label>
+              <label className="flex items-center gap-2 text-nav"><Checkbox checked={draft.is_active} disabled={locked} onCheckedChange={(v) => setDraft({ ...draft, is_active: v === true })} /> Active</label>
               {!locked && <Button onClick={save} disabled={busy || !draft.group_name.trim()}>Save group</Button>}
               {!locked && draft.group_id && <Button variant="outline" onClick={remove} disabled={busy}>Delete</Button>}
             </div>
-            {locked ? <p className="text-sm text-muted-foreground">All Customers always includes every customer and cannot be edited.</p> : (
+            {locked ? <p className="text-nav text-muted-foreground">All Customers always includes every customer and cannot be edited.</p> : (
               <>
                 <div className="flex items-center gap-3">
                   <Input className="max-w-xs" placeholder="Filter customers" value={filter} onChange={(e) => setFilter(e.target.value)} />
-                  <span className="text-sm text-muted-foreground">{draft.customer_ids.length} selected</span>
+                  <span className="text-nav text-muted-foreground">{draft.customer_ids.length} selected</span>
                 </div>
                 <div className="max-h-[28rem] overflow-y-auto rounded-md border">
                   {shown.map((o) => (
-                    <label key={o.customer_id} className="flex items-center gap-2 border-b px-3 py-1.5 text-sm last:border-0">
+                    <label key={o.customer_id} className="flex items-center gap-2 border-b px-3 py-1.5 text-nav last:border-0">
                       <Checkbox checked={draft.customer_ids.includes(o.customer_id)}
                         onCheckedChange={(v) => setDraft({ ...draft, customer_ids: v === true ? [...draft.customer_ids, o.customer_id] : draft.customer_ids.filter((x) => x !== o.customer_id) })} />
                       <span className="text-muted-foreground">{o.customer_number}</span> {o.customer_name}
                     </label>
                   ))}
-                  {shown.length === 0 && <p className="p-3 text-sm text-muted-foreground">No customers match.</p>}
+                  {shown.length === 0 && <p className="p-3 text-nav text-muted-foreground">No customers match.</p>}
                 </div>
               </>
             )}
           </div>
-        ) : <p className="text-sm text-muted-foreground">Choose a group, or create one.</p>}
+        ) : <p className="text-nav text-muted-foreground">Choose a group, or create one.</p>}
       </div>
     </div>
   );

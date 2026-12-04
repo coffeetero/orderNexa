@@ -707,7 +707,7 @@ export function CustomerManagementPage({
             <div className="col-span-2 flex min-h-0 flex-col gap-1.5">
               <Label htmlFor="customer-combobox">Search Customer</Label>
               {reviewOnly && reviewIds && (
-                <p className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning-soft/40 px-2.5 py-1 text-xs text-warning">
+                <p className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning-soft/40 px-2.5 py-1 text-data leading-4 text-warning">
                   Showing the {reviewIds.length} customers whose addresses need review. Open a customer&apos;s Contacts tab to fix them.
                   <button type="button" className="font-medium text-foreground underline" onClick={() => setReviewOnly(false)}>Show all customers</button>
                 </p>
@@ -775,42 +775,42 @@ export function CustomerManagementPage({
             <TabsList className="relative z-0 h-auto w-fit justify-start gap-0.5 rounded-none bg-transparent p-0">
               <TabsTrigger
                 value="profile"
-                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-[15px]"
+                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-title"
               >
                 Profile
               </TabsTrigger>
               {!isDepartment && (<>
               <TabsTrigger
                 value="contacts"
-                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-[15px]"
+                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-title"
               >
                 Contacts
               </TabsTrigger>
               {isAccount && (
               <TabsTrigger
                 value="pricing"
-                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-[15px]"
+                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-title"
               >
                 Pricing
               </TabsTrigger>
               )}
               <TabsTrigger
                 value="notes"
-                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-[15px]"
+                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-title"
               >
                 Notes
               </TabsTrigger>
               {isAccount && (
               <TabsTrigger
                 value="documents"
-                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-[15px]"
+                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-title"
               >
                 Documents
               </TabsTrigger>
               )}
               <TabsTrigger
                 value="settings"
-                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-[15px]"
+                className="relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-title"
               >
                 Settings
               </TabsTrigger>
@@ -858,7 +858,7 @@ export function CustomerManagementPage({
                   </div>
                   <div className="space-y-1.5">
                     <Label>Customer Type</Label>
-                    <div className="flex h-9 items-center rounded-md border border-input bg-muted/30 px-3 text-sm text-muted-foreground">
+                    <div className="flex h-9 items-center rounded-md border border-input bg-muted/30 px-3 text-data text-muted-foreground">
                       {formState.customer_type || <span className="italic opacity-50">None</span>}
                     </div>
                   </div>
@@ -885,7 +885,7 @@ export function CustomerManagementPage({
                         : '';
                       return (
                         <div className="flex gap-1.5">
-                          <div className="flex h-9 flex-1 items-center rounded-md border border-input bg-muted/30 px-3 text-sm text-muted-foreground">
+                          <div className="flex h-9 flex-1 items-center rounded-md border border-input bg-muted/30 px-3 text-data text-muted-foreground">
                             {label || <span className="italic opacity-50">None</span>}
                           </div>
                           {parent && (
@@ -913,7 +913,7 @@ export function CustomerManagementPage({
                   </div>
                   <div className="space-y-1.5">
                     <Label>Legacy ID</Label>
-                    <div className="flex h-9 items-center rounded-md border border-input bg-muted/30 px-3 text-sm text-muted-foreground">
+                    <div className="flex h-9 items-center rounded-md border border-input bg-muted/30 px-3 text-data text-muted-foreground">
                       {formState.legacy_id || <span className="italic opacity-50">None</span>}
                     </div>
                   </div>
@@ -961,21 +961,21 @@ export function CustomerManagementPage({
                 <div className="h-2 !mt-[12px] leading-[12px]" />
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="flex items-center gap-2 text-sm">
+                  <label className="flex items-center gap-2 text-nav">
                     <Checkbox
                       checked={formState.is_active}
                       onCheckedChange={(checked) => toggleField('is_active', checked === true)}
                     />
                     Active
                   </label>
-                  <label className="flex items-center gap-2 text-sm">
+                  <label className="flex items-center gap-2 text-nav">
                     <Checkbox
                       checked={formState.is_standing_order}
                       onCheckedChange={(checked) => toggleField('is_standing_order', checked === true)}
                     />
                     Standing Order
                   </label>
-                  <label className={cn('flex items-center gap-2 text-sm', isDepartment && 'cursor-not-allowed opacity-50')}>
+                  <label className={cn('flex items-center gap-2 text-nav', isDepartment && 'cursor-not-allowed opacity-50')}>
                     <Checkbox
                       checked={formState.is_signature_required}
                       onCheckedChange={(checked) => toggleField('is_signature_required', checked === true)}
@@ -983,7 +983,7 @@ export function CustomerManagementPage({
                     />
                     Signature Required
                   </label>
-                  <label className={cn('flex items-center gap-2 text-sm', isDepartment && 'cursor-not-allowed opacity-50')}>
+                  <label className={cn('flex items-center gap-2 text-nav', isDepartment && 'cursor-not-allowed opacity-50')}>
                     <Checkbox
                       checked={formState.is_label_required}
                       onCheckedChange={(checked) => toggleField('is_label_required', checked === true)}
@@ -991,7 +991,7 @@ export function CustomerManagementPage({
                     />
                     Label Required
                   </label>
-                  <label className={cn('flex items-center gap-2 text-sm', isDepartment && 'cursor-not-allowed opacity-50')}>
+                  <label className={cn('flex items-center gap-2 text-nav', isDepartment && 'cursor-not-allowed opacity-50')}>
                     <Checkbox
                       checked={formState.is_invoice_required}
                       onCheckedChange={(checked) => toggleField('is_invoice_required', checked === true)}
@@ -999,7 +999,7 @@ export function CustomerManagementPage({
                     />
                     Invoice Required
                   </label>
-                  <label className={cn('flex items-center gap-2 text-sm', isDepartment && 'cursor-not-allowed opacity-50')}>
+                  <label className={cn('flex items-center gap-2 text-nav', isDepartment && 'cursor-not-allowed opacity-50')}>
                     <Checkbox
                       checked={formState.is_cost_on_invoice}
                       onCheckedChange={(checked) => toggleField('is_cost_on_invoice', checked === true)}
@@ -1007,7 +1007,7 @@ export function CustomerManagementPage({
                     />
                     Cost On Invoice
                   </label>
-                  <label className={cn('flex items-center gap-2 text-sm', isDepartment && 'cursor-not-allowed opacity-50')}>
+                  <label className={cn('flex items-center gap-2 text-nav', isDepartment && 'cursor-not-allowed opacity-50')}>
                     <Checkbox
                       checked={formState.is_cost_on_bill_of_lading}
                       onCheckedChange={(checked) => toggleField('is_cost_on_bill_of_lading', checked === true)}
@@ -1015,7 +1015,7 @@ export function CustomerManagementPage({
                     />
                     Cost On Bill Of Lading
                   </label>
-                  <label className={cn('flex items-center gap-2 text-sm', isDepartment && 'cursor-not-allowed opacity-50')}>
+                  <label className={cn('flex items-center gap-2 text-nav', isDepartment && 'cursor-not-allowed opacity-50')}>
                     <Checkbox
                       checked={formState.is_returns_allowed}
                       onCheckedChange={(checked) => toggleField('is_returns_allowed', checked === true)}
@@ -1023,7 +1023,7 @@ export function CustomerManagementPage({
                     />
                     Returns Allowed
                   </label>
-                  <label className={cn('flex items-center gap-2 text-sm', !isAccount && 'cursor-not-allowed opacity-50')}
+                  <label className={cn('flex items-center gap-2 text-nav', !isAccount && 'cursor-not-allowed opacity-50')}
                     title="Order files: a Dept/Event that is not one of this account's departments is kept as the order's event without a warning">
                     <Checkbox
                       checked={formState.dept_event_own_codes}
@@ -1039,7 +1039,7 @@ export function CustomerManagementPage({
                 {/* departments have no Contacts tab: their addresses (their own, or their account's) show here */}
                 {isDepartment && selectedCustomerId && tenantId ? <CustomerContactRecords tenantId={tenantId} customerId={selectedCustomerId} /> : null}
 
-                {statusMessage && <p className="text-xs text-muted-foreground">{statusMessage}</p>}
+                {statusMessage && <p className="text-data leading-4 text-muted-foreground">{statusMessage}</p>}
                 </div>
               </TabsContent>
 
@@ -1047,7 +1047,7 @@ export function CustomerManagementPage({
                 <TabsContent value="contacts" forceMount className="data-[state=inactive]:hidden">
                   {selectedCustomerId && tenantId ? (
                     <CustomerContactRecords ref={contactsTabRef} tenantId={tenantId} customerId={selectedCustomerId} onDirtyChange={setContactsIsDirty} />
-                  ) : <p className="py-4 text-sm text-muted-foreground">Select a customer to view contacts.</p>}
+                  ) : <p className="py-4 text-nav text-muted-foreground">Select a customer to view contacts.</p>}
                 </TabsContent>
 
                 {isAccount && (
@@ -1077,7 +1077,7 @@ export function CustomerManagementPage({
                 )}
 
                 <TabsContent value="settings">
-                  <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
+                  <div className="rounded-md border border-dashed border-border p-4 text-nav text-muted-foreground">
                     Customer settings will be added here for <span className="font-medium">{selectedCustomerLabel}</span>.
                   </div>
                 </TabsContent>

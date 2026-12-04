@@ -112,7 +112,7 @@ export const typeLabel = (t: RecipeType) => RECIPE_TYPES.find((x) => x.key === t
 /** Status-style pill: dot + word. */
 export function Pill({ dot, children, className }: { dot: string; children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-xs font-medium text-muted-foreground', className)}>
+    <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-note leading-4 font-medium text-muted-foreground', className)}>
       <span className={cn('h-1.5 w-1.5 rounded-full', dot)} />{children}
     </span>
   );
@@ -121,6 +121,6 @@ export function TypePill({ type, active = true }: { type: RecipeType; active?: b
   return active ? <Pill dot={TYPE_DOT[type]}>{typeLabel(type)}</Pill> : <Pill dot="bg-border">Archived</Pill>;
 }
 
-export const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-export const thCls = 'h-8 whitespace-nowrap bg-muted/50 px-3 text-left text-xs font-medium text-muted-foreground';
+export const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-data focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
+export const thCls = 'h-8 whitespace-nowrap bg-muted/50 px-3 text-left text-data leading-4 font-medium text-muted-foreground';
 export const tdCls = 'whitespace-nowrap border-t px-3 py-1.5';

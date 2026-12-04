@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import type { RepeatUnit, TaskItem, TaskList, TaskRail } from '@/lib/organizer/tasks';
 import { TaskCheck } from './TaskRow';
 
-const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-data focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const WEEKDAYS = [{ d: 1, l: 'M', n: 'Monday' }, { d: 2, l: 'T', n: 'Tuesday' }, { d: 3, l: 'W', n: 'Wednesday' }, { d: 4, l: 'T', n: 'Thursday' },
   { d: 5, l: 'F', n: 'Friday' }, { d: 6, l: 'S', n: 'Saturday' }, { d: 7, l: 'S', n: 'Sunday' }];
 const UNITS: { v: RepeatUnit; one: string; many: string }[] = [
@@ -54,10 +54,10 @@ export function TaskDetail({ task, rail, lists, canEdit, onSave, onToggle, onDel
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-1 border-b px-3">
         {isSub ? (
-          <button type="button" className="flex min-w-0 items-center gap-1 text-xs font-medium text-primary hover:underline" onClick={() => onOpen(task.parent_task_id as number)}>
+          <button type="button" className="flex min-w-0 items-center gap-1 text-data leading-4 font-medium text-primary hover:underline" onClick={() => onOpen(task.parent_task_id as number)}>
             <ChevronLeft className="h-4 w-4 shrink-0" /><span className="truncate">{task.parent_title}</span>
           </button>
-        ) : <h2 className="text-sm font-semibold">Details</h2>}
+        ) : <h2 className="text-nav font-semibold">Details</h2>}
         <span className="flex-1" />
         <Button variant="ghost" size="sm" className="h-8 w-8 p-0" disabled={ro} aria-pressed={task.is_starred}
           aria-label={task.is_starred ? 'Remove star' : 'Star'} onClick={() => onSave({ is_starred: !task.is_starred })}>
@@ -69,7 +69,7 @@ export function TaskDetail({ task, rail, lists, canEdit, onSave, onToggle, onDel
         <div className="flex items-start gap-2">
           <TaskCheck task={task} disabled={ro} onToggle={() => onToggle(task)} />
           <input id="task-title" aria-label="Title" value={title} readOnly={ro} maxLength={500}
-            className={cn('w-full border-0 border-b border-transparent bg-transparent pb-1 text-base font-semibold focus:border-ring focus:outline-none',
+            className={cn('w-full border-0 border-b border-transparent bg-transparent pb-1 text-title font-semibold focus:border-ring focus:outline-none',
               task.is_completed && 'text-muted-foreground line-through')}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') { setTitle(task.title); (e.target as HTMLInputElement).blur(); } }}
@@ -77,32 +77,32 @@ export function TaskDetail({ task, rail, lists, canEdit, onSave, onToggle, onDel
         </div>
 
         <div>
-          <label htmlFor="task-details" className="mb-1 block text-xs font-medium text-muted-foreground">Details</label>
-          <Textarea id="task-details" rows={3} value={details} readOnly={ro} placeholder="Add details" className="min-h-[4.5rem] text-sm"
+          <label htmlFor="task-details" className="mb-1 block text-data leading-4 font-medium text-muted-foreground">Details</label>
+          <Textarea id="task-details" rows={3} value={details} readOnly={ro} placeholder="Add details" className="min-h-[4.5rem] text-data"
             onChange={(e) => setDetails(e.target.value)} onBlur={() => { if (details !== (task.details ?? '')) onSave({ details }); }} />
         </div>
 
         <div className="grid grid-cols-[1fr_7.5rem] gap-2">
           <div>
-            <label htmlFor="task-date" className="mb-1 block text-xs font-medium text-muted-foreground">Date</label>
+            <label htmlFor="task-date" className="mb-1 block text-data leading-4 font-medium text-muted-foreground">Date</label>
             <Input id="task-date" type="date" className="h-9" value={task.due_date ?? ''} readOnly={ro}
               onChange={(e) => onSave({ due_date: e.target.value || null })} />
           </div>
           <div>
-            <label htmlFor="task-time" className="mb-1 block text-xs font-medium text-muted-foreground">Time</label>
+            <label htmlFor="task-time" className="mb-1 block text-data leading-4 font-medium text-muted-foreground">Time</label>
             <Input id="task-time" type="time" className="h-9" value={task.due_time ?? ''} readOnly={ro} disabled={!task.due_date}
               onChange={(e) => onSave({ due_time: e.target.value || null })} />
           </div>
         </div>
         {task.due_label && !task.is_completed && (
-          <p className={cn('-mt-1 text-xs', task.due_group === 'OVERDUE' ? 'text-destructive' : task.due_group === 'TODAY' ? 'text-warning' : 'text-muted-foreground')}>
+          <p className={cn('-mt-1 text-data leading-4', task.due_group === 'OVERDUE' ? 'text-destructive' : task.due_group === 'TODAY' ? 'text-warning' : 'text-muted-foreground')}>
             {task.due_group === 'OVERDUE' ? 'Overdue · ' : ''}{task.due_label}
           </p>
         )}
 
         {!isSub && (
           <div className="space-y-1.5">
-            <label htmlFor="task-repeat" className="block text-xs font-medium text-muted-foreground">Repeat</label>
+            <label htmlFor="task-repeat" className="block text-data leading-4 font-medium text-muted-foreground">Repeat</label>
             <div className="grid grid-cols-[4.5rem_1fr] gap-2">
               <Input id="task-interval" aria-label="Repeat every" type="number" min={1} max={999} className="h-9" value={every}
                 disabled={!r || ro} onChange={(e) => setEvery(e.target.value)}
@@ -119,7 +119,7 @@ export function TaskDetail({ task, rail, lists, canEdit, onSave, onToggle, onDel
                   const on = days.includes(w.d);
                   return (
                     <button key={w.d} type="button" disabled={ro} aria-pressed={on} aria-label={w.n} title={w.n} onClick={() => toggleDay(w.d)}
-                      className={cn('h-8 w-8 rounded-full border text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      className={cn('h-8 w-8 rounded-full border text-note leading-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                         on ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background hover:bg-accent')}>{w.l}</button>
                   );
                 })}
@@ -127,13 +127,13 @@ export function TaskDetail({ task, rail, lists, canEdit, onSave, onToggle, onDel
             )}
             {r && (
               <div className="grid grid-cols-[auto_1fr] items-center gap-2">
-                <label htmlFor="task-ends" className="text-xs text-muted-foreground">Ends</label>
+                <label htmlFor="task-ends" className="text-data leading-4 text-muted-foreground">Ends</label>
                 <Input id="task-ends" type="date" className="h-9" value={r.ends_on ?? ''} readOnly={ro}
                   onChange={(e) => saveRepeat({ ends_on: e.target.value || null })} />
               </div>
             )}
             {task.repeat_label && (
-              <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              <p className="flex items-center gap-1 text-data leading-4 text-muted-foreground">
                 <Repeat className="h-3 w-3" />{task.repeat_label}{task.next_due_label ? ` · next: ${task.next_due_label}` : ''}
               </p>
             )}
@@ -143,7 +143,7 @@ export function TaskDetail({ task, rail, lists, canEdit, onSave, onToggle, onDel
         <div className="grid grid-cols-2 gap-2">
           {!isSub && (
             <div>
-              <label htmlFor="task-list" className="mb-1 block text-xs font-medium text-muted-foreground">List</label>
+              <label htmlFor="task-list" className="mb-1 block text-data leading-4 font-medium text-muted-foreground">List</label>
               <select id="task-list" className={selectCls} value={task.list_id} disabled={ro} onChange={(e) => onSave({ list_id: Number(e.target.value) })}>
                 {!lists.some((l) => l.list_id === task.list_id) && <option value={task.list_id}>{task.list_name}</option>}
                 {lists.map((l) => <option key={l.list_id} value={l.list_id}>{l.list_name}{l.is_shared ? ' (shared)' : ''}</option>)}
@@ -151,7 +151,7 @@ export function TaskDetail({ task, rail, lists, canEdit, onSave, onToggle, onDel
             </div>
           )}
           <div className={cn(isSub && 'col-span-2')}>
-            <label htmlFor="task-assignee" className="mb-1 block text-xs font-medium text-muted-foreground">Assigned to</label>
+            <label htmlFor="task-assignee" className="mb-1 block text-data leading-4 font-medium text-muted-foreground">Assigned to</label>
             <select id="task-assignee" className={selectCls} value={task.assigned_user_id ?? ''} disabled={ro}
               onChange={(e) => onSave({ assigned_user_id: e.target.value ? Number(e.target.value) : null })}>
               <option value="">Nobody</option>
@@ -166,23 +166,23 @@ export function TaskDetail({ task, rail, lists, canEdit, onSave, onToggle, onDel
         {!isSub && (
           <div>
             <div className="mb-1 flex items-baseline justify-between">
-              <span className="text-xs font-medium text-muted-foreground">Subtasks</span>
-              {task.subtask_count > 0 && <span className="text-xs tabular-nums text-muted-foreground">{task.subtask_done} of {task.subtask_count} done</span>}
+              <span className="text-data leading-4 font-medium text-muted-foreground">Subtasks</span>
+              {task.subtask_count > 0 && <span className="text-data leading-4 tabular-nums text-muted-foreground">{task.subtask_done} of {task.subtask_count} done</span>}
             </div>
             <ul className="rounded-md border">
               {task.subtasks.map((s) => (
                 <li key={s.task_id} className="flex items-center gap-2 border-b px-2 py-1.5 last:border-b-0">
                   <TaskCheck task={s} small disabled={ro} onToggle={() => onToggle(s)} />
-                  <button type="button" className={cn('min-w-0 flex-1 truncate text-left text-sm hover:underline', s.is_completed && 'text-muted-foreground line-through')}
+                  <button type="button" className={cn('min-w-0 flex-1 truncate text-left text-nav hover:underline', s.is_completed && 'text-muted-foreground line-through')}
                     onClick={() => onOpen(s.task_id)}>{s.title}</button>
-                  {s.due_label && !s.is_completed && <span className={cn('shrink-0 text-xs', s.due_group === 'OVERDUE' ? 'text-destructive' : 'text-muted-foreground')}>{s.due_label}</span>}
+                  {s.due_label && !s.is_completed && <span className={cn('shrink-0 text-data leading-4', s.due_group === 'OVERDUE' ? 'text-destructive' : 'text-muted-foreground')}>{s.due_label}</span>}
                 </li>
               ))}
               {canEdit && (
                 <li className="flex items-center gap-2 px-2 py-1">
                   <Plus className="h-4 w-4 shrink-0 text-primary" />
                   <input id="task-add-subtask" aria-label="Add a subtask" placeholder="Add a subtask, press Enter" value={sub} maxLength={500}
-                    className="h-7 w-full bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none"
+                    className="h-7 w-full bg-transparent text-nav placeholder:text-muted-foreground focus:outline-none"
                     onChange={(e) => setSub(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && sub.trim()) { onAddSubtask(sub.trim()); setSub(''); } }} />
                 </li>
@@ -192,7 +192,7 @@ export function TaskDetail({ task, rail, lists, canEdit, onSave, onToggle, onDel
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
+      <div className="flex shrink-0 items-center gap-2 border-t px-3 py-2 text-data leading-4 text-muted-foreground">
         <span className="min-w-0 flex-1 truncate">
           {task.is_completed && task.completed_label ? `${task.completed_label} · ` : ''}
           Added {task.created_label}{task.created_by_name ? ` by ${task.created_by_name}` : ''}

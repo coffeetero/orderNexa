@@ -96,9 +96,9 @@ export function RolesAdmin({ tenantId, audience }: { tenantId: number; audience:
             <div key={aud}>
               {roles.filter((r) => r.role_audience === aud).map((r) => (
                 <button key={r.role_id} onClick={() => open(r)}
-                  className={`mt-1 flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-sm hover:bg-muted ${selected?.role_id === r.role_id ? 'border-primary bg-muted' : ''}`}>
+                  className={`mt-1 flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-nav hover:bg-muted ${selected?.role_id === r.role_id ? 'border-primary bg-muted' : ''}`}>
                   <span>{r.role_name}{r.is_system ? ' · system' : ''}{r.owner_customer_id ? ' · made by a customer' : ''}{!r.is_active ? ' · inactive' : ''}</span>
-                  <span className="text-xs text-muted-foreground">{r.user_count} users</span>
+                  <span className="text-data leading-4 text-muted-foreground">{r.user_count} users</span>
                 </button>
               ))}
             </div>
@@ -109,19 +109,19 @@ export function RolesAdmin({ tenantId, audience }: { tenantId: number; audience:
           <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-end gap-3">
               <div className="w-72 max-w-full">
-                <Label className="text-xs">Role name ({draft.role_audience === 'TENANT' ? 'company' : 'customer'} role)</Label>
+                <Label className="text-data leading-4">Role name ({draft.role_audience === 'TENANT' ? 'company' : 'customer'} role)</Label>
                 <Input aria-label="Role name" value={draft.role_name} disabled={readOnly} onChange={(e) => setDraft({ ...draft, role_name: e.target.value })} />
               </div>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex items-center gap-2 text-nav">
                 <Checkbox checked={draft.is_active} disabled={readOnly} onCheckedChange={(v) => setDraft({ ...draft, is_active: v === true })} /> Active
               </label>
               {!readOnly && <Button onClick={save} disabled={busy || !draft.role_name.trim()}>Save role</Button>}
               {!readOnly && selected && <Button variant="outline" onClick={remove} disabled={busy}>Delete</Button>}
             </div>
-            {readOnly && <p className="text-sm text-muted-foreground">System roles always have every right of their kind and cannot be changed.</p>}
+            {readOnly && <p className="text-nav text-muted-foreground">System roles always have every right of their kind and cannot be changed.</p>}
             <div className="overflow-x-auto rounded-md border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left text-xs">
+              <table className="w-full text-data">
+                <thead className="bg-muted/50 text-left text-data leading-4">
                   <tr><th className="px-3 py-2">Area</th>{FLAGS.map((f) => <th key={f.key} className="px-2 py-2 text-center">{f.label}</th>)}<th className="px-2 py-2" /></tr>
                 </thead>
                 <tbody>
@@ -132,7 +132,7 @@ export function RolesAdmin({ tenantId, audience }: { tenantId: number; audience:
               </table>
             </div>
           </div>
-        ) : <p className="text-sm text-muted-foreground">Choose a role, or create one.</p>}
+        ) : <p className="text-nav text-muted-foreground">Choose a role, or create one.</p>}
       </div>
     </div>
   );
@@ -143,7 +143,7 @@ function FragmentRows({ module, rows, readOnly, toggle, setRow }: {
 }) {
   return (
     <>
-      <tr className="bg-muted/30"><td colSpan={7} className="px-3 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{module}</td></tr>
+      <tr className="bg-muted/30"><td colSpan={7} className="px-3 py-1 text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">{module}</td></tr>
       {rows.map((a) => (
         <tr key={a.area_key} className="border-t">
           <td className="px-3 py-1.5">{a.area_name}</td>
@@ -153,7 +153,7 @@ function FragmentRows({ module, rows, readOnly, toggle, setRow }: {
             </td>
           ))}
           <td className="px-2 py-1.5 text-right">
-            {!readOnly && <button className="text-xs text-muted-foreground underline" onClick={() => setRow(a.area_key, !(a.can_read && a.can_write && a.can_approve && a.can_void && a.can_delete))}>all/none</button>}
+            {!readOnly && <button className="text-data leading-4 text-muted-foreground underline" onClick={() => setRow(a.area_key, !(a.can_read && a.can_write && a.can_approve && a.can_void && a.can_delete))}>all/none</button>}
           </td>
         </tr>
       ))}

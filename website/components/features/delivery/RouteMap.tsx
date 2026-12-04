@@ -126,7 +126,7 @@ export function RouteMap({ tenantId, stops, origin }: { tenantId: number; stops:
 
   if (!KEY) {
     return (
-      <section className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground shadow-sm">
+      <section className="rounded-lg border border-border bg-card p-4 text-nav text-muted-foreground shadow-sm">
         The route map needs a Google Maps key. Add <code>NEXT_PUBLIC_GOOGLE_MAPS_KEY</code> (and <code>GOOGLE_GEOCODING_KEY</code> for address lookup) to the server settings.
       </section>
     );
@@ -134,13 +134,13 @@ export function RouteMap({ tenantId, stops, origin }: { tenantId: number; stops:
   return (
     <section aria-label="Route map" className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
       <div className="flex min-h-[40px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1.5">
-        <h2 className="text-sm font-semibold">Map</h2>
-        <span className="text-xs text-muted-foreground">Stops in order{start ? ', starting at the bakery' : ''}</span>
+        <h2 className="text-nav font-semibold">Map</h2>
+        <span className="text-data leading-4 text-muted-foreground">Stops in order{start ? ', starting at the bakery' : ''}</span>
       </div>
-      {loadError ? <p className="p-4 text-sm text-destructive">{loadError}</p>
+      {loadError ? <p className="p-4 text-nav text-destructive">{loadError}</p>
         : <div ref={el} className="h-[420px] w-full bg-muted/40" role="region" aria-label="Map of the route's stops" />}
       {(missing.length > 0 || !start || lookupNote) && (
-        <div className="space-y-1 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+        <div className="space-y-1 border-t border-border px-3 py-2 text-data leading-4 text-muted-foreground">
           {lookupNote && <p className="text-destructive">{lookupNote}</p>}
           {!start && <p>No start point: add the bakery&apos;s address to show where the route begins.</p>}
           {missing.length > 0 && (

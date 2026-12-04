@@ -24,14 +24,14 @@ export function SpecSheetsList({ tenantId, customerId }: { tenantId: number; cus
   }, [tenantId, customerId]);
 
   const q = `tenant_id=${tenantId}&customer_id=${customerId}`;
-  if (error) return <p className="text-sm text-destructive">{error}</p>;
-  if (!rows) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (!rows.length) return <p className="text-sm text-muted-foreground">No spec sheets have been shared yet.</p>;
+  if (error) return <p className="text-nav text-destructive">{error}</p>;
+  if (!rows) return <p className="text-nav text-muted-foreground">Loading…</p>;
+  if (!rows.length) return <p className="text-nav text-muted-foreground">No spec sheets have been shared yet.</p>;
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-xs text-muted-foreground">
+      <table className="w-full text-data">
+        <thead className="bg-muted/50 text-data leading-4 text-muted-foreground">
           <tr>
             <th className="w-14 px-4 py-2 text-center align-bottom font-medium">Picture</th>
             <th className="px-4 py-2 text-center align-bottom font-medium">Product Code</th>

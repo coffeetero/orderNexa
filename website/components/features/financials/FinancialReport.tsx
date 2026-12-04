@@ -134,7 +134,7 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
   const resultCard = result && (
         <Card><CardContent className="space-y-3 pt-6">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto text-lg font-medium">{result.title}</h2>
+            <h2 className="mr-auto text-title font-medium">{result.title}</h2>
             <Button asChild variant="outline" size="sm" className="gap-1.5"><a href={result.url} download={result.fileName}><Download className="h-4 w-4" />Download</a></Button>
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => frame.current?.contentWindow?.print()}><Printer className="h-4 w-4" />Print</Button>
             <Button size="sm" className="gap-1.5" onClick={() => run(true)} disabled={busy}><Save className="h-4 w-4" />Save to documents</Button>
@@ -151,18 +151,18 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
     <div className={listInSidebar ? 'space-y-4 p-2' : 'mx-auto max-w-5xl space-y-4 p-2 sm:p-3'}>
       <div>
         <h1 className="text-2xl font-semibold">{cfg.title}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{cfg.help}</p>
+        <p className="mt-1 max-w-3xl text-nav text-muted-foreground">{cfg.help}</p>
       </div>
 
       {/* With the list in the sidebar there is nothing left for this panel (summary line removed, owner request 2026-11-27). */}
       {!listInSidebar && <Card>
         {openList && (
           <div className="flex min-h-[40px] items-center gap-3 border-b border-border px-4 py-1.5">
-            <h2 className="text-sm font-semibold">Customers</h2>
-            <span className="min-w-0 truncate text-xs text-muted-foreground">
+            <h2 className="text-nav font-semibold">Customers</h2>
+            <span className="min-w-0 truncate text-data leading-4 text-muted-foreground">
               As of {asOf}{accounts ? ` · ${accounts.length} with an open balance` : ''}{active ? ` · showing ${active.customer_name}` : ''}{selected.size ? ` · ${selected.size} in report` : ''}
             </span>
-            {!listInSidebar && <Button variant="ghost" size="sm" className="ml-auto h-7 gap-1 px-2 text-xs" onClick={() => setCollapsed((c) => !c)} aria-expanded={!collapsed} aria-controls="ar-customers">
+            {!listInSidebar && <Button variant="ghost" size="sm" className="ml-auto h-7 gap-1 px-2 text-data leading-4" onClick={() => setCollapsed((c) => !c)} aria-expanded={!collapsed} aria-controls="ar-customers">
               {collapsed ? <><ChevronDown className="h-4 w-4" />Show</> : <><ChevronUp className="h-4 w-4" />Hide</>}
             </Button>}
           </div>
@@ -171,14 +171,14 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
         <div className="flex flex-wrap items-end gap-4">
           {kind === 'sales' ? (
             <>
-              <div><Label htmlFor="from" className="text-xs">From</Label><Input id="from" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setResult(null); }} /></div>
-              <div><Label htmlFor="to" className="text-xs">To</Label><Input id="to" type="date" value={to} onChange={(e) => { setTo(e.target.value); setResult(null); }} /></div>
+              <div><Label htmlFor="from" className="text-data leading-4">From</Label><Input id="from" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setResult(null); }} /></div>
+              <div><Label htmlFor="to" className="text-data leading-4">To</Label><Input id="to" type="date" value={to} onChange={(e) => { setTo(e.target.value); setResult(null); }} /></div>
             </>
           ) : (
             <>
-              <div><Label htmlFor="asof" className="text-xs">As of date</Label><Input id="asof" type="date" value={asOf} onChange={(e) => { setAsOf(e.target.value); setResult(null); }} /></div>
+              <div><Label htmlFor="asof" className="text-data leading-4">As of date</Label><Input id="asof" type="date" value={asOf} onChange={(e) => { setAsOf(e.target.value); setResult(null); }} /></div>
               {kind === 'statements' && (
-                <label className="flex h-10 items-center gap-2 text-sm">
+                <label className="flex h-10 items-center gap-2 text-nav">
                   <input type="checkbox" checked={includeCredits} onChange={(e) => setIncludeCredits(e.target.checked)} className="h-4 w-4 rounded border-input" />
                   Include Credits
                 </label>
@@ -187,17 +187,17 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
           )}
           {kind === 'forecast' && (
             <>
-              <div><Label htmlFor="lb" className="text-xs">Weeks of history</Label><Input id="lb" type="number" min={2} max={104} value={lookback} onChange={(e) => setLookback(e.target.value)} className="w-28" /></div>
-              <div><Label htmlFor="hz" className="text-xs">Weeks to project</Label><Input id="hz" type="number" min={1} max={52} value={horizon} onChange={(e) => setHorizon(e.target.value)} className="w-28" /></div>
+              <div><Label htmlFor="lb" className="text-data leading-4">Weeks of history</Label><Input id="lb" type="number" min={2} max={104} value={lookback} onChange={(e) => setLookback(e.target.value)} className="w-28" /></div>
+              <div><Label htmlFor="hz" className="text-data leading-4">Weeks to project</Label><Input id="hz" type="number" min={1} max={52} value={horizon} onChange={(e) => setHorizon(e.target.value)} className="w-28" /></div>
             </>
           )}
           <Button onClick={() => run(false)} disabled={busy || none} className="ml-auto gap-1.5"><Play className="h-4 w-4" />{busy ? 'Working…' : 'Preview'}</Button>
         </div>
-        {needsInvoices && <p className="text-xs text-muted-foreground">Only active customers with an invoice {kind === 'sales' ? 'in this period' : 'on or before the as-of date'} are listed.</p>}
-        {accounts === null ? <p className="text-sm text-muted-foreground">Loading customers…</p>
+        {needsInvoices && <p className="text-data leading-4 text-muted-foreground">Only active customers with an invoice {kind === 'sales' ? 'in this period' : 'on or before the as-of date'} are listed.</p>}
+        {accounts === null ? <p className="text-nav text-muted-foreground">Loading customers…</p>
           : openList ? <CustomerPicker accounts={accounts} selected={selected} onChange={setSelected} onOpen={openAccount} activeId={activeId} />
           : <CustomerPicker accounts={accounts} selected={selected} onChange={setSelected} />}
-        {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
+        {message && <p role="status" className={`text-nav ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       </CardContent>}
       </Card>}
 
@@ -205,13 +205,13 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
         <section aria-label="Customers with an open balance" className={cn('flex min-h-0 flex-1 flex-col gap-2 px-1', SIDEBAR_DIVIDER)}>
           <div className="flex items-end gap-2 px-1">
             <div className="min-w-0 flex-1">
-              <Label htmlFor="asof" className="text-xs">As of date</Label>
-              <Input id="asof" type="date" value={asOf} onChange={(e) => { setAsOf(e.target.value); setResult(null); }} className="h-8 text-xs" />
+              <Label htmlFor="asof" className="text-data leading-4">As of date</Label>
+              <Input id="asof" type="date" value={asOf} onChange={(e) => { setAsOf(e.target.value); setResult(null); }} className="h-8 text-data leading-4" />
             </div>
             <Button size="sm" onClick={() => run(false)} disabled={busy || none} className="h-8 gap-1.5"><Play className="h-4 w-4" />{busy ? 'Working…' : 'Preview'}</Button>
           </div>
-          {message && <p role="status" className={`px-1 text-xs ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
-          {accounts === null ? <p className="px-2 text-xs text-muted-foreground">Loading customers…</p>
+          {message && <p role="status" className={`px-1 text-data leading-4 ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
+          {accounts === null ? <p className="px-2 text-data leading-4 text-muted-foreground">Loading customers…</p>
             : <CustomerPicker accounts={accounts} selected={selected} onChange={setSelected} onOpen={openAccount} activeId={activeId} inSidebar />}
         </section>,
         sidebarSlot,
@@ -226,10 +226,10 @@ export function FinancialReport({ tenantId, kind }: { tenantId: number; kind: Re
           {/* forceMount: switching tabs keeps both loaded instead of fetching the open items / reloading the PDF again */}
           <TabsContent value="transactions" forceMount className="data-[state=inactive]:hidden">
             {activeId !== null ? <OpenItemsDetail tenantId={tenantId} accountId={activeId} asOf={asOf} withAging={kind === 'aging'} />
-              : <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">Click a customer name to see its open items.</p>}
+              : <p className="rounded-lg border bg-card p-6 text-center text-nav text-muted-foreground">Click a customer name to see its open items.</p>}
           </TabsContent>
           <TabsContent value="pdf" forceMount className="data-[state=inactive]:hidden">
-            {resultCard || <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">Tick customers and click Preview to make the report.</p>}
+            {resultCard || <p className="rounded-lg border bg-card p-6 text-center text-nav text-muted-foreground">Tick customers and click Preview to make the report.</p>}
           </TabsContent>
         </Tabs>
       ) : resultCard}

@@ -11,7 +11,7 @@ export default async function HealthChecksPage({ searchParams }: { searchParams:
   await requireArea('admin.health');
   const tenantId = await getCurrentTenantId();
   if (tenantId === null) {
-    return <div className="p-6 text-sm text-muted-foreground">No company found for this user.</div>;
+    return <div className="p-6 text-nav text-muted-foreground">No company found for this user.</div>;
   }
   const check = (await searchParams).check;
   const w = await (await createClient()).rpc('fnd_has_access', { p_area: 'admin.health', p_action: 'W' });

@@ -30,11 +30,11 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40 border-b border-border/60">
-            <TableHead className="text-xs font-semibold text-muted-foreground">Order #</TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground">Items</TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground">Status</TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground">Delivery Date</TableHead>
-            <TableHead className="text-right text-xs font-semibold text-muted-foreground">Total</TableHead>
+            <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Order #</TableHead>
+            <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Items</TableHead>
+            <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Status</TableHead>
+            <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Delivery Date</TableHead>
+            <TableHead className="text-right text-data leading-4 font-semibold text-muted-foreground">Total</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -45,18 +45,18 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                 key={order.id}
                 className="border-b border-border/40 hover:bg-muted/20 transition-colors cursor-pointer"
               >
-                <TableCell className="font-mono text-xs text-muted-foreground">
+                <TableCell className="font-mono text-data leading-4 text-muted-foreground">
                   {order.orderNumber}
                 </TableCell>
                 <TableCell>
                   <div className="space-y-0.5">
                     {order.lines.slice(0, 2).map((line) => (
-                      <div key={line.id} className="text-xs text-foreground">
+                      <div key={line.id} className="text-data leading-4 text-foreground">
                         {line.quantity}x {line.itemName}
                       </div>
                     ))}
                     {order.lines.length > 2 && (
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-data leading-4 text-muted-foreground">
                         +{order.lines.length - 2} more items
                       </div>
                     )}
@@ -65,13 +65,13 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                 <TableCell>
                   <Badge
                     variant="outline"
-                    className={cn('text-xs font-medium border', status.className)}
+                    className={cn('text-data leading-4 font-medium border', status.className)}
                   >
                     {status.label}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-data leading-4 text-muted-foreground">
                     {new Date(order.deliveryDate).toLocaleDateString('en-GB', {
                       day: 'numeric',
                       month: 'short',
@@ -80,7 +80,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                   </span>
                 </TableCell>
                 <TableCell className="text-right">
-                  <span className="text-sm font-semibold text-foreground tabular-nums">
+                  <span className="text-nav font-semibold text-foreground tabular-nums">
                     ${order.total.toFixed(2)}
                   </span>
                 </TableCell>

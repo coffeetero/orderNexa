@@ -830,7 +830,7 @@ export function EntityComboBox<T>({
 
   const listSection =
     loading ? (
-      <div className="flex items-center justify-center gap-2 py-6 text-[10pt] text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 py-6 text-data text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
         Loading…
       </div>
@@ -844,7 +844,7 @@ export function EntityComboBox<T>({
           const label = getLabel(item);
           const display = highlightMatches(label, currentInputValue.trim().toLowerCase());
           const rowClassName = cn(
-            'my-0 flex h-5 min-h-0 w-full cursor-pointer items-center rounded-sm px-2 py-0 text-left text-[10pt] leading-none outline-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50',
+            'my-0 flex h-5 min-h-0 w-full cursor-pointer items-center rounded-sm px-2 py-0 text-left text-data leading-none outline-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50',
             activeRowIndex === index && !rowDisabled && 'bg-accent text-accent-foreground',
             listStaysOpen && selected && activeRowIndex !== index && 'bg-muted',
           );
@@ -859,7 +859,7 @@ export function EntityComboBox<T>({
               />}
               <span
                 className={cn(
-                  'min-w-0 flex-1 truncate font-mono text-[10pt] leading-none',
+                  'min-w-0 flex-1 truncate font-mono text-data leading-none',
                   getItemWeight ? WEIGHT_CLASS[getItemWeight(item) ?? 'regular'] : undefined,
                   getItemLabelClassName?.(item),
                 )}
@@ -868,7 +868,7 @@ export function EntityComboBox<T>({
                 {display}
               </span>
               {getItemTrailing?.(item) ? (
-                <span className="ml-3 shrink-0 text-right font-mono text-[10pt] font-bold leading-none tabular-nums">{getItemTrailing(item)}</span>
+                <span className="ml-3 shrink-0 text-right font-mono text-data font-bold leading-none tabular-nums">{getItemTrailing(item)}</span>
               ) : null}
             </>
           );
@@ -906,14 +906,14 @@ export function EntityComboBox<T>({
                 if (rowDisabled) return;
                 commitSelection(item);
               }}
-              className="my-0 h-5 min-h-0 cursor-pointer py-0 text-[10pt] leading-none data-[disabled=true]:cursor-not-allowed"
+              className="my-0 h-5 min-h-0 cursor-pointer py-0 text-data leading-none data-[disabled=true]:cursor-not-allowed"
             >
               {rowContent}
             </CommandItem>
           );
         })}
         {truncated ? (
-          <div className="px-2 py-1.5 text-center text-[10pt] text-muted-foreground">
+          <div className="px-2 py-1.5 text-center text-data text-muted-foreground">
             Showing first {maxResults} matches. Refine search to see more.
           </div>
         ) : null}
@@ -971,7 +971,7 @@ export function EntityComboBox<T>({
                   onBlur={handleSearchBlur}
                   onKeyDown={handleAlwaysOpenKeyDown}
                   disabled={disabled}
-                  className="flex h-9 min-h-0 w-full rounded-md border-0 bg-transparent py-0 text-[10pt] leading-none shadow-none outline-none placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-9 min-h-0 w-full rounded-md border-0 bg-transparent py-0 text-data leading-none shadow-none outline-none placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </div>
               {clearable && selectedItem ? (
@@ -1052,7 +1052,7 @@ export function EntityComboBox<T>({
             aria-expanded={open}
             disabled={disabled}
             className={cn(
-              'h-9 min-w-0 flex-1 justify-between text-[10pt] font-normal',
+              'h-9 min-w-0 flex-1 justify-between text-data font-normal',
               !triggerLabel && 'text-muted-foreground',
               triggerClassName
             )}
@@ -1087,7 +1087,7 @@ export function EntityComboBox<T>({
       <PopoverContent
         className={cn(
           // no magnifier in the search (owner 2026-12-01); 10pt text like the always-open search
-          'w-[var(--radix-popover-trigger-width)] min-w-[260px] p-0 [&_[cmdk-input-wrapper]>svg]:hidden [&_[cmdk-input]]:text-[10pt]',
+          'w-[var(--radix-popover-trigger-width)] min-w-[260px] p-0 [&_[cmdk-input-wrapper]>svg]:hidden [&_[cmdk-input]]:text-data',
           contentClassName
         )}
         align="start"

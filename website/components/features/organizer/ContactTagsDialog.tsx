@@ -30,7 +30,7 @@ export function ContactTagsDialog({ tenantId, open, onOpenChange, tags, onChange
           <DialogTitle>Tags</DialogTitle>
           <DialogDescription>Tags group contacts (suppliers, drivers, VIP…). Deleting a tag keeps the contacts.</DialogDescription>
         </DialogHeader>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
         <ul className="max-h-[50vh] space-y-2 overflow-auto">
           {tags.map((t) => (
             <li key={t.tag_id} className="flex items-center gap-2">
@@ -38,11 +38,11 @@ export function ContactTagsDialog({ tenantId, open, onOpenChange, tags, onChange
               <Input className="h-8 flex-1" value={names[t.tag_id] ?? t.tag_name}
                 onChange={(e) => setNames((n) => ({ ...n, [t.tag_id]: e.target.value }))}
                 onBlur={() => { const v = names[t.tag_id]; if (v !== undefined && v !== t.tag_name) void save(t, { tag_name: v }); }} />
-              <select aria-label="Colour" className="h-8 rounded-md border bg-background px-1 text-xs" value={t.tag_color}
+              <select aria-label="Colour" className="h-8 rounded-md border bg-background px-1 text-data leading-4" value={t.tag_color}
                 onChange={(e) => save(t, { tag_color: e.target.value })}>
                 {TAG_COLORS.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
-              <span className="w-8 text-right text-xs text-muted-foreground">{t.contact_count ?? 0}</span>
+              <span className="w-8 text-right text-data leading-4 text-muted-foreground">{t.contact_count ?? 0}</span>
               {canDelete && (confirm === t.tag_id ? (
                 <Button size="sm" variant="destructive" onClick={() => { setConfirm(null); void run(() => api(`/api/organizer/contacts/tags?tenant_id=${tenantId}&id=${t.tag_id}`, 'DELETE')); }}>Delete</Button>
               ) : (
@@ -50,7 +50,7 @@ export function ContactTagsDialog({ tenantId, open, onOpenChange, tags, onChange
               ))}
             </li>
           ))}
-          {tags.length === 0 && <li className="text-sm text-muted-foreground">No tags yet.</li>}
+          {tags.length === 0 && <li className="text-nav text-muted-foreground">No tags yet.</li>}
         </ul>
         <div className="flex gap-2">
           <Input className="h-8" placeholder="New tag" value={newName} onChange={(e) => setNewName(e.target.value)} />

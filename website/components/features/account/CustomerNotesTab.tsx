@@ -88,7 +88,7 @@ function ToggleBtn({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors',
+        'flex items-center gap-1 rounded-md px-2 py-1 text-data leading-4 font-medium transition-colors',
         active ? activeClass : 'text-muted-foreground hover:bg-muted hover:text-foreground',
       )}
     >
@@ -237,7 +237,7 @@ export const CustomerNotesTab = forwardRef<CustomerNotesTabHandle, CustomerNotes
     };
 
     if (!customerId) {
-      return <p className="py-4 text-sm text-muted-foreground">Select a customer to view notes.</p>;
+      return <p className="py-4 text-nav text-muted-foreground">Select a customer to view notes.</p>;
     }
 
     const sorted   = sortNotes(notes);
@@ -254,7 +254,7 @@ export const CustomerNotesTab = forwardRef<CustomerNotesTabHandle, CustomerNotes
             variant="ghost"
             size="sm"
             onClick={applyNew}
-            className="h-7 gap-1 px-2 text-xs"
+            className="h-7 gap-1 px-2 text-data leading-4"
           >
             <Plus className="h-3.5 w-3.5" />
             Note
@@ -288,7 +288,7 @@ export const CustomerNotesTab = forwardRef<CustomerNotesTabHandle, CustomerNotes
           <div className="flex shrink-0 flex-col overflow-hidden" style={{ width: panelWidth }}>
             <div className="flex-1 overflow-y-auto">
               {isLoading ? (
-                <p className="p-3 text-xs text-muted-foreground">Loading…</p>
+                <p className="p-3 text-data leading-4 text-muted-foreground">Loading…</p>
               ) : (
                 sorted.map((note) => {
                   const title = note.note_title || note.note_text.slice(0, 38) + (note.note_text.length > 38 ? '…' : '');
@@ -310,13 +310,13 @@ export const CustomerNotesTab = forwardRef<CustomerNotesTabHandle, CustomerNotes
                           <Star className="mt-0.5 h-3 w-3 shrink-0 text-warning" fill="currentColor" />
                         )}
                         <span className={cn(
-                          'line-clamp-2 text-sm leading-snug',
+                          'line-clamp-2 text-nav leading-snug',
                           !note.note_title && 'italic text-foreground/60',
                         )}>
                           {title}
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground">{noteDate(note.created_at)}</p>
+                      <p className="text-data leading-4 text-muted-foreground">{noteDate(note.created_at)}</p>
                     </button>
                   );
                 })
@@ -332,7 +332,7 @@ export const CustomerNotesTab = forwardRef<CustomerNotesTabHandle, CustomerNotes
 
           {/* Right panel */}
           {selection === null ? (
-            <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
+            <div className="flex flex-1 items-center justify-center text-nav text-muted-foreground">
               Select a note or click + Note
             </div>
           ) : (
@@ -343,12 +343,12 @@ export const CustomerNotesTab = forwardRef<CustomerNotesTabHandle, CustomerNotes
                   value={form.note_title}
                   onChange={(e) => setField('note_title', e.target.value)}
                   placeholder="Title"
-                  className="h-8 border-0 bg-transparent px-0 text-base font-semibold shadow-none focus-visible:ring-0"
+                  className="h-8 border-0 bg-transparent px-0 text-title font-semibold shadow-none focus-visible:ring-0"
                 />
                 {typeof selection === 'number' && (() => {
                   const n = notes.find((x) => x.note_id === selection);
                   return n ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 text-data leading-4 text-muted-foreground">
                       {n.author_name} · {noteDate(n.created_at)}
                       {n.updated_at !== n.created_at && ' · edited'}
                     </p>
@@ -360,7 +360,7 @@ export const CustomerNotesTab = forwardRef<CustomerNotesTabHandle, CustomerNotes
                 value={form.note_text}
                 onChange={(e) => setField('note_text', e.target.value)}
                 placeholder="Write your note…"
-                className="flex-1 resize-none bg-transparent px-4 py-3 text-sm placeholder:text-muted-foreground/50 focus:outline-none"
+                className="flex-1 resize-none bg-transparent px-4 py-3 text-nav placeholder:text-muted-foreground/50 focus:outline-none"
               />
 
               <div className="flex shrink-0 items-center gap-1 border-t border-border/40 px-4 py-2">

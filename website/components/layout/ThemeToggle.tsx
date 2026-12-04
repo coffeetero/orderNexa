@@ -73,14 +73,14 @@ export function ThemeToggle({ menu = false }: { menu?: boolean }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-[80vh] w-56 overflow-y-auto">
-        <DropdownMenuLabel className="text-xs uppercase tracking-wider text-muted-foreground">Mode</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-data leading-4 uppercase tracking-wider text-muted-foreground">Mode</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={state.current.mode} onValueChange={(m) => { if (isModeChoice(m)) void chooseAppearance({ mode: m, theme: current }, state); }}>
           {MODES.map((m) => <DropdownMenuRadioItem key={m.value} value={m.value}>{m.label}</DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
         {groups.map((g) => g.themes.length === 0 ? null : (
           <div key={g.label}>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs uppercase tracking-wider text-muted-foreground">{g.label}</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-data leading-4 uppercase tracking-wider text-muted-foreground">{g.label}</DropdownMenuLabel>
             {g.themes.map(row)}
           </div>
         ))}

@@ -46,7 +46,7 @@ export default async function AccountPaymentsPage(props: { params: Promise<{ acc
           >
             Payment Management
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">Manage and track your payments</p>
+          <p className="text-nav text-muted-foreground mt-0.5">Manage and track your payments</p>
         </div>
         <Button size="sm" className="gap-1.5">
           <Plus className="h-3.5 w-3.5" />
@@ -63,7 +63,7 @@ export default async function AccountPaymentsPage(props: { params: Promise<{ acc
             >
               $186.00
             </div>
-            <div className="text-xs text-muted-foreground font-medium">Amount Due Now</div>
+            <div className="text-data leading-4 text-muted-foreground font-medium">Amount Due Now</div>
           </CardContent>
         </Card>
         <Card className="border-border/60">
@@ -74,7 +74,7 @@ export default async function AccountPaymentsPage(props: { params: Promise<{ acc
             >
               $0.00
             </div>
-            <div className="text-xs text-muted-foreground font-medium">Credits Available</div>
+            <div className="text-data leading-4 text-muted-foreground font-medium">Credits Available</div>
           </CardContent>
         </Card>
         <Card className="border-border/60">
@@ -85,7 +85,7 @@ export default async function AccountPaymentsPage(props: { params: Promise<{ acc
             >
               30 days
             </div>
-            <div className="text-xs text-muted-foreground font-medium">Standard Payment Terms</div>
+            <div className="text-data leading-4 text-muted-foreground font-medium">Standard Payment Terms</div>
           </CardContent>
         </Card>
       </div>
@@ -93,7 +93,7 @@ export default async function AccountPaymentsPage(props: { params: Promise<{ acc
       <Card className="border-border/60">
         <CardHeader className="pb-3">
           <CardTitle
-            className="text-base font-semibold"
+            className="text-title font-semibold"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
           >
             Payment History
@@ -104,11 +104,11 @@ export default async function AccountPaymentsPage(props: { params: Promise<{ acc
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40 border-b border-border/60">
-                  <TableHead className="text-xs font-semibold text-muted-foreground">Payment #</TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground">Method</TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground">Reference</TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground">Date</TableHead>
-                  <TableHead className="text-right text-xs font-semibold text-muted-foreground">Amount</TableHead>
+                  <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Payment #</TableHead>
+                  <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Method</TableHead>
+                  <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Reference</TableHead>
+                  <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Date</TableHead>
+                  <TableHead className="text-right text-data leading-4 font-semibold text-muted-foreground">Amount</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -117,19 +117,19 @@ export default async function AccountPaymentsPage(props: { params: Promise<{ acc
                     key={payment.ar_payment_id}
                     className="border-b border-border/40 hover:bg-muted/20 transition-colors"
                   >
-                    <TableCell className="font-mono text-xs text-muted-foreground">
+                    <TableCell className="font-mono text-data leading-4 text-muted-foreground">
                       {payment.payment_number}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge variant="secondary" className="text-data leading-4">
                         {(payment.payment_method && methodLabels[payment.payment_method]) ?? payment.payment_method}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <span className="font-mono text-xs text-muted-foreground">{payment.reference_number}</span>
+                      <span className="font-mono text-data leading-4 text-muted-foreground">{payment.reference_number}</span>
                     </TableCell>
                     <TableCell>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-data leading-4 text-muted-foreground">
                         {new Date(payment.payment_date).toLocaleDateString('en-GB', {
                           day: 'numeric',
                           month: 'short',
@@ -138,7 +138,7 @@ export default async function AccountPaymentsPage(props: { params: Promise<{ acc
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <span className="text-sm font-semibold text-success tabular-nums">
+                      <span className="text-nav font-semibold text-success tabular-nums">
                         ${Number(payment.amount).toFixed(2)}
                       </span>
                     </TableCell>

@@ -18,7 +18,7 @@ export default async function AccountDocumentsPage(props: { params: Promise<{ ac
   return (
     <div className="space-y-2">
       <h2 className="text-2xl font-bold text-foreground">Statements & Invoices</h2>
-      <p className="text-sm text-muted-foreground">Your saved statements and invoices. Open one to view, download or print it.</p>
+      <p className="text-nav text-muted-foreground">Your saved statements and invoices. Open one to view, download or print it.</p>
       <DocumentsList tenantId={tenantId} customerId={customer.customer_id as number} types={TYPES} />
     </div>
   );

@@ -63,7 +63,7 @@ export const kindLabel = (k: ItemKind) => KINDS.find((x) => x.key === k)?.label 
 export function ItemsTable({ items, showVendor, onOpen }: { items: VendorItem[]; showVendor?: boolean; onOpen: (i: VendorItem) => void }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="w-full text-data">
         <thead>
           <tr>
             {showVendor && <th className={thCls}>Vendor</th>}
@@ -160,58 +160,58 @@ export function VendorItemDialog({ tenantId, open, item, vendorId, options, canE
           <DialogTitle>{item ? item.description : 'New vendor item'}</DialogTitle>
           <DialogDescription>What you buy from the vendor: the pack, its price, and the recipe ingredient it supplies.</DialogDescription>
         </DialogHeader>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><Label htmlFor="vi-vendor" className="text-xs">Vendor *</Label>
+          <div><Label htmlFor="vi-vendor" className="text-data leading-4">Vendor *</Label>
             <select id="vi-vendor" className={selectCls} value={form.vendor_id} disabled={ro} onChange={(e) => set('vendor_id', e.target.value)}>
               <option value="">Pick a vendor</option>
               {(options?.vendors ?? []).filter((v) => v.is_active || String(v.vendor_id) === form.vendor_id).map((v) => <option key={v.vendor_id} value={v.vendor_id}>{v.vendor_name}</option>)}
             </select></div>
-          <div><Label htmlFor="vi-sku" className="text-xs">Vendor SKU</Label>
+          <div><Label htmlFor="vi-sku" className="text-data leading-4">Vendor SKU</Label>
             <Input id="vi-sku" value={form.vendor_sku} disabled={ro} onChange={(e) => set('vendor_sku', e.target.value)} /></div>
-          <div className="sm:col-span-2"><Label htmlFor="vi-desc" className="text-xs">Item *</Label>
+          <div className="sm:col-span-2"><Label htmlFor="vi-desc" className="text-data leading-4">Item *</Label>
             <Input id="vi-desc" value={form.description} disabled={ro} placeholder="High Performer bread flour" onChange={(e) => set('description', e.target.value)} /></div>
-          <div><Label htmlFor="vi-kind" className="text-xs">Kind</Label>
+          <div><Label htmlFor="vi-kind" className="text-data leading-4">Kind</Label>
             <select id="vi-kind" className={selectCls} value={form.item_kind} disabled={ro} onChange={(e) => set('item_kind', e.target.value as ItemKind)}>
               {KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
             </select></div>
-          <div><Label htmlFor="vi-ing" className="text-xs">Recipe ingredient</Label>
+          <div><Label htmlFor="vi-ing" className="text-data leading-4">Recipe ingredient</Label>
             <select id="vi-ing" className={selectCls} value={form.ingredient_id} disabled={ro || form.item_kind !== 'INGREDIENT'} onChange={(e) => set('ingredient_id', e.target.value)}>
               <option value="">{form.item_kind === 'INGREDIENT' ? 'None' : 'Ingredients only'}</option>
               {(options?.ingredients ?? []).filter((g) => g.is_active || String(g.ingredient_id) === form.ingredient_id).map((g) => <option key={g.ingredient_id} value={g.ingredient_id}>{g.ingredient_name}</option>)}
             </select></div>
           <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] gap-2 sm:col-span-2">
-            <div><Label htmlFor="vi-qty" className="text-xs">Pack holds *</Label>
+            <div><Label htmlFor="vi-qty" className="text-data leading-4">Pack holds *</Label>
               <Input id="vi-qty" type="number" min={0} step="any" className="text-right" value={form.pack_qty} disabled={ro} placeholder="50" onChange={(e) => set('pack_qty', e.target.value)} /></div>
-            <div><Label htmlFor="vi-unit" className="text-xs">Unit</Label>
+            <div><Label htmlFor="vi-unit" className="text-data leading-4">Unit</Label>
               <select id="vi-unit" className={selectCls} value={form.pack_unit} disabled={ro} onChange={(e) => set('pack_unit', e.target.value as PackUnit)}>
                 {PACK_UNITS.map((u) => <option key={u} value={u}>{unitLabel(u)}</option>)}
               </select></div>
-            <div><Label htmlFor="vi-label" className="text-xs">Pack is a</Label>
+            <div><Label htmlFor="vi-label" className="text-data leading-4">Pack is a</Label>
               <Input id="vi-label" value={form.pack_label} disabled={ro} placeholder="bag, case, pail" onChange={(e) => set('pack_label', e.target.value)} /></div>
           </div>
-          <div><Label htmlFor="vi-price" className="text-xs">Pack price</Label>
+          <div><Label htmlFor="vi-price" className="text-data leading-4">Pack price</Label>
             <Input id="vi-price" type="number" min={0} step="any" className="text-right" value={form.pack_price} disabled={ro} placeholder="No price" onChange={(e) => set('pack_price', e.target.value)} /></div>
-          <div><Label htmlFor="vi-pdate" className="text-xs">Price from</Label>
+          <div><Label htmlFor="vi-pdate" className="text-data leading-4">Price from</Label>
             <Input id="vi-pdate" type="date" value={form.price_date} disabled={ro} onChange={(e) => set('price_date', e.target.value)} />
-            <p className="mt-0.5 text-[11px] text-muted-foreground">Blank: today when the price changes.</p></div>
-          <div><Label htmlFor="vi-min" className="text-xs">Minimum order (packs)</Label>
+            <p className="mt-0.5 text-note text-muted-foreground">Blank: today when the price changes.</p></div>
+          <div><Label htmlFor="vi-min" className="text-data leading-4">Minimum order (packs)</Label>
             <Input id="vi-min" type="number" min={0} step="any" className="text-right" value={form.min_order_qty} disabled={ro} onChange={(e) => set('min_order_qty', e.target.value)} /></div>
-          <div className="flex flex-col justify-end gap-2 pb-1 text-sm">
+          <div className="flex flex-col justify-end gap-2 pb-1 text-nav">
             <label className="flex items-center gap-2"><Checkbox checked={form.is_preferred} disabled={ro || form.item_kind !== 'INGREDIENT' || !form.ingredient_id}
               onCheckedChange={(v) => set('is_preferred', v === true)} />Preferred source of this ingredient</label>
             <label className="flex items-center gap-2"><Checkbox checked={form.is_active} disabled={ro} onCheckedChange={(v) => set('is_active', v === true)} />Active</label>
           </div>
-          <div className="sm:col-span-2"><Label htmlFor="vi-notes" className="text-xs">Notes</Label>
+          <div className="sm:col-span-2"><Label htmlFor="vi-notes" className="text-data leading-4">Notes</Label>
             <Input id="vi-notes" value={form.notes} disabled={ro} onChange={(e) => set('notes', e.target.value)} /></div>
         </div>
 
         {item && (
           <section className="rounded-md border">
-            <h3 className="border-b px-3 py-1.5 text-sm font-semibold">Price history</h3>
-            {prices === null ? <p className="px-3 py-2 text-sm text-muted-foreground">Loading…</p>
-              : prices.length === 0 ? <p className="px-3 py-2 text-sm text-muted-foreground">No prices yet.</p> : (
-                <table className="w-full text-sm">
+            <h3 className="border-b px-3 py-1.5 text-nav font-semibold">Price history</h3>
+            {prices === null ? <p className="px-3 py-2 text-nav text-muted-foreground">Loading…</p>
+              : prices.length === 0 ? <p className="px-3 py-2 text-nav text-muted-foreground">No prices yet.</p> : (
+                <table className="w-full text-data">
                   <thead><tr><th className={thCls}>From</th><th className={cn(thCls, 'text-right')}>Pack price</th><th className={cn(thCls, 'text-right')}>Change</th><th className={thCls}>Source</th><th className={thCls}>By</th></tr></thead>
                   <tbody>
                     {prices.map((p, idx) => (

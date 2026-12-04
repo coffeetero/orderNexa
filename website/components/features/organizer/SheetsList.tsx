@@ -80,7 +80,7 @@ export function SheetsList({ tenantId }: { tenantId: number }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Sheets</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-nav text-muted-foreground">
             Spreadsheets kept in BPS. Private sheets are yours; shared sheets are open to everyone at the company with Sheets access.
           </p>
         </div>
@@ -90,18 +90,18 @@ export function SheetsList({ tenantId }: { tenantId: number }) {
           <Button asChild><Link href="/organizer/sheets/new">New sheet</Link></Button>
         </div>
       </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
 
       <Card><CardContent className="pt-6">
         <Input placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} className="mb-3 max-w-xs" />
         {rows === null ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-nav text-muted-foreground">Loading…</p>
         ) : shown.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{rows.length === 0 ? 'No sheets yet. Create one or import an Excel file.' : 'No sheet matches.'}</p>
+          <p className="text-nav text-muted-foreground">{rows.length === 0 ? 'No sheets yet. Create one or import an Excel file.' : 'No sheet matches.'}</p>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full text-data">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
+              <tr className="border-b text-left text-data leading-4 text-muted-foreground">
                 <th className="px-2 py-1 font-medium">Name</th>
                 <th className="px-2 py-1 font-medium">Visibility</th>
                 <th className="px-2 py-1 font-medium">Owner</th>
@@ -114,7 +114,7 @@ export function SheetsList({ tenantId }: { tenantId: number }) {
                 <tr key={r.sheet_id} className="border-b">
                   <td className="px-2 py-1.5"><Link className="font-medium hover:underline" href={`/organizer/sheets/${r.sheet_id}`}>{r.sheet_name}</Link></td>
                   <td className="px-2 py-1.5">
-                    <span className={`rounded px-2 py-0.5 text-xs font-medium ${r.visibility === 'SHARED' ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' : 'bg-muted text-muted-foreground'}`}>
+                    <span className={`rounded px-2 py-0.5 text-data leading-4 font-medium ${r.visibility === 'SHARED' ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' : 'bg-muted text-muted-foreground'}`}>
                       {r.visibility === 'SHARED' ? 'Shared' : 'Private'}
                     </span>
                   </td>
@@ -122,7 +122,7 @@ export function SheetsList({ tenantId }: { tenantId: number }) {
                   <td className="px-2 py-1.5 text-muted-foreground">{fmt(r.updated_at)}{r.updated_by_name && !r.is_owner ? ` · ${r.updated_by_name}` : ''}</td>
                   <td className="px-2 py-1.5 text-right">
                     {r.is_owner && (confirmId === r.sheet_id ? (
-                      <span className="space-x-2 text-xs">
+                      <span className="space-x-2 text-data leading-4">
                         <span>Delete for good?</span>
                         <Button size="sm" variant="destructive" onClick={() => remove(r.sheet_id)}>Delete</Button>
                         <Button size="sm" variant="ghost" onClick={() => setConfirmId(null)}>Keep</Button>

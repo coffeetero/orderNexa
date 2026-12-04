@@ -101,10 +101,10 @@ export function InboxTopicsAdmin({ tenantId }: { tenantId: number }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Inbox Topics</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">What visitors pick under Topic on the Contact us form, who sees each topic in Organizer › Inbox and who is emailed.</p>
+          <p className="mt-1 max-w-3xl text-nav text-muted-foreground">What visitors pick under Topic on the Contact us form, who sees each topic in Organizer › Inbox and who is emailed.</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {isDirty && <span className="text-sm text-muted-foreground">Unsaved changes</span>}
+          {isDirty && <span className="text-nav text-muted-foreground">Unsaved changes</span>}
           <Button size="sm" variant="outline" disabled={!isDirty || saving} onClick={cancel}>Cancel</Button>
           <Button size="sm" disabled={!isDirty || saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</Button>
         </div>
@@ -112,15 +112,15 @@ export function InboxTopicsAdmin({ tenantId }: { tenantId: number }) {
       {banner}
 
       <Card className="min-w-0 gap-0 py-0">
-        {loaded && ro && <p className="border-b bg-muted px-3 py-2 text-sm text-muted-foreground">You can view these. Changing them needs Phone &amp; Messaging write access.</p>}
+        {loaded && ro && <p className="border-b bg-muted px-3 py-2 text-nav text-muted-foreground">You can view these. Changing them needs Phone &amp; Messaging write access.</p>}
         <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-          <span className="text-xs text-muted-foreground">Drag the grip to set the order: the first topic is the form&apos;s default. A message is seen by its topic&apos;s roles, the person it is assigned to and company administrators; no roles = administrators only.</span>
+          <span className="text-data leading-4 text-muted-foreground">Drag the grip to set the order: the first topic is the form&apos;s default. A message is seen by its topic&apos;s roles, the person it is assigned to and company administrators; no roles = administrators only.</span>
           <span className="flex-1" />
           <Button size="sm" variant="outline" disabled={ro} onClick={add}>+ Topic</Button>
         </div>
         <div className="max-h-[65vh] overflow-auto">
-          <table className="w-full min-w-[1080px] text-sm">
-            <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
+          <table className="w-full min-w-[1080px] text-data">
+            <thead className="sticky top-0 z-10 bg-muted text-note uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className={cn(th, 'w-10')}><span className="sr-only">Order</span></th>
                 <th className={cn(th, 'min-w-[12rem] text-left')}>Topic</th>
@@ -162,9 +162,9 @@ export function InboxTopicsAdmin({ tenantId }: { tenantId: number }) {
                     {box(i, r, 'requires_company', 'Company required')}
                     <td className="px-2 py-0.5">
                       <div className="flex flex-wrap items-center gap-1">
-                        {r.role_ids.length === 0 && <span className="text-xs text-muted-foreground">Administrators only</span>}
+                        {r.role_ids.length === 0 && <span className="text-data leading-4 text-muted-foreground">Administrators only</span>}
                         {r.role_ids.map((id) => (
-                          <span key={id} className="inline-flex items-center gap-0.5 rounded-full border bg-muted/50 py-0.5 pl-2 pr-0.5 text-xs">
+                          <span key={id} className="inline-flex items-center gap-0.5 rounded-full border bg-muted/50 py-0.5 pl-2 pr-0.5 text-note leading-4">
                             {roleName(id)}
                             {!ro && (
                               <button type="button" aria-label={`Remove ${roleName(id)}`} className="rounded-full p-0.5 hover:bg-muted hover:text-destructive"
@@ -175,7 +175,7 @@ export function InboxTopicsAdmin({ tenantId }: { tenantId: number }) {
                         {!ro && free.length > 0 && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-6 px-1.5 text-xs text-primary" aria-label={`Add a role to ${r.topic_name || 'new topic'}`}><Plus className="mr-0.5 h-3 w-3" />Role</Button>
+                              <Button variant="ghost" size="sm" className="h-6 px-1.5 text-data leading-4 text-primary" aria-label={`Add a role to ${r.topic_name || 'new topic'}`}><Plus className="mr-0.5 h-3 w-3" />Role</Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start">
                               {free.map((x) => <DropdownMenuItem key={x.role_id} onSelect={() => patch(i, { role_ids: [...r.role_ids, x.role_id] })}>{x.role_name}</DropdownMenuItem>)}

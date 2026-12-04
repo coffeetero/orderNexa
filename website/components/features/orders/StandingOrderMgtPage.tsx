@@ -40,7 +40,7 @@ const CODE_OPTIONS_FALLBACK = [
   { value: 'SPECIAL2', label: 'Special 2' },
 ];
 
-const LABEL_CLASS = 'text-xs font-semibold text-muted-foreground tracking-wide';
+const LABEL_CLASS = 'text-data leading-4 font-semibold text-muted-foreground tracking-wide';
 const GRID_COLS = '110px 1fr 160px 80px 36px';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -569,7 +569,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
             <Label htmlFor="so-assigned" className={LABEL_CLASS}>Assigned to</Label>
             <select
               id="so-assigned"
-              className="h-9 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50"
+              className="h-9 rounded-md border border-input bg-background px-2 text-data disabled:opacity-50"
               value={assignedUserId}
               disabled={!selectedCustomer || !isCall}
               onChange={(e) => setAssignedUserId(e.target.value)}
@@ -662,7 +662,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
             onFocus={e => e.target.select()}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commitEntry(); } }}
             className={cn(
-              'h-9 w-full rounded-md border border-input bg-background px-2 text-right text-sm font-bold tabular-nums',
+              'h-9 w-full rounded-md border border-input bg-background px-2 text-right text-data font-bold tabular-nums',
               'focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary',
               'disabled:opacity-50 disabled:cursor-not-allowed',
               '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
@@ -685,7 +685,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
 
         {/* Save To fieldset: pills + Save */}
         <fieldset className="flex shrink-0 flex-col justify-between rounded border border-border/60 px-2 pb-1.5 pt-0.5">
-          <legend className="px-1 text-center text-xs font-medium text-muted-foreground">Save To</legend>
+          <legend className="px-1 text-center text-data leading-4 font-medium text-muted-foreground">Save To</legend>
           <div className="flex items-center gap-1">
             {DOW_OPTIONS.map(o => {
               const isSource   = o.value === selectedDow;
@@ -705,7 +705,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
                     });
                   }}
                   className={cn(
-                    'h-7 rounded px-1.5 text-xs font-medium transition-colors',
+                    'h-7 rounded px-1.5 text-data leading-4 font-medium transition-colors',
                     isSelected
                       ? isSource
                         ? 'bg-primary text-primary-foreground cursor-default'
@@ -734,12 +734,12 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
       {/* Grid */}
       <div className="flex-1">
         {!selectedCustomer ? (
-          <div className="py-16 text-center text-sm text-muted-foreground">
+          <div className="py-16 text-center text-nav text-muted-foreground">
             Select a customer to manage their standing order.
           </div>
         ) : (
           <>
-            <div className="grid border-b border-border/60 bg-muted/40 px-3 py-2 text-[10pt] font-semibold text-muted-foreground"
+            <div className="grid border-b border-border/60 bg-muted/40 px-3 py-2 text-data font-semibold text-muted-foreground"
               style={{ gridTemplateColumns: GRID_COLS }}>
               <span>Item No</span>
               <span>Item Description</span>
@@ -754,7 +754,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
               </div>
             )}
             {!isLoading && lines.length === 0 && (
-              <p className="px-3 py-4 text-sm text-muted-foreground">
+              <p className="px-3 py-4 text-nav text-muted-foreground">
                 No standing order yet — search an item above to add lines.
               </p>
             )}
@@ -763,13 +763,13 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
               <div key={line.tempId}
                 className={cn('grid items-center border-b border-border/40 px-3 py-1.5 hover:bg-muted/20 transition-colors', line.mark && 'bg-info/10')}
                 style={{ gridTemplateColumns: GRID_COLS }}>
-                <span className="font-mono text-[10pt] text-muted-foreground">{line.item_number}</span>
-                <span className="truncate pr-2 text-[10pt]">
+                <span className="font-mono text-data text-muted-foreground">{line.item_number}</span>
+                <span className="truncate pr-2 text-data">
                   {line.item_name}
-                  {line.mark && <span className="ml-1.5 rounded-full border border-info/40 px-1.5 text-[10px] font-semibold text-info">{line.mark}</span>}
+                  {line.mark && <span className="ml-1.5 rounded-full border border-info/40 px-1.5 text-note font-semibold text-info">{line.mark}</span>}
                 </span>
                 {/* the shared dropdown (also on Enter Orders) stays 12px there; 10pt in this grid */}
-                <div className="[&_button]:!text-[10pt]">
+                <div className="[&_button]:!text-data">
                 <PrepOptionsDropdown
                   idBase={`so-prep-${line.tempId}`}
                   allowedOptions={allowedFor(line.item_id)}
@@ -786,7 +786,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
                   onFocus={e => e.target.select()}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); focusItemSearch(); } }}
                   className={cn(
-                    'w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-[10pt] tabular-nums font-medium',
+                    'w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-data tabular-nums font-medium',
                     'focus:border-primary focus:bg-background focus:outline-none hover:border-border',
                     '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
                   )}
@@ -846,7 +846,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
           </h2>
           <div className="mt-1">
             {soCustomerIds && soRows.length === 0 && (
-              <p className="px-1 text-[10pt] text-muted-foreground">No standing orders for this day and time.</p>
+              <p className="px-1 text-data text-muted-foreground">No standing orders for this day and time.</p>
             )}
             {soRows.map(({ customer: c, heading, level }, i) => {
               const gap = level === 0 && i > 0 && 'mt-[6px]'; // a little space before each account (owner request 2026-12-03)

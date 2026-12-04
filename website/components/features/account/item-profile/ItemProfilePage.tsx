@@ -221,7 +221,7 @@ function PrepOptionsDropdown({
           disabled={disabled}
           className={cn(
             'flex w-full items-center justify-between gap-2 rounded border border-input bg-background px-3 py-2',
-            'text-left text-sm text-foreground shadow-sm transition-colors hover:bg-muted/40',
+            'text-left text-nav text-foreground shadow-sm transition-colors hover:bg-muted/40',
             'focus:outline-none focus:ring-1 focus:ring-primary',
             disabled && 'cursor-not-allowed opacity-50',
           )}
@@ -234,14 +234,14 @@ function PrepOptionsDropdown({
       <PopoverContent align="start" className="w-64 p-2">
         <div className="space-y-1">
           {allowedOptions.length === 0 ? (
-            <div className="px-2 py-1.5 text-sm text-muted-foreground">
+            <div className="px-2 py-1.5 text-nav text-muted-foreground">
               No prep options available
             </div>
           ) : (
             allowedOptions.map((option) => (
               <div
                 key={option.value}
-                className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted/50"
+                className="flex items-center gap-2 rounded px-2 py-1.5 text-nav hover:bg-muted/50"
               >
                 <Checkbox
                   id={`${idBase}-${option.value}`}
@@ -525,7 +525,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
   };
 
   if (!tenantId) {
-    return <div className="p-4 text-sm text-muted-foreground">Company context is unavailable.</div>;
+    return <div className="p-4 text-nav text-muted-foreground">Company context is unavailable.</div>;
   }
 
   const formTitle = draft.item_number || draft.item_name
@@ -540,10 +540,10 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
       <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
         {/* In the sidebar the breadcrumb already names the page, so only New sits on top. */}
         <div className={cn('flex items-center justify-between gap-2', sidebarSlot ? 'mb-4' : '-mx-3 border-b px-3 pb-3')}>
-          <h1 className={cn('text-xl font-semibold', sidebarSlot && 'sr-only')}>Items</h1>
+          <h1 className={cn('text-title font-semibold', sidebarSlot && 'sr-only')}>Items</h1>
           <Button type="button" size="sm" className={cn('gap-1', sidebarSlot && '-order-1')} onClick={startNewItem} disabled={isLoading || isDetailLoading}><Plus className="h-4 w-4" />New</Button>
         </div>
-        <select aria-label="Show" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={listFilter} onChange={(e) => { setListFilter(e.target.value as ListFilter); filterChanged(); }}>
+        <select aria-label="Show" className="h-9 w-full rounded-md border border-input bg-background px-2 text-data" value={listFilter} onChange={(e) => { setListFilter(e.target.value as ListFilter); filterChanged(); }}>
           <option value="ACTIVE">Active</option>
           <option value="INACTIVE">Inactive</option>
           <option value="ALL">All</option>
@@ -572,8 +572,8 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
           alwaysOpen
           listStaysOpen
           clearSearchOnFocus
-          contentClassName="[&_[role=option]_span]:text-[10px]"
-          triggerClassName="[&_input]:text-[10px]"
+          contentClassName="[&_[role=option]_span]:text-data"
+          triggerClassName="[&_input]:text-data"
         />
       </div>
     </>
@@ -624,7 +624,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
         {isFormDisabled ? (
           <>
           <div className="flex items-end gap-2 pt-1">{listToggle}{actionButtons}</div>
-          <Card><CardContent className="flex min-h-[40vh] items-center justify-center p-6 text-center text-sm text-muted-foreground">
+          <Card><CardContent className="flex min-h-[40vh] items-center justify-center p-6 text-center text-nav text-muted-foreground">
             Select an item or create a new one.
           </CardContent></Card>
           </>
@@ -657,18 +657,18 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
 
                 {/* Item Description */}
                 <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
-                  <legend className="m-0 px-1 text-xs font-semibold text-muted-foreground">Item Description</legend>
+                  <legend className="m-0 px-1 text-data leading-4 font-semibold text-muted-foreground">Item Description</legend>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 -mt-2">
                     <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Item Number</Label>
+                      <Label className="text-data leading-4 font-semibold text-muted-foreground">Item Number</Label>
                       <Input disabled={isFormDisabled} value={draft.item_number} onChange={(e) => set('item_number', e.target.value)} placeholder="SKU or item code" />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Item Name</Label>
+                      <Label className="text-data leading-4 font-semibold text-muted-foreground">Item Name</Label>
                       <Input disabled={isFormDisabled} value={draft.item_name} onChange={(e) => set('item_name', e.target.value)} placeholder="Item name" />
                     </div>
                     <div className="flex items-end gap-6 pb-1">
-                      <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+                      <label className="flex items-center gap-2 text-nav cursor-pointer select-none">
                         <Checkbox
                           disabled={isFormDisabled}
                           checked={draft.is_active}
@@ -676,7 +676,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                         />
                         Active
                       </label>
-                      <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+                      <label className="flex items-center gap-2 text-nav cursor-pointer select-none">
                         <Checkbox
                           disabled={isFormDisabled}
                           checked={draft.is_compound}
@@ -693,31 +693,31 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
 
                 {/* Classification */}
                 <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
-                  <legend className="m-0 px-1 text-xs font-semibold text-muted-foreground">Classification</legend>
+                  <legend className="m-0 px-1 text-data leading-4 font-semibold text-muted-foreground">Classification</legend>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 -mt-2">
                     <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Category *</Label>
+                      <Label className="text-data leading-4 font-semibold text-muted-foreground">Category *</Label>
                       <Select disabled={isFormDisabled} value={draft.category || ''} onValueChange={(v) => set('category', v)}>
                         <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
                         <SelectContent>{categories.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Dough Type</Label>
+                      <Label className="text-data leading-4 font-semibold text-muted-foreground">Dough Type</Label>
                       <Select disabled={isFormDisabled} value={draft.dough_type || ''} onValueChange={(v) => set('dough_type', v)}>
                         <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
                         <SelectContent>{doughTypes.map((d) => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Shape</Label>
+                      <Label className="text-data leading-4 font-semibold text-muted-foreground">Shape</Label>
                       <Select disabled={isFormDisabled} value={draft.shape || ''} onValueChange={(v) => set('shape', v)}>
                         <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
                         <SelectContent>{shapes.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-muted-foreground">Unit of Sale</Label>
+                      <Label className="text-data leading-4 font-semibold text-muted-foreground">Unit of Sale</Label>
                       <Select disabled={isFormDisabled} value={draft.unit_of_sale || 'PCS'} onValueChange={(v) => set('unit_of_sale', v)}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>{(units.length ? units : [{ value: 'PCS', label: 'Pcs' }]).map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
@@ -736,17 +736,17 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                 {/* Production Details: Preparation, Dimensions and Production in one section that folds (owner request 2026-12-01) */}
                 <section className="rounded-lg border border-border/60 bg-muted/20">
                   <button type="button" onClick={toggleProdDetails} aria-expanded={prodDetailsOpen}
-                    className="flex w-full items-center gap-1.5 px-4 py-2 text-left text-sm font-semibold">
+                    className="flex w-full items-center gap-1.5 px-4 py-2 text-left text-nav font-semibold">
                     <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', !prodDetailsOpen && '-rotate-90')} />
                     Production Details
                   </button>
                   {prodDetailsOpen && (
                   <div className="space-y-5 px-4 pb-4">
                     <div>
-                      <h4 className="mb-2 text-xs font-semibold text-muted-foreground">Preparation</h4>
+                      <h4 className="mb-2 text-data leading-4 font-semibold text-muted-foreground">Preparation</h4>
                       <div className="grid gap-4 sm:grid-cols-3">
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Allowed Prep Options</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Allowed Prep Options</Label>
                           <PrepOptionsDropdown
                             idBase="prep-allowed"
                             allowedOptions={prepValues}
@@ -760,7 +760,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Default Prep Options</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Default Prep Options</Label>
                           <PrepOptionsDropdown
                             idBase="prep-default"
                             allowedOptions={prepValues.filter((opt) => draft.allowed_prep_options.includes(opt.value))}
@@ -771,19 +771,19 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                         </div>
                         <div className="flex items-center gap-2 pt-6">
                           <Checkbox id="sales-terms" disabled={isFormDisabled} checked={draft.sales_terms_apply} onCheckedChange={(v) => set('sales_terms_apply', Boolean(v))} />
-                          <label htmlFor="sales-terms" className="text-sm cursor-pointer">Eligible for discount</label>
+                          <label htmlFor="sales-terms" className="text-nav cursor-pointer">Eligible for discount</label>
                         </div>
                       </div>
                     </div>
                     <div>
-                      <h4 className="mb-2 text-xs font-semibold text-muted-foreground">Dimensions</h4>
+                      <h4 className="mb-2 text-data leading-4 font-semibold text-muted-foreground">Dimensions</h4>
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Weight</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Weight</Label>
                           <Input disabled={isFormDisabled} type="number" value={draft.item_weight ?? ''} onChange={(e) => set('item_weight', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Weight Unit</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Weight Unit</Label>
                           <Select disabled={isFormDisabled} value={draft.weight_uom || '__none'} onValueChange={(v) => set('weight_uom', v === '__none' ? null : v)}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
@@ -793,7 +793,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                           </Select>
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Box</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Box</Label>
                           <Select disabled={isFormDisabled} value={draft.box_id == null ? '__none' : String(draft.box_id)}
                             onValueChange={(v) => set('box_id', v === '__none' ? null : Number(v))}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -806,47 +806,47 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                           </Select>
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Qty / Box</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Qty / Box</Label>
                           <Input disabled={isFormDisabled} type="number" value={draft.box_qty_per_box ?? ''} onChange={(e) => set('box_qty_per_box', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Box Wt. Cap.</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Box Wt. Cap.</Label>
                           <Input disabled={isFormDisabled} type="number" value={draft.box_capacity_weight ?? ''} onChange={(e) => set('box_capacity_weight', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Box Opt. Cap.</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Box Opt. Cap.</Label>
                           <Input disabled={isFormDisabled} type="number" value={draft.box_capacity_optimal ?? ''} onChange={(e) => set('box_capacity_optimal', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
                         </div>
                       </div>
                     </div>
                     <div>
-                      <h4 className="mb-2 text-xs font-semibold text-muted-foreground">Production</h4>
+                      <h4 className="mb-2 text-data leading-4 font-semibold text-muted-foreground">Production</h4>
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Packing</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Packing</Label>
                           <Select disabled={isFormDisabled} value={draft.packing || ''} onValueChange={(v) => set('packing', v)}>
                             <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
                             <SelectContent>{packings.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
                           </Select>
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Machine Setting</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Machine Setting</Label>
                           <Input disabled={isFormDisabled} value={draft.machine_setting ?? ''} onChange={(e) => set('machine_setting', e.target.value)} placeholder="Code" />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Sheeter Setting</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Sheeter Setting</Label>
                           <Input disabled={isFormDisabled} value={draft.sheeter_setting ?? ''} onChange={(e) => set('sheeter_setting', e.target.value)} placeholder="Code" />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Weight Adjuster</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Weight Adjuster</Label>
                           <Input disabled={isFormDisabled} type="number" value={draft.weight_adjuster ?? 0} onChange={(e) => set('weight_adjuster', Number(e.target.value || 0))} placeholder="0" />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Scale Weight</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Scale Weight</Label>
                           <Input disabled={isFormDisabled} type="number" value={draft.scale_weight ?? 0} onChange={(e) => set('scale_weight', Number(e.target.value || 0))} placeholder="0" />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs font-semibold text-muted-foreground">Scale Quantity</Label>
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Scale Quantity</Label>
                           <Input disabled={isFormDisabled} type="number" value={draft.scale_qty ?? 0} onChange={(e) => set('scale_qty', Number(e.target.value || 0))} placeholder="0" />
                         </div>
                       </div>

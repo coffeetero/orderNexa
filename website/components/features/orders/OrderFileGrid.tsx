@@ -24,8 +24,8 @@ export function OrderFileGrid({ file, override }: { file: OrderFile; override?: 
   const align = std ? STD_ALIGN : EXP_ALIGN;
   return (
     <div className="max-h-[28rem] overflow-auto rounded-md border">
-      <table className="w-full text-[10pt]">
-        <thead className="sticky top-0 bg-muted text-[10pt]">
+      <table className="w-full text-data">
+        <thead className="sticky top-0 bg-muted text-data">
           <tr>{(std ? STANDARD_COLUMNS : IMPORT_COLUMNS).map((h, i) => <th key={h} className={`px-2 py-1.5 ${align[i]}`}>{h}</th>)}</tr>
         </thead>
         <tbody>
@@ -38,7 +38,7 @@ export function OrderFileGrid({ file, override }: { file: OrderFile; override?: 
           })}
         </tbody>
       </table>
-      {file.file_total && <p className="border-t px-2 py-1 text-right text-xs text-muted-foreground">File total {file.file_total}</p>}
+      {file.file_total && <p className="border-t px-2 py-1 text-right text-data leading-4 text-muted-foreground">File total {file.file_total}</p>}
     </div>
   );
 }

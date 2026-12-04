@@ -11,7 +11,7 @@ import { PrepEntryField } from './PrepEntryField';
 
 /** Shared label row height so control inputs align on one baseline (h-9). */
 const CONTROL_LABEL =
-  'text-[10pt] font-semibold text-muted-foreground tracking-wide leading-none h-4 shrink-0 flex items-end pb-px';
+  'text-data font-semibold text-muted-foreground tracking-wide leading-none h-4 shrink-0 flex items-end pb-px';
 
 interface ItemEntryRowProps {
   items: OrderEntryItem[];
@@ -159,7 +159,7 @@ export function ItemEntryRow({
           ref={qtyRef}
           type="number"
           className={[
-            'h-9 w-full rounded-md border border-input bg-background px-2 text-[10pt]',
+            'h-9 w-full rounded-md border border-input bg-background px-2 text-data',
             'text-right font-bold tabular-nums text-foreground leading-none',
             'focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary',
             '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none',
@@ -207,7 +207,7 @@ export function ItemEntryRow({
           id="po-number"
           type="text"
           className={[
-            'h-9 w-full rounded-md border border-input bg-background px-2 text-[10pt]',
+            'h-9 w-full rounded-md border border-input bg-background px-2 text-data',
             'text-foreground leading-none',
             'focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary',
             disabled ? 'opacity-50 cursor-not-allowed' : '',
@@ -241,7 +241,7 @@ export function ItemEntryRow({
             const n = Number(e.target.value);
             onDeliveryAmountChange(Number.isFinite(n) && n >= 0 ? n : 0);
           }}
-          className="h-9 text-right text-[10pt] tabular-nums"
+          className="h-9 text-right text-data tabular-nums"
         />
       </div>
 
@@ -257,7 +257,7 @@ export function ItemEntryRow({
         </span>
         <span
           className={cn(
-            'block h-9 w-full rounded border px-2 text-right text-[10pt] font-bold tabular-nums',
+            'block h-9 w-full rounded border px-2 text-right text-data font-bold tabular-nums',
             'leading-9',
             'bg-warning-soft',
             'border-warning/40',

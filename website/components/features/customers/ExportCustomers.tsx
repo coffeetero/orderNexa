@@ -67,7 +67,7 @@ export function ExportCustomers({ tenantId }: { tenantId: number }) {
     <div className="mx-auto max-w-6xl space-y-4 p-2 sm:p-3">
       <div>
         <h1 className="text-2xl font-semibold">Export Customers</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+        <p className="mt-1 max-w-3xl text-nav text-muted-foreground">
           Download customers as CSV or Excel: one row per account, site and department, each with its parent&rsquo;s customer number.
           Import Customers reads the same file back.
         </p>
@@ -75,12 +75,12 @@ export function ExportCustomers({ tenantId }: { tenantId: number }) {
       <Card><CardContent className="space-y-4 pt-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_auto_auto] lg:items-end">
           <div>
-            <Label htmlFor="cexp-acct" className="text-xs">Customer account (optional)</Label>
+            <Label htmlFor="cexp-acct" className="text-data leading-4">Customer account (optional)</Label>
             <AccountPicker customers={customers} value={account} onChange={setAccount} id="cexp-acct" />
           </div>
           <fieldset className="space-y-1">
-            <legend className="text-xs font-medium">Customers</legend>
-            <div className="flex h-10 items-center gap-4 text-sm">
+            <legend className="text-data leading-4 font-medium">Customers</legend>
+            <div className="flex h-10 items-center gap-4 text-nav">
               <label className="flex items-center gap-2"><input type="radio" name="cexp-active" checked={!all} onChange={() => setAll(false)} />Active only</label>
               <label className="flex items-center gap-2"><input type="radio" name="cexp-active" checked={all} onChange={() => setAll(true)} />All</label>
             </div>
@@ -90,10 +90,10 @@ export function ExportCustomers({ tenantId }: { tenantId: number }) {
             <Button onClick={() => exportFile('xlsx')} disabled={busy} className="gap-1.5"><Download className="h-4 w-4" />Excel</Button>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-data leading-4 text-muted-foreground">
           No account picked = all customers. Pricing book is for reference; Import Customers does not change it.
         </p>
-        {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
+        {message && <p role="status" className={`text-nav ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       </CardContent></Card>
     </div>
   );

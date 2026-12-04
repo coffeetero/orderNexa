@@ -119,7 +119,7 @@ export function ContactsBook({ tenantId, canEdit, canDelete }: { tenantId: numbe
       <aside className={cn('flex w-full flex-col rounded-lg border bg-card lg:w-[24rem] lg:shrink-0', showDetailPane && 'hidden lg:flex')}>
         <div className="space-y-2 border-b p-3">
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-xl font-semibold">Contacts</h1>
+            <h1 className="text-title font-semibold">Contacts</h1>
             <div className="flex gap-1">
               {canEdit && (
                 <Button size="sm" onClick={() => { setMode('new'); setDetail(null); setSelectedId(null); setNotice(null); }}>
@@ -146,12 +146,12 @@ export function ContactsBook({ tenantId, canEdit, canDelete }: { tenantId: numbe
           <div className="flex flex-wrap gap-1">
             {FILTERS.map((f) => (
               <button key={f.key} type="button" onClick={() => setFilter(f.key)}
-                className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', filter === f.key ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground')}>
+                className={cn('rounded-full px-2.5 py-0.5 text-note leading-4 font-medium', filter === f.key ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground')}>
                 {f.key === 'favorites' && <Star className="mr-0.5 inline h-3 w-3" />}{f.label}
               </button>
             ))}
           </div>
-          {notice && !showDetailPane && <p className="text-xs text-muted-foreground lg:hidden">{notice}</p>}
+          {notice && !showDetailPane && <p className="text-data leading-4 text-muted-foreground lg:hidden">{notice}</p>}
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {tags.map((t) => (
@@ -162,14 +162,14 @@ export function ContactsBook({ tenantId, canEdit, canDelete }: { tenantId: numbe
           )}
         </div>
         <div className="flex-1 overflow-y-auto">
-          {rows === null ? <p className="p-3 text-sm text-muted-foreground">Loading…</p>
+          {rows === null ? <p className="p-3 text-nav text-muted-foreground">Loading…</p>
             : shown.length === 0 ? (
-              <p className="p-3 text-sm text-muted-foreground">
+              <p className="p-3 text-nav text-muted-foreground">
                 {rows.length === 0 ? 'No contacts yet. Add one, or import a vCard or CSV file.' : 'No contact matches.'}
               </p>
             ) : grouped.map((g) => (
               <div key={g.letter}>
-                <div className="sticky top-0 z-10 border-b bg-muted/80 px-3 py-0.5 text-xs font-semibold text-muted-foreground backdrop-blur">{g.letter}</div>
+                <div className="sticky top-0 z-10 border-b bg-muted/80 px-3 py-0.5 text-data leading-4 font-semibold text-muted-foreground backdrop-blur">{g.letter}</div>
                 <ul>
                   {g.items.map((r) => (
                     <li key={r.contact_id}>
@@ -177,13 +177,13 @@ export function ContactsBook({ tenantId, canEdit, canDelete }: { tenantId: numbe
                         className={cn('flex w-full items-center gap-3 border-b px-3 py-2 text-left hover:bg-muted/60', selectedId === r.contact_id && 'bg-primary/10')}>
                         <Avatar name={r.full_name} size="sm" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{r.full_name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <span className="block truncate text-nav font-medium">{r.full_name}</span>
+                          <span className="block truncate text-data leading-4 text-muted-foreground">
                             {r.kind === 'CUSTOMER' ? (r.customer_name ?? 'Customer') : (r.company_name || r.job_title || r.email || r.phone || '')}
                           </span>
                         </span>
                         {r.is_favorite && <Star className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500" />}
-                        {r.kind === 'CUSTOMER' && <span className="shrink-0 rounded bg-sky-100 px-1.5 text-[10px] font-medium text-sky-800 dark:bg-sky-900/40 dark:text-sky-200">Customer</span>}
+                        {r.kind === 'CUSTOMER' && <span className="shrink-0 rounded bg-sky-100 px-1.5 text-note font-medium text-sky-800 dark:bg-sky-900/40 dark:text-sky-200">Customer</span>}
                       </button>
                     </li>
                   ))}
@@ -191,17 +191,17 @@ export function ContactsBook({ tenantId, canEdit, canDelete }: { tenantId: numbe
               </div>
             ))}
         </div>
-        <div className="border-t px-3 py-1.5 text-xs text-muted-foreground">{shown.length} of {rows?.length ?? 0} contacts</div>
+        <div className="border-t px-3 py-1.5 text-data leading-4 text-muted-foreground">{shown.length} of {rows?.length ?? 0} contacts</div>
       </aside>
 
       {/* Detail pane */}
       <main className={cn('flex-1 overflow-y-auto rounded-lg border bg-card p-4 sm:p-6', !showDetailPane && 'hidden lg:block')}>
-        <button type="button" className="mb-3 flex items-center gap-1 text-sm text-primary lg:hidden"
+        <button type="button" className="mb-3 flex items-center gap-1 text-nav text-primary lg:hidden"
           onClick={() => { if (mode !== 'view' && !window.confirm('Leave without saving your changes?')) return; setMode('view'); setSelectedId(null); setDetail(null); }}>
           <ArrowLeft className="h-4 w-4" /> Contacts
         </button>
-        {error && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}
-        {notice && <p className="mb-3 text-sm text-muted-foreground">{notice}</p>}
+        {error && <p role="alert" className="mb-3 text-nav text-destructive">{error}</p>}
+        {notice && <p className="mb-3 text-nav text-muted-foreground">{notice}</p>}
         {mode === 'new' ? (
           <ContactForm key="new" tenantId={tenantId} contact={null} tags={tags} onSaved={afterSave} onTagsChanged={loadTags}
             onCancel={() => setMode('view')} />
@@ -213,9 +213,9 @@ export function ContactsBook({ tenantId, canEdit, canDelete }: { tenantId: numbe
             onEdit={() => setMode('edit')} onDeleted={afterDelete} onError={setError}
             onChanged={() => { loadDetail(detail.contact_id); loadList(); }} />
         ) : selectedId !== null ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-nav text-muted-foreground">Loading…</p>
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Pick a contact, or add a new one.</div>
+          <div className="flex h-full items-center justify-center text-nav text-muted-foreground">Pick a contact, or add a new one.</div>
         )}
       </main>
 

@@ -172,12 +172,12 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
   return (
     <div className="flex min-h-[32rem] flex-col gap-3 p-2 sm:p-3 lg:h-[calc(100dvh-7.5rem)]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-lg font-semibold">Routes Maintenance</h1>
-        <span className="hidden text-sm text-muted-foreground min-[1440px]:inline">Operations › Delivery</span>
+        <h1 className="text-title font-semibold">Routes Maintenance</h1>
+        <span className="hidden text-nav text-muted-foreground min-[1440px]:inline">Operations › Delivery</span>
         <div className="inline-flex h-9 overflow-hidden rounded-md border border-input" role="group" aria-label="Day of week">
           {DAYS.map((d) => (
             <button key={d} type="button" aria-pressed={d === dow} onClick={() => setDow(d)}
-              className={`min-w-[2.5rem] border-l border-input px-1.5 text-sm font-medium first:border-l-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${d === dow ? 'bg-accent text-accent-foreground shadow-[inset_0_-2px_0_hsl(var(--primary))]' : 'bg-background text-muted-foreground hover:bg-muted/40'}`}>
+              className={`min-w-[2.5rem] border-l border-input px-1.5 text-data font-medium first:border-l-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${d === dow ? 'bg-accent text-accent-foreground shadow-[inset_0_-2px_0_hsl(var(--primary))]' : 'bg-background text-muted-foreground hover:bg-muted/40'}`}>
               {DAY_SHORT[d]}
             </button>
           ))}
@@ -186,7 +186,7 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
           {(data?.production_codes ?? []).map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
         </select>
         {unCount !== null && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 text-xs font-medium">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 text-note leading-4 font-medium">
             <span className={`h-1.5 w-1.5 rounded-full ${unCount ? 'bg-warning' : 'bg-success'}`} />
             {unCount ? `${unCount} unassigned` : 'All assigned'}
           </span>
@@ -195,20 +195,20 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
         <Button variant="outline" size="sm" className={ACT} title="Print every route of the day" aria-label="Print day" onClick={() => openPrint(true)} disabled={!code}><Printer className="h-4 w-4" /><span className={ACT_TXT}>Print day</span></Button>
         {canEdit && <Button size="sm" className="gap-1.5" onClick={() => setEditing('new')}><Plus className="h-4 w-4" />New route</Button>}
       </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {message && <p role="status" className="text-sm text-success">{message}</p>}
+      {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
+      {message && <p role="status" className="text-nav text-success">{message}</p>}
 
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[300px_minmax(0,1fr)] min-[1440px]:grid-cols-[340px_minmax(0,1fr)]">
         <div className="flex min-h-0 flex-col gap-3">
           <section className="flex min-h-[12rem] flex-1 flex-col rounded-lg border border-border bg-card shadow-sm">
             <div className="flex items-center gap-3 border-b border-border px-3 py-1.5">
-              <h2 className="text-sm font-semibold">Routes</h2>
-              <span className="hidden text-xs min-[1440px]:inline text-muted-foreground">{codeLabel} stops per day</span>
+              <h2 className="text-nav font-semibold">Routes</h2>
+              <span className="hidden text-data leading-4 min-[1440px]:inline text-muted-foreground">{codeLabel} stops per day</span>
               <span className="flex-1" />
               <input aria-label="Filter routes" placeholder="Filter…" value={filter} onChange={(e) => setFilter(e.target.value)} className={`${IN} h-8 !w-28`} />
             </div>
             <div className="min-h-0 flex-1 overflow-auto" tabIndex={0} onKeyDown={onRoutesKey} role="listbox" aria-label="Routes">
-              <table className="w-full text-sm">
+              <table className="w-full text-data">
                 <thead className="sticky top-0 z-[1] bg-card"><tr>
                   <th className={TH}>Route</th>
                   {DAYS.map((d) => <th key={d} className={`${TH} w-6 px-0.5 ${d === dow ? 'text-foreground' : ''}`} title={DAY_SHORT[d]}>{DAY_LETTER[d]}</th>)}
@@ -232,7 +232,7 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
                       </tr>
                     );
                   })}
-                  {data && shownRoutes.length === 0 && <tr><td colSpan={8} className="px-3 py-3 text-sm text-muted-foreground">{data.routes.length ? 'No route matches.' : 'No routes yet. Use New route.'}</td></tr>}
+                  {data && shownRoutes.length === 0 && <tr><td colSpan={8} className="px-3 py-3 text-data text-muted-foreground">{data.routes.length ? 'No route matches.' : 'No routes yet. Use New route.'}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -240,15 +240,15 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
 
           <section className="flex min-h-[10rem] flex-1 flex-col rounded-lg border border-border bg-card shadow-sm">
             <div className="flex items-center gap-3 border-b border-border px-3 py-1.5">
-              <h2 className="text-sm font-semibold">Unassigned</h2>
-              <span className="text-xs text-muted-foreground"><span className="hidden min-[1440px]:inline">{where} · </span><b className="font-semibold text-foreground">{unCount ?? '…'}</b></span>
+              <h2 className="text-nav font-semibold">Unassigned</h2>
+              <span className="text-data leading-4 text-muted-foreground"><span className="hidden min-[1440px]:inline">{where} · </span><b className="font-semibold text-foreground">{unCount ?? '…'}</b></span>
               <span className="flex-1" />
-              <label className="flex items-center gap-1.5 text-xs" title="Only those with an order for this day and time in the last 8 weeks, or a standing order">
+              <label className="flex items-center gap-1.5 text-data leading-4" title="Only those with an order for this day and time in the last 8 weeks, or a standing order">
                 <input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={orderingOnly} onChange={(e) => setOrderingOnly(e.target.checked)} />Ordering only
               </label>
             </div>
             <div className="min-h-0 flex-1 overflow-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-data">
                 <thead className="sticky top-0 z-[1] bg-card"><tr>
                   <th className={TH}>Ship-to · last order</th><th className={TH}><span className="sr-only">Add</span></th>
                 </tr></thead>
@@ -260,11 +260,11 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
                           <span className="tabular-nums">{u.customer_number}</span>{u.customer_number ? ' · ' : ''}
                           {u.account_name ? <span className="text-muted-foreground">{u.account_name} · </span> : null}{u.customer_name}
                         </div>
-                        <div className="text-xs tabular-nums text-muted-foreground">{u.last_order_date ? `Last order ${shortDate(u.last_order_date)}` : 'No orders for this time'}</div>
+                        <div className="text-data leading-4 tabular-nums text-muted-foreground">{u.last_order_date ? `Last order ${shortDate(u.last_order_date)}` : 'No orders for this time'}</div>
                       </td>
                       <td className={`${TD} text-right`}>
                         {canEdit && route && (
-                          <Button variant="outline" size="sm" className="h-7 px-2 text-xs" disabled={busy} onClick={() => addStop(u)}
+                          <Button variant="outline" size="sm" className="h-7 px-2 text-data leading-4" disabled={busy} onClick={() => addStop(u)}
                             title={`Add to the end of ${route.route_code} · ${route.route_name}`}>
                             Add to {route.route_code}
                           </Button>
@@ -273,12 +273,12 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
                     </tr>
                   ))}
                   {unassigned && unassigned.length === 0 && (
-                    <tr><td colSpan={2} className="px-3 py-3 text-sm text-muted-foreground">Every {orderingOnly ? 'ordering ' : ''}own-truck ship-to location has a stop for {where}.</td></tr>
+                    <tr><td colSpan={2} className="px-3 py-3 text-data text-muted-foreground">Every {orderingOnly ? 'ordering ' : ''}own-truck ship-to location has a stop for {where}.</td></tr>
                   )}
                 </tbody>
               </table>
             </div>
-            <p className="border-t border-border px-3 py-1 text-xs text-muted-foreground">Own-truck accounts and sites with no stop this day and time; a department follows its account&apos;s stop.</p>
+            <p className="border-t border-border px-3 py-1 text-data leading-4 text-muted-foreground">Own-truck accounts and sites with no stop this day and time; a department follows its account&apos;s stop.</p>
           </section>
         </div>
 
@@ -286,13 +286,13 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
         <section className="flex min-h-[20rem] min-w-0 flex-col rounded-lg border border-border bg-card shadow-sm">
           {route ? (<>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1.5">
-              <h2 className="text-sm font-semibold">{route.route_code} · {route.route_name}</h2>
-              <span className="text-sm text-muted-foreground">
+              <h2 className="text-nav font-semibold">{route.route_code} · {route.route_name}</h2>
+              <span className="text-nav text-muted-foreground">
                 {where} · <b className="font-semibold text-foreground">{list.length}</b> stops
                 {route.driver_name ? <> · Driver <b className="font-semibold text-foreground">{route.driver_name}</b></> : null}
                 {route.start_time ? <> · Starts <b className="font-semibold text-foreground">{timeLabel(route.start_time)}</b></> : null}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 text-note leading-4 font-medium">
                 <span className={`h-1.5 w-1.5 rounded-full ${route.is_active ? 'bg-success' : 'bg-muted-foreground'}`} />{route.is_active ? 'Active' : 'Inactive'}
               </span>
               <span className="flex-1" />
@@ -301,10 +301,10 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
               <Button variant="outline" size="sm" className={ACT} title="Date changes…" aria-label="Date changes" onClick={() => setChangesOpen(true)}><CalendarX2 className="h-4 w-4" /><span className={ACT_TXT}>Date changes…</span></Button>
               <Button variant="outline" size="sm" className={ACT} title="Print route sheet" aria-label="Print route sheet" onClick={() => openPrint(false)}><Printer className="h-4 w-4" /><span className={ACT_TXT}>Print</span></Button>
             </div>
-            {route.notes && <p className="border-b border-border px-3 py-1 text-xs text-muted-foreground">{route.notes}</p>}
+            {route.notes && <p className="border-b border-border px-3 py-1 text-data leading-4 text-muted-foreground">{route.notes}</p>}
             {canEdit && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-2">
-                <label className="text-xs font-semibold text-muted-foreground" htmlFor="rt-add">Add</label>
+                <label className="text-data leading-4 font-semibold text-muted-foreground" htmlFor="rt-add">Add</label>
                 <div className="w-full max-w-md flex-1">
                   <EntityComboBox<CustomerOption>
                     items={customers ?? []} value={null}
@@ -326,11 +326,11 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
                     inputRef={addRef} triggerId="rt-add"
                   />
                 </div>
-                <p className="hidden text-xs text-muted-foreground min-[1440px]:block">A ship-to on another route this day asks before moving it here.</p>
+                <p className="hidden text-data leading-4 text-muted-foreground min-[1440px]:block">A ship-to on another route this day asks before moving it here.</p>
               </div>
             )}
             <div className="min-h-0 flex-1 overflow-auto" onKeyDown={onStopsKey}>
-              <table className="w-full text-sm">
+              <table className="w-full text-data">
                 <thead className="sticky top-0 z-[1] bg-card"><tr>
                   <th className={TH}>Stop</th><th className={`${TH} hidden min-[1440px]:table-cell`}>Cust No.</th><th className={TH}>Ship-to</th><th className={`${TH} hidden min-[1700px]:table-cell`}>Address</th>
                   <th className={TH}>Window</th><th className={TH}>Driver notes</th>
@@ -349,8 +349,8 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
                         <td className={`${TD} max-w-[11rem] truncate min-[1440px]:max-w-[13rem]`} title={[s.parent_name, s.customer_name].filter(Boolean).join(' · ') + (s.address ? `\n${s.address}` : '')}>
                           {s.customer_number ? <span className="tabular-nums min-[1440px]:hidden">{s.customer_number} · </span> : null}
                           {s.parent_name ? <span className="text-muted-foreground">{s.parent_name} · </span> : null}{s.customer_name}
-                          {!s.is_active && <span className="ml-1.5 inline-flex items-center gap-1 text-xs text-warning"><span className="h-1.5 w-1.5 rounded-full bg-warning" />Inactive</span>}
-                          <div className="truncate text-xs text-muted-foreground min-[1700px]:hidden">{s.address ?? <span className="italic">No address</span>}</div>
+                          {!s.is_active && <span className="ml-1.5 inline-flex items-center gap-1 text-data leading-4 text-warning"><span className="h-1.5 w-1.5 rounded-full bg-warning" />Inactive</span>}
+                          <div className="truncate text-data leading-4 text-muted-foreground min-[1700px]:hidden">{s.address ?? <span className="italic">No address</span>}</div>
                         </td>
                         <td className={`${TD} hidden max-w-[18rem] truncate text-muted-foreground min-[1700px]:table-cell`} title={s.address ?? ''}>{s.address ?? <span className="italic">No address</span>}</td>
                         <td className={`${TD} text-center`}>
@@ -381,16 +381,16 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
                     );
                   })}
                   {stops && list.length === 0 && (
-                    <tr><td colSpan={8} className="px-3 py-3 text-sm text-muted-foreground">No stops on this route for {where}.{canEdit ? ' Add a ship-to location above, or copy another day here.' : ''}</td></tr>
+                    <tr><td colSpan={8} className="px-3 py-3 text-data text-muted-foreground">No stops on this route for {where}.{canEdit ? ' Add a ship-to location above, or copy another day here.' : ''}</td></tr>
                   )}
                 </tbody>
               </table>
             </div>
-            <p className="border-t border-border px-3 py-1 text-xs text-muted-foreground">
+            <p className="border-t border-border px-3 py-1 text-data leading-4 text-muted-foreground">
               ↑ ↓ picks a stop{canEdit ? ' · Alt+↑ / Alt+↓ moves it · Delete takes it off · windows and notes save when you leave the box' : ''}
             </p>
           </>) : (
-            <p className="p-4 text-sm text-muted-foreground">{data ? (data.routes.length ? 'Pick a route on the left.' : 'No routes yet.') : 'Loading…'}</p>
+            <p className="p-4 text-nav text-muted-foreground">{data ? (data.routes.length ? 'Pick a route on the left.' : 'No routes yet.') : 'Loading…'}</p>
           )}
         </section>
         {route && stops && <RouteMap tenantId={tenantId} stops={list} origin={stops.origin ?? null} />}
@@ -430,4 +430,4 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
 const ACT = 'gap-1.5 px-2 min-[1600px]:px-3';
 const ACT_TXT = 'hidden min-[1600px]:inline';
 const TIME_IN = 'w-[5.5rem] [&::-webkit-calendar-picker-indicator]:hidden';
-const CELL_IN = 'bps-entry h-8 min-w-0 rounded-md border border-input bg-background px-1.5 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';
+const CELL_IN = 'bps-entry h-8 min-w-0 rounded-md border border-input bg-background px-1.5 text-data tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';

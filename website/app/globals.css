@@ -57,6 +57,13 @@
     --chart-other: #a89c90;
 
     --radius: 0.5rem;
+
+    /* The four font sizes (guidelines §5), used through text-note, text-data, text-nav and text-title. Change a size here and every
+       screen follows. Not themed. */
+    --fs-note: 8pt;   /* small informational text: status tags, detail lines, hints */
+    --fs-data: 10pt;  /* data entry and data: labels, fields, grids, sidebars, lists */
+    --fs-nav: 10.5pt; /* navigation and reading: menus, breadcrumb, buttons, messages */
+    --fs-title: 12pt; /* page, sheet and dialog titles */
   }
 
   .dark {

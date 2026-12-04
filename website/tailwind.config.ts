@@ -14,6 +14,14 @@ const config: Config = {
         'gradient-conic':
           'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
       },
+      // The four font sizes (guidelines §5); values live in globals.css (--fs-*). text-data and text-note set no line height (they
+      // inherit, as text-[10pt] did); text-nav and text-title keep text-sm's and text-base's line heights.
+      fontSize: {
+        note: 'var(--fs-note)',
+        data: 'var(--fs-data)',
+        nav: ['var(--fs-nav)', { lineHeight: '1.25rem' }],
+        title: ['var(--fs-title)', { lineHeight: '1.5rem' }],
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',

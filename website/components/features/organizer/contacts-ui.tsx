@@ -39,7 +39,7 @@ const TAG_CLASS: Record<string, string> = {
 };
 
 export function TagChip({ tag, active, onClick, className }: { tag: ContactTag; active?: boolean; onClick?: () => void; className?: string }) {
-  const cls = cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', TAG_CLASS[tag.tag_color] ?? TAG_CLASS.gray,
+  const cls = cn('inline-flex items-center rounded-full px-2 py-0.5 text-note leading-4 font-medium', TAG_CLASS[tag.tag_color] ?? TAG_CLASS.gray,
     onClick && 'cursor-pointer', active === false && 'opacity-40', active && 'ring-2 ring-ring ring-offset-1', className);
   return onClick
     ? <button type="button" className={cls} onClick={onClick}>{tag.tag_name}</button>
@@ -52,7 +52,7 @@ export function initials(name: string): string {
 }
 
 export function Avatar({ name, photo, size = 'md' }: { name: string; photo?: string | null; size?: 'sm' | 'md' | 'lg' }) {
-  const dim = size === 'lg' ? 'h-20 w-20 text-2xl' : size === 'md' ? 'h-10 w-10 text-sm' : 'h-8 w-8 text-xs';
+  const dim = size === 'lg' ? 'h-20 w-20 text-2xl' : size === 'md' ? 'h-10 w-10 text-nav' : 'h-8 w-8 text-data leading-4';
   if (photo) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={photo} alt="" className={cn(dim, 'shrink-0 rounded-full object-cover')} />;

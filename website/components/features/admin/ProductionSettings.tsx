@@ -97,10 +97,10 @@ function CodesEditor({ rows, tenantId, notify }: { rows: CodeRow[]; tenantId: nu
   return (
     <>
       <div className="mb-1 flex items-start justify-between gap-3">
-        <h2 className="text-lg font-medium">Production codes</h2>
+        <h2 className="text-title font-medium">Production codes</h2>
         <Button size="sm" onClick={save} disabled={busy || incomplete}>Save</Button>
       </div>
-      <p className="mb-2 text-xs text-muted-foreground">Cutoff of 16:00 and 1 day before means 4:00 PM the day before.</p>
+      <p className="mb-2 text-data leading-4 text-muted-foreground">Cutoff of 16:00 and 1 day before means 4:00 PM the day before.</p>
       {rows.map((row) => {
         const d = drafts[row.production_code];
         if (!d) return null;
@@ -108,21 +108,21 @@ function CodesEditor({ rows, tenantId, notify }: { rows: CodeRow[]; tenantId: nu
           <div key={row.production_code} className="grid grid-cols-2 items-end gap-3 border-b py-3 sm:grid-cols-[10rem_8rem_8rem_8rem_auto]">
             <div className="col-span-2 sm:col-span-1">
               <div className="font-medium">{row.label}</div>
-              <div className="text-xs text-muted-foreground">{row.production_code}</div>
+              <div className="text-data leading-4 text-muted-foreground">{row.production_code}</div>
             </div>
             <div>
-              <Label className="text-xs">Cutoff time</Label>
+              <Label className="text-data leading-4">Cutoff time</Label>
               <Input type="time" value={d.time} onChange={(e) => set(row.production_code, { time: e.target.value })} />
             </div>
             <div>
-              <Label className="text-xs">Days before production</Label>
+              <Label className="text-data leading-4">Days before production</Label>
               <Input type="number" min={0} value={d.before} onChange={(e) => set(row.production_code, { before: e.target.value })} />
             </div>
             <div>
-              <Label className="text-xs">Delivery days after</Label>
+              <Label className="text-data leading-4">Delivery days after</Label>
               <Input type="number" min={0} value={d.after} onChange={(e) => set(row.production_code, { after: e.target.value })} />
             </div>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 text-nav">
               <Checkbox checked={d.active} onCheckedChange={(v) => set(row.production_code, { active: v === true })} /> Active
             </label>
           </div>
@@ -171,20 +171,20 @@ function MethodsEditor({ rows, tenantId, notify, onSaved }: { rows: MethodRow[];
   const line = (d: MethodDraft, isNew: boolean, set: (p: Partial<MethodDraft>) => void, key: string) => (
     <div key={key} className="grid grid-cols-2 items-end gap-3 border-b py-3 sm:grid-cols-[9rem_1fr_auto_auto_auto]">
       <div>
-        <Label className="text-xs">Code</Label>
+        <Label className="text-data leading-4">Code</Label>
         <Input value={d.code} disabled={!isNew} onChange={(e) => set({ code: e.target.value.toUpperCase() })} placeholder="OWN_TRUCK" />
       </div>
       <div>
-        <Label className="text-xs">Name</Label>
+        <Label className="text-data leading-4">Name</Label>
         <Input value={d.name} onChange={(e) => set({ name: e.target.value })} />
       </div>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 text-nav">
         <Checkbox checked={d.fleet} onCheckedChange={(v) => set({ fleet: v === true })} /> Own fleet
       </label>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 text-nav">
         <Checkbox checked={d.tracking} onCheckedChange={(v) => set({ tracking: v === true })} /> Tracking
       </label>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 text-nav">
         <Checkbox checked={d.active} onCheckedChange={(v) => set({ active: v === true })} /> Active
       </label>
     </div>
@@ -193,10 +193,10 @@ function MethodsEditor({ rows, tenantId, notify, onSaved }: { rows: MethodRow[];
   return (
     <>
       <div className="mb-1 flex items-start justify-between gap-3">
-        <h2 className="text-lg font-medium">Delivery methods</h2>
+        <h2 className="text-title font-medium">Delivery methods</h2>
         <Button size="sm" onClick={save} disabled={busy || invalid}>Save</Button>
       </div>
-      <p className="mb-2 text-xs text-muted-foreground">Own fleet methods appear on the driver&apos;s delivery sheet. Methods are never deleted; uncheck Active instead. Fill in the empty row at the bottom to add a method, then Save.</p>
+      <p className="mb-2 text-data leading-4 text-muted-foreground">Own fleet methods appear on the driver&apos;s delivery sheet. Methods are never deleted; uncheck Active instead. Fill in the empty row at the bottom to add a method, then Save.</p>
       {drafts.map((d, i) => line(d, false, (p) => patch(i, p), d.code))}
       {line(fresh, true, (p) => setFresh((f) => ({ ...f, ...p })), 'new')}
     </>
@@ -237,10 +237,10 @@ function FormatsEditor({ rows, tenantId, notify }: { rows: SequenceRow[]; tenant
   return (
     <>
       <div className="mb-1 flex items-start justify-between gap-3">
-        <h2 className="text-lg font-medium">Formats</h2>
+        <h2 className="text-title font-medium">Formats</h2>
         <Button size="sm" onClick={save} disabled={busy || invalid}>Save</Button>
       </div>
-      <p className="mb-2 text-xs text-muted-foreground">Masks may use [YYYY], [YYYYMM], [YYYYMMDD] and # for digits, for example INV-######. Numbers are never reused; the next number can only be raised. Invoice numbers are assigned when the Packaging List is printed.</p>
+      <p className="mb-2 text-data leading-4 text-muted-foreground">Masks may use [YYYY], [YYYYMM], [YYYYMMDD] and # for digits, for example INV-######. Numbers are never reused; the next number can only be raised. Invoice numbers are assigned when the Packaging List is printed.</p>
       {rows.map((q) => {
         const d = drafts[q.sequence_name];
         if (!d) return null;
@@ -248,23 +248,23 @@ function FormatsEditor({ rows, tenantId, notify }: { rows: SequenceRow[]; tenant
           <div key={q.sequence_name} className="grid grid-cols-2 items-end gap-3 border-b py-3 sm:grid-cols-[10rem_1fr_8rem_9rem_auto]">
             <div>
               <div className="font-medium">{q.label}</div>
-              <div className="text-xs text-muted-foreground">{q.is_configured ? q.sequence_name : `${q.sequence_name} (not set up yet)`}</div>
+              <div className="text-data leading-4 text-muted-foreground">{q.is_configured ? q.sequence_name : `${q.sequence_name} (not set up yet)`}</div>
             </div>
             <div>
-              <Label className="text-xs">Mask (# = digit)</Label>
+              <Label className="text-data leading-4">Mask (# = digit)</Label>
               <Input value={d.mask} onChange={(e) => set(q.sequence_name, { mask: e.target.value })} />
             </div>
             <div>
-              <Label className="text-xs">Next number</Label>
+              <Label className="text-data leading-4">Next number</Label>
               <Input type="number" min={0} value={d.next} onChange={(e) => set(q.sequence_name, { next: e.target.value })} />
             </div>
             <div>
-              <Label className="text-xs">Restart</Label>
-              <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={d.reset} onChange={(e) => set(q.sequence_name, { reset: e.target.value })}>
+              <Label className="text-data leading-4">Restart</Label>
+              <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-data" value={d.reset} onChange={(e) => set(q.sequence_name, { reset: e.target.value })}>
                 {['NEVER', 'DAILY', 'MONTHLY', 'YEARLY'].map((x) => <option key={x} value={x}>{x.charAt(0) + x.slice(1).toLowerCase()}</option>)}
               </select>
             </div>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 text-nav">
               <Checkbox checked={d.gapless} onCheckedChange={(v) => set(q.sequence_name, { gapless: v === true })} /> Gapless
             </label>
           </div>
@@ -293,13 +293,13 @@ function RunRowEditor({ row, tenantId, notify }: { row: RunRow; tenantId: number
 
   return (
     <div className="grid grid-cols-2 items-end gap-3 border-b py-3 sm:grid-cols-[8rem_8rem_8rem_6rem_5rem_1fr_auto]">
-      <div className="text-sm">{row.production_date}</div>
-      <div className="text-sm font-medium">{row.production_code}</div>
-      <div className="text-sm text-muted-foreground">Delivery {row.delivery_date}</div>
-      <div className="text-sm">{row.run_status}</div>
-      <div className="text-sm text-muted-foreground">{row.order_count} orders</div>
+      <div className="text-nav">{row.production_date}</div>
+      <div className="text-nav font-medium">{row.production_code}</div>
+      <div className="text-nav text-muted-foreground">Delivery {row.delivery_date}</div>
+      <div className="text-nav">{row.run_status}</div>
+      <div className="text-nav text-muted-foreground">{row.order_count} orders</div>
       <div>
-        <Label className="text-xs">Cutoff ({row.time_zone})</Label>
+        <Label className="text-data leading-4">Cutoff ({row.time_zone})</Label>
         <Input type="datetime-local" value={cutoff} disabled={!open} onChange={(e) => setCutoff(e.target.value)} />
       </div>
       <Button size="sm" onClick={save} disabled={busy || !open || cutoff === row.cutoff_local}>Save</Button>
@@ -356,25 +356,25 @@ function CustomerNumberMaskEditor({ tenantId, notify }: { tenantId: number; noti
   return (
     <div className="mt-6 border-t pt-4">
       <div className="mb-1 flex items-start justify-between gap-3">
-        <h3 className="text-base font-medium">Print formats</h3>
+        <h3 className="text-title font-medium">Print formats</h3>
         <Button size="sm" onClick={save} disabled={busy || bad || unchanged}>Save</Button>
       </div>
-      <p className="mb-3 text-xs text-muted-foreground">How numbers print on statements and invoices. Each # takes the next digit; other characters print as typed; digits beyond the mask are left off (###-## prints 11200 as 112-00). Leave a mask empty to print the number as stored. The footer note and tagline print at the bottom of every invoice page; leave empty to print nothing.</p>
-      <div className="grid gap-3 text-sm sm:grid-cols-2">
+      <p className="mb-3 text-data leading-4 text-muted-foreground">How numbers print on statements and invoices. Each # takes the next digit; other characters print as typed; digits beyond the mask are left off (###-## prints 11200 as 112-00). Leave a mask empty to print the number as stored. The footer note and tagline print at the bottom of every invoice page; leave empty to print nothing.</p>
+      <div className="grid gap-3 text-nav sm:grid-cols-2">
         <div className="flex items-center gap-2">
-          <Label htmlFor="cust-mask" className="w-36 text-xs">Customer number mask</Label>
+          <Label htmlFor="cust-mask" className="w-36 text-data leading-4">Customer number mask</Label>
           <Input id="cust-mask" className="w-40" maxLength={30} placeholder="###-##" value={f.customer_number_mask} onChange={set('customer_number_mask')} />
         </div>
         <div className="flex items-center gap-2">
-          <Label htmlFor="item-mask" className="w-36 text-xs">Item number mask</Label>
+          <Label htmlFor="item-mask" className="w-36 text-data leading-4">Item number mask</Label>
           <Input id="item-mask" className="w-40" maxLength={30} placeholder="###-##" value={f.item_number_mask} onChange={set('item_number_mask')} />
         </div>
         <div className="flex items-center gap-2 sm:col-span-2">
-          <Label htmlFor="inv-note" className="w-36 shrink-0 text-xs">Invoice footer note</Label>
+          <Label htmlFor="inv-note" className="w-36 shrink-0 text-data leading-4">Invoice footer note</Label>
           <Input id="inv-note" maxLength={300} placeholder="e.g. allergen statement" value={f.invoice_footer_note} onChange={set('invoice_footer_note')} />
         </div>
         <div className="flex items-center gap-2 sm:col-span-2">
-          <Label htmlFor="inv-tagline" className="w-36 shrink-0 text-xs">Invoice tagline</Label>
+          <Label htmlFor="inv-tagline" className="w-36 shrink-0 text-data leading-4">Invoice tagline</Label>
           <Input id="inv-tagline" className="max-w-sm" maxLength={100} value={f.invoice_tagline} onChange={set('invoice_tagline')} />
         </div>
       </div>
@@ -410,12 +410,12 @@ function PricingEditor({ tenantId, notify }: { tenantId: number; notify: Notify 
   return (
     <>
       <div className="mb-1 flex items-start justify-between gap-3">
-        <h2 className="text-lg font-medium">Pricing</h2>
+        <h2 className="text-title font-medium">Pricing</h2>
         <Button size="sm" onClick={save} disabled={busy || bad || years === saved}>Save</Button>
       </div>
-      <p className="mb-3 text-xs text-muted-foreground">Stale: a pricing book is stale when none of its customers has ordered in this many years, and an item is stale when it has not been ordered in this many years. Used by the Stale filters and the health checks.</p>
-      <div className="flex items-center gap-2 text-sm">
-        <Label htmlFor="pb-years" className="text-xs">Stale after (years without orders)</Label>
+      <p className="mb-3 text-data leading-4 text-muted-foreground">Stale: a pricing book is stale when none of its customers has ordered in this many years, and an item is stale when it has not been ordered in this many years. Used by the Stale filters and the health checks.</p>
+      <div className="flex items-center gap-2 text-nav">
+        <Label htmlFor="pb-years" className="text-data leading-4">Stale after (years without orders)</Label>
         <Input id="pb-years" type="number" min={1} max={50} step={1} className="w-24" value={years} onChange={(e) => setYears(e.target.value)} />
       </div>
     </>
@@ -449,19 +449,19 @@ function AccountingRulesEditor({ tenantId, notify }: { tenantId: number; notify:
   return (
     <div className="mt-6 border-t pt-4">
       <div className="mb-1 flex items-start justify-between gap-3">
-        <h2 className="text-lg font-medium">Accounting rules</h2>
+        <h2 className="text-title font-medium">Accounting rules</h2>
         <Button size="sm" onClick={save} disabled={busy || rules === saved}>Save</Button>
       </div>
-      <p className="mb-3 text-xs text-muted-foreground">
+      <p className="mb-3 text-data leading-4 text-muted-foreground">
         What happens when an order changes after its invoice was posted to AR (Production &gt; Post Orders to AR).
         Strict: the invoice is never changed; more becomes a debit memo and less a credit memo, applied to the same invoice
         and printed under its items. Relaxed: the invoice itself is changed (same number).
       </p>
-      <div className="flex items-center gap-2 text-sm">
-        <Label htmlFor="acct-rules" className="text-xs">Accounting rules</Label>
+      <div className="flex items-center gap-2 text-nav">
+        <Label htmlFor="acct-rules" className="text-data leading-4">Accounting rules</Label>
         <select
           id="acct-rules"
-          className="h-9 w-40 rounded-md border border-input bg-background px-2 text-sm"
+          className="h-9 w-40 rounded-md border border-input bg-background px-2 text-data"
           value={rules}
           onChange={(e) => setRules(e.target.value)}
         >
@@ -509,14 +509,14 @@ export function ProductionSettings({ tenantId, section = 'codes' }: { tenantId: 
     <div className="mx-auto max-w-5xl space-y-6 p-2 sm:p-3">
       <div>
         <h1 className="text-2xl font-semibold">Application settings</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-nav text-muted-foreground">
           Cutoffs stop customers from entering or changing orders. A run&apos;s cutoff is the production date minus
           the days before, at the cutoff time (tenant time zone). Staff are never blocked.
         </p>
       </div>
 
       {message && (
-        <div role="status" className={message.type === 'error' ? 'text-sm text-destructive' : 'text-sm text-success'}>
+        <div role="status" className={message.type === 'error' ? 'text-nav text-destructive' : 'text-nav text-success'}>
           {message.text}
         </div>
       )}
@@ -549,9 +549,9 @@ export function ProductionSettings({ tenantId, section = 'codes' }: { tenantId: 
 
       {section === 'runs' && (
       <Card><CardContent className="pt-6">
-        <h2 className="mb-1 text-lg font-medium">Upcoming runs</h2>
-        <p className="mb-2 text-xs text-muted-foreground">A run is created when its first order is entered. Change a cutoff here for holidays or special runs (open runs only).</p>
-        {runs.length === 0 && <p className="py-3 text-sm text-muted-foreground">No runs yet.</p>}
+        <h2 className="mb-1 text-title font-medium">Upcoming runs</h2>
+        <p className="mb-2 text-data leading-4 text-muted-foreground">A run is created when its first order is entered. Change a cutoff here for holidays or special runs (open runs only).</p>
+        {runs.length === 0 && <p className="py-3 text-nav text-muted-foreground">No runs yet.</p>}
         {runs.map((r) => <RunRowEditor key={`${r.production_run_id}-${r.cutoff_local}`} row={r} tenantId={tenantId} notify={notify} />)}
       </CardContent></Card>
       )}

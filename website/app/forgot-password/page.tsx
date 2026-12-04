@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
       </div>
       <div className="relative z-10 w-full max-w-md">
         <div className="mb-8 text-center">
-          <Link href="/login" className="mb-6 inline-flex items-center gap-1.5 text-sm text-white/80 transition-colors hover:text-white">
+          <Link href="/login" className="mb-6 inline-flex items-center gap-1.5 text-nav text-white/80 transition-colors hover:text-white">
             <ArrowLeft className="h-3.5 w-3.5" /> Back to sign in
           </Link>
           <div className="mb-4 flex justify-center text-amber-300">
@@ -41,14 +41,14 @@ export default function ForgotPasswordPage() {
         <Card className="border-border/60 bg-card shadow-lg">
           <CardContent className="pt-6">
             {done ? (
-              <p className="text-sm">If <strong>{email}</strong> has an account, we sent it a link to choose a new password. Check your inbox (and spam folder).</p>
+              <p className="text-nav">If <strong>{email}</strong> has an account, we sent it a link to choose a new password. Check your inbox (and spam folder).</p>
             ) : (
               <form onSubmit={submit} className="space-y-4">
                 <div className="space-y-1.5 text-left">
                   <Label htmlFor="email">Email address</Label>
                   <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
-                {error && <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div>}
+                {error && <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-data leading-4 text-destructive">{error}</div>}
                 <Button type="submit" className="h-10 w-full" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</Button>
               </form>
             )}

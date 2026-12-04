@@ -40,7 +40,7 @@ export function RuleText({ text }: { text: string }) {
     <>
       {ruleSpans(text).map((s, i) =>
         s.kind === 'bold' ? <b key={i}>{s.text}</b>
-          : s.kind === 'code' ? <code key={i} className="rounded bg-muted px-1 font-mono text-xs">{s.text}</code>
+          : s.kind === 'code' ? <code key={i} className="rounded bg-muted px-1 font-mono text-data leading-4">{s.text}</code>
             : <span key={i}>{s.text}</span>)}
     </>
   );
@@ -60,11 +60,11 @@ export function DesignRulesList({ section, on, onToggle, onHover }: {
           <li key={i}>
             <button type="button" disabled={!has} onClick={() => onToggle(i)} onMouseEnter={() => onHover(r)} onMouseLeave={() => onHover(null)}
               aria-pressed={has ? on === i : undefined}
-              className={cn('flex w-full items-start gap-2.5 rounded-md border border-transparent px-2 py-1.5 text-left text-sm disabled:cursor-default',
+              className={cn('flex w-full items-start gap-2.5 rounded-md border border-transparent px-2 py-1.5 text-left text-nav disabled:cursor-default',
                 has && 'hover:bg-hover', on === i && 'border-primary bg-accent text-accent-foreground')}>
               <span className="w-5 shrink-0 text-right tabular-nums text-muted-foreground">{i + 1}</span>
               <span className="min-w-0 flex-1"><RuleText text={r.text} /></span>
-              <span className={cn('shrink-0 whitespace-nowrap text-[11px]', has ? 'text-primary' : 'text-muted-foreground')}>{has ? '◎ in sample' : 'not in sample'}</span>
+              <span className={cn('shrink-0 whitespace-nowrap text-note', has ? 'text-primary' : 'text-muted-foreground')}>{has ? '◎ in sample' : 'not in sample'}</span>
             </button>
           </li>
         );

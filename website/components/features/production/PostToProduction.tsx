@@ -155,18 +155,18 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
     <nav aria-label="Doughs" className={sidebarSlot ? cn('flex-1', SIDEBAR_DIVIDER) : 'rounded-lg border bg-card p-2'}>
       <div className="flex items-center gap-2 px-2 pb-1">
         <span className={cn('flex-1', SIDEBAR_HEADER)}>Doughs</span>
-        <span className="text-xs text-muted-foreground">To make</span>
+        <span className="text-data leading-4 text-muted-foreground">To make</span>
         <TriCheckbox label="Select all doughs or none" checked={allDoughsOn} some={someDoughsOn}
           onChange={() => setOffDoughs(allDoughsOn ? new Set(allDoughs) : new Set())} />
       </div>
-      {plan && plan.doughs.length === 0 && <p className="px-2 text-sm text-muted-foreground">Nothing to produce for these dates.</p>}
+      {plan && plan.doughs.length === 0 && <p className="px-2 text-nav text-muted-foreground">Nothing to produce for these dates.</p>}
       {plan?.doughs.map((d) => {
         const on = !offDoughs.has(d.dough_code);
         return (
           <label key={d.dough_code || '~'}
             className={cn('flex cursor-pointer items-center gap-2 rounded-md px-2 hover:bg-muted/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring', SIDEBAR_ROW)}>
             <span className={cn('min-w-0 flex-1 truncate', (!d.dough_code || !on) && 'text-muted-foreground')}>{d.dough_name}</span>
-            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+            <span className="shrink-0 text-data leading-4 tabular-nums text-muted-foreground">
               {fmtWeight(d.make)} lb
             </span>
             <input type="checkbox" checked={on} onChange={() => setOffDoughs((s) => toggle(s, d.dough_code))}
@@ -188,7 +188,7 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
         {r.waiting === undefined ? '' : r.waiting > 0 ? <span className="rounded bg-info-soft px-1.5 py-0.5 text-info">{fmtQty(r.waiting)}</span>
           : <span className="text-muted-foreground">0</span>}
       </td>
-      <td className={c}>{fmtQty(r.pieces)} <span className="text-xs text-muted-foreground">pcs</span></td>
+      <td className={c}>{fmtQty(r.pieces)} <span className="text-data leading-4 text-muted-foreground">pcs</span></td>
       <td className={c}>{fmtWeight(r.actual_lb)}</td>
       <td className={c}>
         {r.delta_lb !== 0 ? <span className="rounded bg-warning-soft px-1.5 py-0.5 text-warning">{r.delta_lb > 0 ? '+' : ''}{fmtWeight(r.delta_lb)}</span>
@@ -203,8 +203,8 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
 
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="mr-auto min-w-0">
-          <h1 className="text-lg font-semibold">Post Orders to Production</h1>
-          <p className="text-xs text-muted-foreground">
+          <h1 className="text-title font-semibold">Post Orders to Production</h1>
+          <p className="text-data leading-4 text-muted-foreground">
             {plan?.date_label ?? '…'}
             {plan?.last_week_label ? ` · estimate from ${plan.last_week_label}` : ''}
           </p>
@@ -217,13 +217,13 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
       </div>
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card px-3 py-2">
-        <label className="text-xs font-medium">From
+        <label className="text-data leading-4 font-medium">From
           <Input type="date" className="mt-0.5 h-9 w-40" value={from} onChange={(e) => { setFrom(e.target.value); setTo(e.target.value); }} />
         </label>
-        <label className="text-xs font-medium">To
+        <label className="text-data leading-4 font-medium">To
           <Input type="date" className="mt-0.5 h-9 w-40" value={to} onChange={(e) => setTo(e.target.value)} />
         </label>
-        <div className="text-xs font-medium">
+        <div className="text-data leading-4 font-medium">
           <span id="times-label">Production times</span>
           <Popover>
             <PopoverTrigger asChild>
@@ -234,7 +234,7 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
             </PopoverTrigger>
             <PopoverContent align="start" className="w-48 p-1">
               {codes.map((t) => (
-                <label key={t.value} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted/40">
+                <label key={t.value} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-nav hover:bg-muted/40">
                   <input type="checkbox" checked={!offCodes.has(t.value)} onChange={() => setOffCodes((s) => toggle(s, t.value))}
                     className="h-4 w-4 accent-primary" />
                   {t.label}
@@ -244,32 +244,32 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
           </Popover>
         </div>
         <span className="mx-1 hidden h-9 w-px self-end bg-border sm:block" aria-hidden />
-        <label className="text-xs font-medium">Estimate from
-          <select className="mt-0.5 block h-9 w-52 rounded-md border border-input bg-background px-2 text-sm"
+        <label className="text-data leading-4 font-medium">Estimate from
+          <select className="mt-0.5 block h-9 w-52 rounded-md border border-input bg-background px-2 text-data"
             value={basis} onChange={(e) => setBasis(e.target.value as Basis)}>
             {(Object.keys(BASIS_LABEL) as Basis[]).map((b) => <option key={b} value={b}>{BASIS_LABEL[b].long}</option>)}
           </select>
         </label>
-        <label className="text-xs font-medium">Percentage
+        <label className="text-data leading-4 font-medium">Percentage
           <div className="mt-0.5 flex items-center gap-1">
             <Input type="number" inputMode="decimal" min={1} max={500} step={5} className="h-9 w-20 text-right tabular-nums"
               aria-invalid={!pctOk} value={pct} onChange={(e) => setPct(e.target.value)} />
-            <span className="text-sm text-muted-foreground">%</span>
+            <span className="text-nav text-muted-foreground">%</span>
           </div>
         </label>
         {isEstimate && (
-          <p className="basis-full text-xs text-muted-foreground sm:ml-auto sm:basis-auto sm:self-center">
+          <p className="basis-full text-data leading-4 text-muted-foreground sm:ml-auto sm:basis-auto sm:self-center">
             Est. Dough is {BASIS_LABEL[basis].long} × {pctNum}% unless the baker types it.
           </p>
         )}
       </div>
 
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
 
       {plan && (
         <div className="max-h-[calc(100dvh-16rem)] min-h-[8rem] overflow-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-muted/90 text-xs text-muted-foreground backdrop-blur">
+          <table className="w-full text-data">
+            <thead className="sticky top-0 z-10 bg-muted/90 text-data leading-4 text-muted-foreground backdrop-blur">
               <tr className="[&>th]:px-3 [&>th]:py-1.5 [&>th]:text-center [&>th]:align-bottom [&>th]:font-medium">
                 <th className="!text-left">Dough</th><th>Posting</th>
                 <th title="Approved orders for this dough">Total Curr<br />Orders</th><th title="Pieces in orders waiting approval">Waiting<br />approval</th>
@@ -302,7 +302,7 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
                           <span className="inline-flex items-center gap-1"><span className="w-4 shrink-0" aria-hidden />{g.dough_name}</span>
                         )}
                       </td>
-                      <td className="text-center">{g.postings.length > 0 ? 'Now' : <span className="text-xs font-normal text-muted-foreground">Not posted</span>}</td>
+                      <td className="text-center">{g.postings.length > 0 ? 'Now' : <span className="text-data leading-4 font-normal text-muted-foreground">Not posted</span>}</td>
                       {counts(g.now)}
                       <td className="text-center">
                         {oneDayAllTimes ? (
@@ -327,7 +327,7 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
                     {isOpen && g.postings.map((p) => (
                       <tr key={p.posting_id} className="bg-muted/20 text-muted-foreground [&>td]:px-3 [&>td]:py-1"
                         title={`Posting ${p.posting_no}${p.posted_by_name ? ` by ${p.posted_by_name}` : ''}`}>
-                        <td className="!pl-8 text-left text-xs">{basisNote(p)}</td>
+                        <td className="!pl-8 text-left text-data leading-4">{basisNote(p)}</td>
                         <td className={c}>{postedAt(p.posted_at)}</td>
                         {counts(p)}
                         <td className={c}>{fmtWeight(p.estimated_lb)}</td>

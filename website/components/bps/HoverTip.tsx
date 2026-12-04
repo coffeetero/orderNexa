@@ -14,7 +14,7 @@ export function HoverTip({ label, children }: { label: string; children: ReactNo
         <TooltipTrigger asChild>
           <span className="inline-flex">{children}</span>
         </TooltipTrigger>
-        <TooltipContent className="px-2 py-1 text-xs">{label}</TooltipContent>
+        <TooltipContent className="px-2 py-1 text-data leading-4">{label}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

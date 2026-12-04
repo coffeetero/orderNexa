@@ -105,7 +105,7 @@ export function ImportCustomers({ tenantId }: { tenantId: number }) {
     <div className="mx-auto max-w-7xl space-y-4 p-2 sm:p-3">
       <div>
         <h1 className="text-2xl font-semibold">Import Customers</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+        <p className="mt-1 max-w-3xl text-nav text-muted-foreground">
           Upload a CSV or Excel file in the Export Customers layout. Each row is matched on customer number and checked; nothing changes until you apply.
           New numbers are added, existing customers are updated, no customer is deleted.
         </p>
@@ -114,25 +114,25 @@ export function ImportCustomers({ tenantId }: { tenantId: number }) {
       <Card><CardContent className="space-y-4 pt-6">
         <div className="grid gap-4 sm:grid-cols-[minmax(16rem,28rem)_auto] sm:items-end">
           <div>
-            <Label htmlFor="cimp-file" className="text-xs">Customer file (.csv or .xlsx)</Label>
+            <Label htmlFor="cimp-file" className="text-data leading-4">Customer file (.csv or .xlsx)</Label>
             <Input id="cimp-file" ref={fileInput} type="file" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </div>
           <Button onClick={upload} disabled={busy || !file} className="gap-1.5 justify-self-start"><Upload className="h-4 w-4" />{busy ? 'Working…' : 'Upload and check'}</Button>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-data leading-4 text-muted-foreground">
           The first row must be the export header. Parents must already exist or be in the file. Blank flags, invoice copies, addresses, phone and email
           keep the current value; blank parent, billing, credit limit, delivery method and cutoff clear it. Pricing book is not imported.
         </p>
-        {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
+        {message && <p role="status" className={`text-nav ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       </CardContent></Card>
 
       {detail && (
         <Card><CardContent className="space-y-4 pt-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <h2 className="text-lg font-medium">{detail.file_name ?? 'Uploaded file'}{applied && <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-900 dark:bg-green-950 dark:text-green-100">Applied</span>}</h2>
-              <p className="text-sm">
+              <h2 className="text-title font-medium">{detail.file_name ?? 'Uploaded file'}{applied && <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-data leading-4 font-medium text-green-900 dark:bg-green-950 dark:text-green-100">Applied</span>}</h2>
+              <p className="text-nav">
                 {detail.row_count} rows · {detail.new_count} new · {detail.changed_count} changed · {detail.unchanged_count} unchanged
                 {detail.error_count > 0 && <span className="text-destructive"> · {detail.error_count} with errors</span>}
               </p>
@@ -141,7 +141,7 @@ export function ImportCustomers({ tenantId }: { tenantId: number }) {
               <div className="flex flex-wrap items-center gap-2">
                 {confirm ? (
                   <>
-                    <span className="text-sm">Add {detail.new_count} and update {detail.changed_count} customers?</span>
+                    <span className="text-nav">Add {detail.new_count} and update {detail.changed_count} customers?</span>
                     <Button size="sm" onClick={apply} disabled={busy}>Apply</Button>
                     <Button size="sm" variant="outline" onClick={() => setConfirm(false)} disabled={busy}>Cancel</Button>
                   </>
@@ -162,8 +162,8 @@ export function ImportCustomers({ tenantId }: { tenantId: number }) {
           </div>
 
           <div className="max-h-[36rem] overflow-auto rounded-md border">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-muted text-left text-xs">
+            <table className="w-full text-data">
+              <thead className="sticky top-0 bg-muted text-left text-data leading-4">
                 <tr>
                   <th className="px-2 py-1.5">Row</th><th className="px-2 py-1.5">Customer no</th><th className="px-2 py-1.5">Name</th>
                   <th className="px-2 py-1.5">Type</th><th className="px-2 py-1.5">Parent no</th><th className="px-2 py-1.5">Status</th><th className="px-2 py-1.5">Changes / issues</th>
@@ -177,7 +177,7 @@ export function ImportCustomers({ tenantId }: { tenantId: number }) {
                     <td className="px-2 py-1">{r.customer_name}</td>
                     <td className="px-2 py-1">{r.customer_type}</td>
                     <td className="px-2 py-1">{r.parent_number}</td>
-                    <td className="px-2 py-1"><span className={`rounded px-2 py-0.5 text-xs font-medium ${ACTION[r.row_action].cls}`}>{ACTION[r.row_action].label}</span></td>
+                    <td className="px-2 py-1"><span className={`rounded px-2 py-0.5 text-data leading-4 font-medium ${ACTION[r.row_action].cls}`}>{ACTION[r.row_action].label}</span></td>
                     <td className="px-2 py-1">
                       {r.changes.map((c) => (
                         <div key={c.field}><span className="font-medium">{columnLabel(c.field)}:</span> <span className="text-muted-foreground">{oneLine(c.from)}</span> → {oneLine(c.to)}</div>

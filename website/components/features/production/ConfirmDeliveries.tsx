@@ -43,7 +43,7 @@ interface Shipment {
 }
 interface Shortage { item_name: string | null; short: number }
 
-const selectClass = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
+const selectClass = 'h-9 w-full rounded-md border border-input bg-background px-2 text-data';
 
 function ShipmentCard({
   shipment, methods, tenantId, onDone,
@@ -90,11 +90,11 @@ function ShipmentCard({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <span className="font-medium">{shipment.customer_name}</span>
-          <span className="ml-2 text-xs text-muted-foreground">
+          <span className="ml-2 text-data leading-4 text-muted-foreground">
             {shipment.shipment_number} · {shipment.production_date} {shipment.production_code} · deliver {shipment.delivery_date}
           </span>
         </div>
-        <div className="text-xs">
+        <div className="text-data leading-4">
           <span className="rounded bg-muted px-2 py-0.5">{shipment.shipment_status}</span>
           {shipment.invoice_numbers.length > 0 && <span className="ml-2 text-muted-foreground">Invoice {shipment.invoice_numbers.join(', ')}</span>}
         </div>
@@ -102,7 +102,7 @@ function ShipmentCard({
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-[12rem_1fr_1fr_8rem_8rem]">
         <div>
-          <Label className="text-xs">Method</Label>
+          <Label className="text-data leading-4">Method</Label>
           <select className={selectClass} value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="">—</option>
             {methods.filter((m) => m.is_active || m.delivery_method_code === method).map((m) => (
@@ -111,31 +111,31 @@ function ShipmentCard({
           </select>
         </div>
         <div>
-          <Label className="text-xs">Carrier</Label>
+          <Label className="text-data leading-4">Carrier</Label>
           <Input value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="UPS, Uber…" />
         </div>
         <div>
-          <Label className="text-xs">Tracking / reference{requiresTracking ? ' *' : ''}</Label>
+          <Label className="text-data leading-4">Tracking / reference{requiresTracking ? ' *' : ''}</Label>
           <Input value={tracking} onChange={(e) => setTracking(e.target.value)} />
         </div>
         <div>
-          <Label className="text-xs">Route</Label>
+          <Label className="text-data leading-4">Route</Label>
           <Input value={route} onChange={(e) => setRoute(e.target.value)} />
         </div>
         <div>
-          <Label className="text-xs">Delivery cost</Label>
+          <Label className="text-data leading-4">Delivery cost</Label>
           <Input type="number" min={0} step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} className="text-right tabular-nums" />
         </div>
       </div>
 
       <div>
-        <div className="grid grid-cols-[1fr_5rem_6rem] gap-2 border-b pb-1 text-xs font-medium text-muted-foreground">
+        <div className="grid grid-cols-[1fr_5rem_6rem] gap-2 border-b pb-1 text-data leading-4 font-medium text-muted-foreground">
           <span>Order / item</span><span className="text-right">Planned</span><span className="text-right">Shipped</span>
         </div>
         {shipment.lines.map((l) => (
-          <div key={l.shipment_line_id} className="grid grid-cols-[1fr_5rem_6rem] items-center gap-2 border-b py-1.5 text-sm">
+          <div key={l.shipment_line_id} className="grid grid-cols-[1fr_5rem_6rem] items-center gap-2 border-b py-1.5 text-nav">
             <span>
-              {l.item_name} <span className="text-xs text-muted-foreground">{l.order_number}{l.department_event ? ` · ${l.department_event}` : ''}</span>
+              {l.item_name} <span className="text-data leading-4 text-muted-foreground">{l.order_number}{l.department_event ? ` · ${l.department_event}` : ''}</span>
             </span>
             <span className="text-right tabular-nums">{l.quantity}</span>
             <Input
@@ -147,7 +147,7 @@ function ShipmentCard({
         ))}
       </div>
 
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button size="sm" onClick={() => confirm('SHIPPED')} disabled={busy}>Mark shipped</Button>
         <Button size="sm" variant="outline" onClick={() => confirm('DELIVERED')} disabled={busy}>Mark delivered</Button>
@@ -205,7 +205,7 @@ export function ConfirmDeliveries({ tenantId }: { tenantId: number }) {
     <div className="mx-auto max-w-5xl space-y-6 p-2 sm:p-3">
       <div>
         <h1 className="text-2xl font-semibold">Confirm deliveries</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-nav text-muted-foreground">
           Record what actually went out on each shipment (and how). Once a shipment is shipped, its invoice lines count toward
           the customer&apos;s balance; a short delivery only bills what shipped. Carrier shipments need a tracking reference.
         </p>
@@ -214,22 +214,22 @@ export function ConfirmDeliveries({ tenantId }: { tenantId: number }) {
       <Card><CardContent className="pt-6">
         <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[10rem_10rem_11rem_11rem_auto]">
           <div>
-            <Label className="text-xs">From production date</Label>
+            <Label className="text-data leading-4">From production date</Label>
             <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </div>
           <div>
-            <Label className="text-xs">To production date</Label>
+            <Label className="text-data leading-4">To production date</Label>
             <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
           <div>
-            <Label className="text-xs">Production code</Label>
+            <Label className="text-data leading-4">Production code</Label>
             <select className={selectClass} value={code} onChange={(e) => setCode(e.target.value)}>
               <option value="">All codes</option>
               {codes.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
           </div>
           <div>
-            <Label className="text-xs">Status</Label>
+            <Label className="text-data leading-4">Status</Label>
             <select className={selectClass} value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="PLANNED">Planned</option>
               <option value="SHIPPED">Shipped</option>
@@ -239,12 +239,12 @@ export function ConfirmDeliveries({ tenantId }: { tenantId: number }) {
           </div>
           <Button onClick={load} disabled={busy || !from || !to}>{busy ? 'Loading…' : 'Load shipments'}</Button>
         </div>
-        {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-        {message && <p role="status" className="mt-3 text-sm text-success">{message}</p>}
+        {error && <p role="alert" className="mt-3 text-nav text-destructive">{error}</p>}
+        {message && <p role="status" className="mt-3 text-nav text-success">{message}</p>}
       </CardContent></Card>
 
       {shipments !== null && shipments.length === 0 && (
-        <p className="text-sm text-muted-foreground">No shipments for these filters. Post the orders to production first (Production &gt; Post Orders to Production).</p>
+        <p className="text-nav text-muted-foreground">No shipments for these filters. Post the orders to production first (Production &gt; Post Orders to Production).</p>
       )}
       {shipments?.map((s) => (
         <ShipmentCard

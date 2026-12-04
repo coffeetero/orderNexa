@@ -79,7 +79,7 @@ export function Navbar() {
             <Link
               key={link.label}
               href={link.href}
-              className="text-sm font-medium text-foreground/65 hover:text-foreground transition-colors duration-200"
+              className="text-nav font-medium text-foreground/65 hover:text-foreground transition-colors duration-200"
             >
               {link.label}
             </Link>
@@ -134,7 +134,7 @@ export function Navbar() {
                 key={link.label}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-md px-3 py-2 text-sm font-medium text-foreground/70 hover:bg-muted hover:text-foreground transition-colors"
+                className="rounded-md px-3 py-2 text-nav font-medium text-foreground/70 hover:bg-muted hover:text-foreground transition-colors"
               >
                 {link.label}
               </Link>

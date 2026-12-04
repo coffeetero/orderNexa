@@ -19,7 +19,7 @@ export function useBanner() {
   const [banner, setBanner] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const notify = useCallback((text: string, type: 'success' | 'error') => setBanner({ text, type }), []);
   const view = banner ? (
-    <p role="status" className={`rounded-md border px-3 py-2 text-sm ${banner.type === 'error' ? 'border-destructive/40 text-destructive' : 'border-primary/30 text-foreground'}`}>
+    <p role="status" className={`rounded-md border px-3 py-2 text-nav ${banner.type === 'error' ? 'border-destructive/40 text-destructive' : 'border-primary/30 text-foreground'}`}>
       {banner.text}
     </p>
   ) : null;
@@ -30,7 +30,7 @@ export function PageHead({ title, children }: { title: string; children: React.R
   return (
     <div>
       <h1 className="text-2xl font-semibold">{title}</h1>
-      <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{children}</p>
+      <p className="mt-1 max-w-3xl text-nav text-muted-foreground">{children}</p>
     </div>
   );
 }

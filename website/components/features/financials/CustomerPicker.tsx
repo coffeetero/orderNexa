@@ -51,10 +51,10 @@ export function CustomerPicker({ accounts, selected, onChange, onOpen, activeId,
     <div className={cn('rounded-md border', inSidebar && 'flex min-h-0 flex-1 flex-col bg-card')}>
       {accounts.length > 10 && (
         <div className="border-b p-2">
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search customers" aria-label="Search customers" className={cn(inSidebar && 'h-8 text-xs')} />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search customers" aria-label="Search customers" className={cn(inSidebar && 'h-8 text-data leading-4')} />
         </div>
       )}
-      <div className={cn('flex items-center border-b bg-muted/50 py-2 text-xs font-medium', inSidebar ? 'gap-2 px-2' : 'gap-3 px-3')}>
+      <div className={cn('flex items-center border-b bg-muted/50 py-2 text-data leading-4 font-medium', inSidebar ? 'gap-2 px-2' : 'gap-3 px-3')}>
         {!inSidebar && selectAll}
         <span className="flex-1">Customer</span>
         <span>{selected.size} of {accounts.length} selected</span>
@@ -64,27 +64,27 @@ export function CustomerPicker({ accounts, selected, onChange, onOpen, activeId,
         {shown.map((a) => (
           <li key={a.customer_id} className="border-b last:border-0">
             {onOpen ? (
-              <div className={cn('flex items-center py-1.5 hover:bg-muted/60', inSidebar ? 'gap-2 px-2 text-xs' : 'gap-3 px-3 text-sm', activeId === a.customer_id && 'bg-accent text-accent-foreground')}>
+              <div className={cn('flex items-center py-1.5 hover:bg-muted/60', inSidebar ? 'gap-2 px-2 text-data leading-4' : 'gap-3 px-3 text-nav', activeId === a.customer_id && 'bg-accent text-accent-foreground')}>
                 {!inSidebar && <Checkbox checked={selected.has(a.customer_id)} onCheckedChange={(v) => toggle(a.customer_id, v === true)} aria-label={`Include ${a.customer_name} in the report`} />}
                 <button type="button" onClick={() => onOpen(a.customer_id)} aria-current={activeId === a.customer_id ? 'true' : undefined}
                   title={a.customer_name}
                   className="min-w-0 flex-1 truncate rounded text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {a.customer_name}
                 </button>
-                <span className="shrink-0 text-xs text-muted-foreground">{a.customer_number}</span>
+                <span className="shrink-0 text-data leading-4 text-muted-foreground">{a.customer_number}</span>
                 {a.balance !== undefined && <span className={cn('text-right tabular-nums', inSidebar ? 'w-[4.75rem] shrink-0' : 'w-28', a.balance < 0 && 'text-success')}>{money(Number(a.balance))}</span>}
                 {inSidebar && <Checkbox checked={selected.has(a.customer_id)} onCheckedChange={(v) => toggle(a.customer_id, v === true)} aria-label={`Include ${a.customer_name} in the report`} className="shrink-0" />}
               </div>
             ) : (
-              <label className="flex cursor-pointer items-center gap-3 px-3 py-1.5 text-sm hover:bg-muted/60">
+              <label className="flex cursor-pointer items-center gap-3 px-3 py-1.5 text-nav hover:bg-muted/60">
                 <Checkbox checked={selected.has(a.customer_id)} onCheckedChange={(v) => toggle(a.customer_id, v === true)} aria-label={a.customer_name} />
                 <span className="flex-1 truncate">{a.customer_name}</span>
-                <span className="text-xs text-muted-foreground">{a.customer_number}</span>
+                <span className="text-data leading-4 text-muted-foreground">{a.customer_number}</span>
               </label>
             )}
           </li>
         ))}
-        {shown.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">No customers match.</li>}
+        {shown.length === 0 && <li className="px-3 py-3 text-nav text-muted-foreground">No customers match.</li>}
       </ul>
     </div>
   );

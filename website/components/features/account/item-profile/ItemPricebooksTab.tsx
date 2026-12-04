@@ -145,7 +145,7 @@ export const ItemPricebooksTab = forwardRef<ItemPricebooksTabHandle, ItemPricebo
       setRows((prev) => prev.map((r) => r.pricebook_id === pricebookId ? { ...r, ...patch } : r));
 
     if (!itemId) {
-      return <p className="py-4 text-sm text-muted-foreground">Select an item to manage pricebook prices.</p>;
+      return <p className="py-4 text-nav text-muted-foreground">Select an item to manage pricebook prices.</p>;
     }
 
     // A book whose price was just typed stays visible even before it is saved.
@@ -161,11 +161,11 @@ export const ItemPricebooksTab = forwardRef<ItemPricebooksTabHandle, ItemPricebo
             placeholder="Search pricebooks…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-8 max-w-xs text-sm"
+            className="h-8 max-w-xs text-nav"
           />
           <select
             aria-label="Show"
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+            className="h-8 rounded-md border border-input bg-background px-2 text-data"
             value={pricedOnly ? 'priced' : 'all'}
             onChange={(e) => setPricedOnly(e.target.value === 'priced')}
           >
@@ -176,11 +176,11 @@ export const ItemPricebooksTab = forwardRef<ItemPricebooksTabHandle, ItemPricebo
 
         {/* Grid */}
         {isLoading ? (
-          <p className="py-4 text-sm text-muted-foreground">Loading…</p>
+          <p className="py-4 text-nav text-muted-foreground">Loading…</p>
         ) : (
           <div className="overflow-hidden rounded-md border border-border/60">
             {/* Header */}
-            <div className="grid grid-cols-[1fr_72px_148px] border-b border-border/60 bg-muted/40 px-3 py-2 text-xs font-semibold text-muted-foreground">
+            <div className="grid grid-cols-[1fr_72px_148px] border-b border-border/60 bg-muted/40 px-3 py-2 text-data leading-4 font-semibold text-muted-foreground">
               <span>Pricebook</span>
               <span className="text-center">Active</span>
               <span className="text-center">Price</span>
@@ -188,7 +188,7 @@ export const ItemPricebooksTab = forwardRef<ItemPricebooksTabHandle, ItemPricebo
 
             {/* Rows */}
             {filtered.length === 0 ? (
-              <div className="px-3 py-6 text-center text-sm text-muted-foreground">
+              <div className="px-3 py-6 text-center text-nav text-muted-foreground">
                 {pricedOnly && !search ? 'This item is not priced in any pricebook. Choose All Active Price Books to add a price.' : 'No pricebooks found.'}
               </div>
             ) : (
@@ -206,7 +206,7 @@ export const ItemPricebooksTab = forwardRef<ItemPricebooksTabHandle, ItemPricebo
                       dirty && 'bg-warning-soft',
                     )}
                   >
-                    <span className="truncate pr-2 text-sm">{row.pricebook_name}</span>
+                    <span className="truncate pr-2 text-nav">{row.pricebook_name}</span>
 
                     <div className="flex justify-center">
                       {hasRow && (
@@ -229,7 +229,7 @@ export const ItemPricebooksTab = forwardRef<ItemPricebooksTabHandle, ItemPricebo
                         value={row.item_price}
                         onChange={(e) => updateRow(row.pricebook_id, { item_price: e.target.value })}
                         placeholder="—"
-                        className="h-7 w-28 text-center text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        className="h-7 w-28 text-center text-nav [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                       />
                     </div>
                   </div>

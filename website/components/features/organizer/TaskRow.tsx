@@ -40,7 +40,7 @@ export function TaskRow({
       role="option" aria-selected={selected} tabIndex={selected ? 0 : -1} data-task-id={task.task_id}
       draggable={draggable} onDragStart={onDragStart} onDragOver={onDragOver} onDrop={onDrop} onDragEnd={onDragEnd}
       onClick={onSelect} onKeyDown={onKeyDown}
-      className={cn('group relative flex cursor-pointer items-start gap-2 border-b py-1.5 pr-3 text-sm outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+      className={cn('group relative flex cursor-pointer items-start gap-2 border-b py-1.5 pr-3 text-nav outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
         isSub && !showList ? 'pl-10' : 'pl-1',
         selected && 'bg-accent shadow-[inset_3px_0_0_hsl(var(--primary))] hover:bg-accent')}>
       {dropMark && <span className={cn('pointer-events-none absolute inset-x-0 h-0.5 bg-primary', dropMark === 'before' ? '-top-px' : '-bottom-px')} />}
@@ -51,7 +51,7 @@ export function TaskRow({
       <span className="min-w-0 flex-1">
         <span className={cn('block break-words', task.is_completed && 'text-muted-foreground line-through')}>{task.title}</span>
         {(task.due_label || task.repeat || task.subtask_count > 0 || showList || task.completed_label || (task.details && !task.is_completed)) && (
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-data leading-4 text-muted-foreground">
             {task.is_completed && task.completed_label ? <span>{task.completed_label}</span>
               : task.due_label && <span className={dueClass(task)}>{task.due_label}</span>}
             {task.repeat && <span className="inline-flex items-center" title={task.repeat_label ?? 'Repeats'}><Repeat className="h-3 w-3" aria-label="Repeats" /></span>}
@@ -65,7 +65,7 @@ export function TaskRow({
       </span>
       {task.assigned_user_id !== null && (
         <span title={`Assigned to ${task.assigned_name ?? ''}`} aria-label={`Assigned to ${task.assigned_name ?? ''}`}
-          className="-mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
+          className="-mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-muted text-note leading-4 font-semibold text-muted-foreground">
           {initialsOf(task.assigned_name)}
         </span>
       )}

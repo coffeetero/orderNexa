@@ -46,17 +46,17 @@ export function DocumentsList({ tenantId, customerId, types, canCreateInvoices =
   return (
     <div className="space-y-3 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-base font-medium">Documents</h2>
+        <h2 className="mr-auto text-title font-medium">Documents</h2>
         {canCreateInvoices && (
           <Button size="sm" variant="outline" className="gap-1.5" onClick={createInvoices} disabled={busy || customerId === null}>
             <FilePlus2 className="h-4 w-4" />{busy ? 'Creating…' : 'Create invoice PDFs'}
           </Button>
         )}
       </div>
-      {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
+      {message && <p role="status" className={`text-nav ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-xs"><tr><th className="px-3 py-2">Document</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">As of</th><th className="px-3 py-2">Saved</th><th className="px-3 py-2">Size</th><th className="px-3 py-2" /></tr></thead>
+        <table className="w-full text-data">
+          <thead className="bg-muted/50 text-left text-data leading-4"><tr><th className="px-3 py-2">Document</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">As of</th><th className="px-3 py-2">Saved</th><th className="px-3 py-2">Size</th><th className="px-3 py-2" /></tr></thead>
           <tbody>
             {(docs ?? []).map((d) => (
               <tr key={d.document_id} className="border-t">

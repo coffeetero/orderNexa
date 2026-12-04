@@ -57,11 +57,11 @@ const formFrom = (p: Profile | null): Form => ({
 const localDate = (v: string | null) => (v ? new Date(v).toLocaleDateString() : '—');
 const STATUS_LABEL: Record<Status, string> = { NONE: 'No label', DRAFT: 'Draft', APPROVED: 'Approved' };
 const FILTERS: (Status | 'ALL')[] = ['ALL', 'NONE', 'DRAFT', 'APPROVED'];
-const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
+const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-data';
 
 function StatusPill({ status }: { status: Status }) {
   return (
-    <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-medium',
+    <span className={cn('rounded px-1.5 py-0.5 text-note font-medium',
       status === 'APPROVED' ? 'bg-primary/15 text-primary' : status === 'DRAFT' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
       {STATUS_LABEL[status]}
     </span>
@@ -145,7 +145,7 @@ export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
   const listBody = (
     <>
           <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
-            <h1 className={cn('text-xl font-semibold', sidebarSlot && 'sr-only')}>Nutrition Labels</h1>
+            <h1 className={cn('text-title font-semibold', sidebarSlot && 'sr-only')}>Nutrition Labels</h1>
             {/* the item search used in Enter Orders (owner request 2026-11-30) */}
             <EntityComboBox<ItemRow>
               items={shown}
@@ -170,21 +170,21 @@ export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
           </div>
           <ul className={cn('divide-y overflow-y-auto', sidebarSlot ? 'min-h-0 flex-1 border-t' : 'max-h-[72vh]')}>
             {shown.map((i) => (
-              <li key={i.item_id} className={cn('flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted', detail?.item.item_id === i.item_id && 'bg-accent', !i.is_active && 'text-muted-foreground')}>
+              <li key={i.item_id} className={cn('flex items-center gap-2 px-3 py-1.5 text-nav hover:bg-muted', detail?.item.item_id === i.item_id && 'bg-accent', !i.is_active && 'text-muted-foreground')}>
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => void open(i.item_id)}>
                   <span className="block truncate"><span className="text-muted-foreground">{i.item_number}</span> {i.item_name}</span>
                 </button>
                 <StatusPill status={i.status} />
               </li>
             ))}
-            {shown.length === 0 && <li className="px-3 py-4 text-sm text-muted-foreground">No items.</li>}
+            {shown.length === 0 && <li className="px-3 py-4 text-nav text-muted-foreground">No items.</li>}
           </ul>
     </>
   );
 
   return (
     <div className="mx-auto max-w-[1800px] space-y-4 p-2 sm:p-3">
-      <p className="max-w-3xl text-sm text-muted-foreground">
+      <p className="max-w-3xl text-nav text-muted-foreground">
         Enter each item&apos;s nutrition values per serving from a lab or nutrition tool. Rounding and % Daily Values follow FDA rules (21 CFR 101.9) and are worked out for you.
       </p>
       {banner}
@@ -198,13 +198,13 @@ export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
           </CardContent></Card>}
 
         {!detail ? (
-          <Card><CardContent className="flex min-h-[40vh] items-center justify-center p-6 text-center text-sm text-muted-foreground">Select an item to enter or review its label.</CardContent></Card>
+          <Card><CardContent className="flex min-h-[40vh] items-center justify-center p-6 text-center text-nav text-muted-foreground">Select an item to enter or review its label.</CardContent></Card>
         ) : (
           <div className="min-w-0 space-y-4">
             <Card><CardContent className="flex flex-wrap items-center gap-2 pt-6">
               <div className="mr-auto min-w-0">
-                <h2 className="truncate text-lg font-medium">{detail.item.item_number} {detail.item.item_name}</h2>
-                <p className="text-xs text-muted-foreground">
+                <h2 className="truncate text-title font-medium">{detail.item.item_number} {detail.item.item_name}</h2>
+                <p className="text-data leading-4 text-muted-foreground">
                   <StatusPill status={detail.profile?.status ?? 'NONE'} />{' '}
                   {detail.profile?.status === 'APPROVED' && `by ${detail.profile.approved_by_name ?? '—'} on ${localDate(detail.profile.approved_at)}`}
                   {detail.profile && detail.profile.status !== 'APPROVED' && `saved ${localDate(detail.profile.updated_at)}${detail.profile.updated_by_name ? ` by ${detail.profile.updated_by_name}` : ''}`}
@@ -222,33 +222,33 @@ export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
             <div className="grid items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
               <div className="space-y-4">
                 <Card><CardContent className="space-y-3 pt-6">
-                  <h3 className="text-base font-medium">Serving</h3>
+                  <h3 className="text-title font-medium">Serving</h3>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <div><Label htmlFor="nl-hh" className="text-xs">Household measure</Label><Input id="nl-hh" disabled={ro} value={form.serving_size_text} placeholder="1 roll" onChange={(e) => setForm({ ...form, serving_size_text: e.target.value })} /></div>
-                    <div><Label htmlFor="nl-g" className="text-xs">Serving size (g)</Label><Input id="nl-g" disabled={ro} type="number" min={0} step="any" value={form.serving_size_g} onChange={(e) => setForm({ ...form, serving_size_g: e.target.value })} /></div>
-                    <div><Label htmlFor="nl-spc" className="text-xs">Servings per container</Label><Input id="nl-spc" disabled={ro} type="number" min={0} step="any" value={form.servings_per_container} onChange={(e) => setForm({ ...form, servings_per_container: e.target.value })} /></div>
-                    <div><Label htmlFor="nl-fmt" className="text-xs">Label format</Label>
+                    <div><Label htmlFor="nl-hh" className="text-data leading-4">Household measure</Label><Input id="nl-hh" disabled={ro} value={form.serving_size_text} placeholder="1 roll" onChange={(e) => setForm({ ...form, serving_size_text: e.target.value })} /></div>
+                    <div><Label htmlFor="nl-g" className="text-data leading-4">Serving size (g)</Label><Input id="nl-g" disabled={ro} type="number" min={0} step="any" value={form.serving_size_g} onChange={(e) => setForm({ ...form, serving_size_g: e.target.value })} /></div>
+                    <div><Label htmlFor="nl-spc" className="text-data leading-4">Servings per container</Label><Input id="nl-spc" disabled={ro} type="number" min={0} step="any" value={form.servings_per_container} onChange={(e) => setForm({ ...form, servings_per_container: e.target.value })} /></div>
+                    <div><Label htmlFor="nl-fmt" className="text-data leading-4">Label format</Label>
                       <select id="nl-fmt" disabled={ro} className={selectCls} value={form.label_format} onChange={(e) => { const v = e.target.value as Form['label_format']; setForm({ ...form, label_format: v, is_dual_column: v === 'STANDARD' && form.is_dual_column }); }}>
                         <option value="STANDARD">Standard (vertical)</option><option value="TABULAR">Tabular (wide packages)</option><option value="LINEAR">Linear (small packages)</option>
                       </select></div>
-                    <label className="flex items-end gap-2 pb-2 text-sm"><Checkbox disabled={ro || form.label_format !== 'STANDARD'} checked={form.is_dual_column} onCheckedChange={(v) => setForm({ ...form, is_dual_column: v === true })} />Dual column (per serving and per container)</label>
-                    <div><Label htmlFor="nl-eff" className="text-xs">Effective from</Label><Input id="nl-eff" disabled={ro} type="date" value={form.effective_date} onChange={(e) => setForm({ ...form, effective_date: e.target.value })} /></div>
-                    <div className="sm:col-span-3"><Label htmlFor="nl-src" className="text-xs">Source of values</Label><Input id="nl-src" disabled={ro} value={form.source_note} placeholder="Lab report number or tool" onChange={(e) => setForm({ ...form, source_note: e.target.value })} /></div>
+                    <label className="flex items-end gap-2 pb-2 text-nav"><Checkbox disabled={ro || form.label_format !== 'STANDARD'} checked={form.is_dual_column} onCheckedChange={(v) => setForm({ ...form, is_dual_column: v === true })} />Dual column (per serving and per container)</label>
+                    <div><Label htmlFor="nl-eff" className="text-data leading-4">Effective from</Label><Input id="nl-eff" disabled={ro} type="date" value={form.effective_date} onChange={(e) => setForm({ ...form, effective_date: e.target.value })} /></div>
+                    <div className="sm:col-span-3"><Label htmlFor="nl-src" className="text-data leading-4">Source of values</Label><Input id="nl-src" disabled={ro} value={form.source_note} placeholder="Lab report number or tool" onChange={(e) => setForm({ ...form, source_note: e.target.value })} /></div>
                   </div>
-                  {detail.item.item_weight !== null && <p className="text-xs text-muted-foreground">Item weight: {detail.item.item_weight} {detail.item.weight_uom ?? ''}</p>}
+                  {detail.item.item_weight !== null && <p className="text-data leading-4 text-muted-foreground">Item weight: {detail.item.item_weight} {detail.item.weight_uom ?? ''}</p>}
                 </CardContent></Card>
 
                 <Card><CardContent className="space-y-3 pt-6">
-                  <h3 className="text-base font-medium">Amounts per serving <span className="text-xs font-normal text-muted-foreground">unrounded, as reported · * required</span></h3>
+                  <h3 className="text-title font-medium">Amounts per serving <span className="text-data leading-4 font-normal text-muted-foreground">unrounded, as reported · * required</span></h3>
                   <div className="gap-x-8 sm:columns-2">
                     {detail.nutrients.map((n) => (
                       <div key={n.code} className="mb-1.5 grid break-inside-avoid grid-cols-[1fr_6.5rem] items-center gap-2">
-                        <Label htmlFor={`nl-${n.code}`} className={cn('text-sm', n.indent === 0 ? 'font-medium' : 'font-normal', n.indent === 1 && 'pl-3', n.indent === 2 && 'pl-6')}>
+                        <Label htmlFor={`nl-${n.code}`} className={cn('text-nav', n.indent === 0 ? 'font-medium' : 'font-normal', n.indent === 1 && 'pl-3', n.indent === 2 && 'pl-6')}>
                           {n.label}{n.is_mandatory && <span className="text-muted-foreground"> *</span>}
                         </Label>
                         <div className="relative">
                           <Input id={`nl-${n.code}`} disabled={ro} type="number" min={0} step="any" className="h-8 pr-10 text-right" value={form.nutrients[n.code] ?? ''} onChange={(e) => setN(n.code, e.target.value)} />
-                          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{n.unit}</span>
+                          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-data leading-4 text-muted-foreground">{n.unit}</span>
                         </div>
                       </div>
                     ))}
@@ -256,29 +256,29 @@ export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
                 </CardContent></Card>
 
                 <Card><CardContent className="space-y-3 pt-6">
-                  <h3 className="text-base font-medium">Ingredients and allergens</h3>
-                  <div><Label htmlFor="nl-ing" className="text-xs">Ingredient statement (descending order by weight; show sub-ingredients in parentheses)</Label>
+                  <h3 className="text-title font-medium">Ingredients and allergens</h3>
+                  <div><Label htmlFor="nl-ing" className="text-data leading-4">Ingredient statement (descending order by weight; show sub-ingredients in parentheses)</Label>
                     <Textarea id="nl-ing" disabled={ro} rows={4} value={form.ingredient_statement} onChange={(e) => setForm({ ...form, ingredient_statement: e.target.value })} /></div>
                   <div>
-                    <Label className="text-xs">Contains (major food allergens)</Label>
+                    <Label className="text-data leading-4">Contains (major food allergens)</Label>
                     <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5">
                       {ALLERGENS.map(([k, label]) => (
-                        <label key={k} className="flex items-center gap-2 text-sm"><Checkbox disabled={ro} checked={form.allergens[k]} onCheckedChange={(v) => setA(k, v === true)} />{label}</label>
+                        <label key={k} className="flex items-center gap-2 text-nav"><Checkbox disabled={ro} checked={form.allergens[k]} onCheckedChange={(v) => setA(k, v === true)} />{label}</label>
                       ))}
                     </div>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    {form.allergens.tree_nuts && <div><Label htmlFor="nl-nuts" className="text-xs">Which tree nuts</Label><Input id="nl-nuts" disabled={ro} value={form.tree_nut_types} placeholder="Almonds, Pecans" onChange={(e) => setForm({ ...form, tree_nut_types: e.target.value })} /></div>}
-                    {form.allergens.fish && <div><Label htmlFor="nl-fish" className="text-xs">Fish species</Label><Input id="nl-fish" disabled={ro} value={form.fish_species} onChange={(e) => setForm({ ...form, fish_species: e.target.value })} /></div>}
-                    {form.allergens.shellfish && <div><Label htmlFor="nl-shell" className="text-xs">Shellfish species</Label><Input id="nl-shell" disabled={ro} value={form.shellfish_species} onChange={(e) => setForm({ ...form, shellfish_species: e.target.value })} /></div>}
+                    {form.allergens.tree_nuts && <div><Label htmlFor="nl-nuts" className="text-data leading-4">Which tree nuts</Label><Input id="nl-nuts" disabled={ro} value={form.tree_nut_types} placeholder="Almonds, Pecans" onChange={(e) => setForm({ ...form, tree_nut_types: e.target.value })} /></div>}
+                    {form.allergens.fish && <div><Label htmlFor="nl-fish" className="text-data leading-4">Fish species</Label><Input id="nl-fish" disabled={ro} value={form.fish_species} onChange={(e) => setForm({ ...form, fish_species: e.target.value })} /></div>}
+                    {form.allergens.shellfish && <div><Label htmlFor="nl-shell" className="text-data leading-4">Shellfish species</Label><Input id="nl-shell" disabled={ro} value={form.shellfish_species} onChange={(e) => setForm({ ...form, shellfish_species: e.target.value })} /></div>}
                   </div>
-                  <div><Label htmlFor="nl-may" className="text-xs">Advisory statement (optional, e.g. &quot;Made in a facility that also processes peanuts.&quot;)</Label>
+                  <div><Label htmlFor="nl-may" className="text-data leading-4">Advisory statement (optional, e.g. &quot;Made in a facility that also processes peanuts.&quot;)</Label>
                     <Input id="nl-may" disabled={ro} value={form.may_contain_text} onChange={(e) => setForm({ ...form, may_contain_text: e.target.value })} /></div>
                 </CardContent></Card>
 
                 {detail.can_write && (
                   <Card><CardContent className="flex flex-wrap items-end gap-2 pt-6">
-                    <div className="min-w-[16rem] flex-1"><Label htmlFor="nl-copy" className="text-xs">Copy label from another item</Label>
+                    <div className="min-w-[16rem] flex-1"><Label htmlFor="nl-copy" className="text-data leading-4">Copy label from another item</Label>
                       <select id="nl-copy" className={selectCls} value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
                         <option value="">Pick an item with a label…</option>
                         {sources.map((i) => <option key={i.item_id} value={i.item_id}>{i.item_number} {i.item_name} ({STATUS_LABEL[i.status]})</option>)}
@@ -289,13 +289,13 @@ export function NutritionLabelsAdmin({ tenantId }: { tenantId: number }) {
               </div>
 
               <Card className="order-first min-w-0 2xl:sticky 2xl:top-2 2xl:order-none"><CardContent className="space-y-3 pt-6">
-                <h3 className="text-base font-medium">Preview</h3>
-                {previewError && <p role="alert" className="text-sm text-destructive">{previewError}</p>}
+                <h3 className="text-title font-medium">Preview</h3>
+                {previewError && <p role="alert" className="text-nav text-destructive">{previewError}</p>}
                 {preview && (
                   <>
                     <div className="max-w-full overflow-x-auto rounded border bg-white p-3"><NutritionFactsLabel label={preview} /></div>
                     {preview.issues.length > 0 && (
-                      <div className="max-w-[26rem] text-xs">
+                      <div className="max-w-[26rem] text-data leading-4">
                         <p className="font-medium">Before approval:</p>
                         <ul className="list-disc pl-4 text-muted-foreground">{preview.issues.map((m) => <li key={m}>{m}</li>)}</ul>
                       </div>

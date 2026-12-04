@@ -117,14 +117,14 @@ function PricebookCell({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search…"
-          className="w-full rounded border border-input bg-background px-2 py-1 text-sm focus:outline-none"
+          className="w-full rounded border border-input bg-background px-2 py-1 text-data focus:outline-none"
         />
       ) : (
         <button
           ref={triggerRef}
           type="button"
           onClick={openDropdown}
-          className="flex w-full items-center justify-between rounded border border-input bg-background px-2 py-1 text-sm hover:bg-muted/50"
+          className="flex w-full items-center justify-between rounded border border-input bg-background px-2 py-1 text-data hover:bg-muted/50"
         >
           <span className={cn(!name && 'text-muted-foreground')}>{name || 'Select…'}</span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -154,7 +154,7 @@ function PricebookCell({
                 setSearch('');
               }}
               className={cn(
-                'w-full px-3 py-1.5 text-left text-sm hover:bg-muted',
+                'w-full px-3 py-1.5 text-left text-nav hover:bg-muted',
                 pb.pricebook_id === value && 'bg-muted font-medium',
               )}
             >
@@ -265,14 +265,14 @@ export const CustomerPricebooksTab = forwardRef<CustomerPricebooksTabHandle, Cus
     const removeRow = (key: string) => setRows((prev) => prev.filter((r) => r._key !== key));
 
     if (!customerId) {
-      return <p className="py-4 text-sm text-muted-foreground">Select a customer to manage pricebooks.</p>;
+      return <p className="py-4 text-nav text-muted-foreground">Select a customer to manage pricebooks.</p>;
     }
 
     return (
       <div className="space-y-3">
         {/* Tab header */}
         <div className="flex flex-wrap justify-end items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={addRow} className="h-7 gap-1 text-xs">
+          <Button type="button" variant="ghost" size="sm" onClick={addRow} className="h-7 gap-1 text-data leading-4">
             <Plus className="h-3.5 w-3.5" />Pricebook
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={cancel} disabled={!isDirty} className="h-7">
@@ -283,11 +283,11 @@ export const CustomerPricebooksTab = forwardRef<CustomerPricebooksTabHandle, Cus
           </Button>
         </div>
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-data leading-4 text-muted-foreground">
           Books are tried from the top down, item by item, and only while active, Approved and within their dates for the delivery date. Drag a row to change its order.
         </p>
         {shadowed.size > 0 && (
-          <p className="flex items-start gap-1.5 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground" role="status">
+          <p className="flex items-start gap-1.5 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-data leading-4 text-foreground" role="status">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
             A Default book sits above {shadowed.size === 1 ? 'a book' : `${shadowed.size} books`} with overlapping dates, so the Default wins for every item it holds. Drag the marked rows above it if that is not intended.
           </p>
@@ -295,10 +295,10 @@ export const CustomerPricebooksTab = forwardRef<CustomerPricebooksTabHandle, Cus
 
         {/* Grid */}
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-nav text-muted-foreground">Loading…</p>
         ) : (
           <div className="overflow-x-auto rounded-md border border-border/60" style={{ minHeight: '420px' }}>
-            <table className="w-full text-sm">
+            <table className="w-full text-data">
               <thead>
                 <tr className="border-b border-border/60 bg-muted/40">
                   <th className="w-6" />
@@ -338,7 +338,7 @@ export const CustomerPricebooksTab = forwardRef<CustomerPricebooksTabHandle, Cus
                     </td>
                     <td className="px-3 py-1.5 min-w-[180px]">
                       {shadowed.has(row._key) && (
-                        <span className="mb-1 flex items-center gap-1 text-[11px] text-warning" title="A Default book above this row wins first for the items it holds.">
+                        <span className="mb-1 flex items-center gap-1 text-note text-warning" title="A Default book above this row wins first for the items it holds.">
                           <AlertTriangle className="h-3 w-3" />Default above wins
                         </span>
                       )}
@@ -361,7 +361,7 @@ export const CustomerPricebooksTab = forwardRef<CustomerPricebooksTabHandle, Cus
                         type="date"
                         value={row.effective_start_date}
                         onChange={(e) => setField(row._key, 'effective_start_date', e.target.value)}
-                        className="rounded border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                        className="rounded border border-input bg-background px-2 py-1 text-data focus:outline-none focus:ring-1 focus:ring-ring"
                       />
                     </td>
                     <td className="px-3 py-1.5">
@@ -369,7 +369,7 @@ export const CustomerPricebooksTab = forwardRef<CustomerPricebooksTabHandle, Cus
                         type="date"
                         value={row.effective_end_date}
                         onChange={(e) => setField(row._key, 'effective_end_date', e.target.value)}
-                        className="rounded border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                        className="rounded border border-input bg-background px-2 py-1 text-data focus:outline-none focus:ring-1 focus:ring-ring"
                       />
                     </td>
                     <td className="px-3 py-1.5 text-center">
@@ -382,7 +382,7 @@ export const CustomerPricebooksTab = forwardRef<CustomerPricebooksTabHandle, Cus
                       <select
                         value={row.assignment_type}
                         onChange={(e) => setField(row._key, 'assignment_type', e.target.value)}
-                        className="rounded border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                        className="rounded border border-input bg-background px-2 py-1 text-data focus:outline-none focus:ring-1 focus:ring-ring"
                       >
                         {ASSIGNMENT_TYPES.map((t) => <option key={t}>{t}</option>)}
                       </select>
@@ -391,7 +391,7 @@ export const CustomerPricebooksTab = forwardRef<CustomerPricebooksTabHandle, Cus
                       <select
                         value={row.status}
                         onChange={(e) => setField(row._key, 'status', e.target.value)}
-                        className="rounded border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                        className="rounded border border-input bg-background px-2 py-1 text-data focus:outline-none focus:ring-1 focus:ring-ring"
                       >
                         {STATUSES.map((s) => <option key={s}>{s}</option>)}
                       </select>

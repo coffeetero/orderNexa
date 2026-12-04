@@ -19,13 +19,13 @@ function NumberRow({ row, tenantId, notify, onChanged }: { row: Row; tenantId: n
   };
   return (
     <div className="grid grid-cols-2 items-end gap-3 border-b py-3 sm:grid-cols-[13rem_9rem_1fr_auto_auto_auto]">
-      <div><Label className="text-xs">Number</Label><Input aria-label="Number" value={r.phone_number} placeholder="+15551234567" onChange={(e) => setR({ ...r, phone_number: e.target.value })} /></div>
-      <div><Label className="text-xs">Channel</Label>
-        <select aria-label="Channel" className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={r.channel} onChange={(e) => setR({ ...r, channel: e.target.value })}>
+      <div><Label className="text-data leading-4">Number</Label><Input aria-label="Number" value={r.phone_number} placeholder="+15551234567" onChange={(e) => setR({ ...r, phone_number: e.target.value })} /></div>
+      <div><Label className="text-data leading-4">Channel</Label>
+        <select aria-label="Channel" className="h-10 w-full rounded-md border bg-background px-2 text-data" value={r.channel} onChange={(e) => setR({ ...r, channel: e.target.value })}>
           <option value="VOICE">Voice</option><option value="SMS">SMS</option><option value="WHATSAPP">WhatsApp</option>
         </select></div>
-      <div><Label className="text-xs">Label</Label><Input aria-label="Label" value={r.label ?? ''} onChange={(e) => setR({ ...r, label: e.target.value })} /></div>
-      <label className="flex items-center gap-2 text-sm"><Checkbox checked={r.is_active} onCheckedChange={(v) => setR({ ...r, is_active: v === true })} /> Active</label>
+      <div><Label className="text-data leading-4">Label</Label><Input aria-label="Label" value={r.label ?? ''} onChange={(e) => setR({ ...r, label: e.target.value })} /></div>
+      <label className="flex items-center gap-2 text-nav"><Checkbox checked={r.is_active} onCheckedChange={(v) => setR({ ...r, is_active: v === true })} /> Active</label>
       <Button size="sm" disabled={busy || !r.phone_number} onClick={() => run(() => adminPost('/api/admin/channels', { tenant_id: tenantId, number: r }), 'Number saved.')}>Save</Button>
       {r.phone_number_id ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => adminDelete(`/api/admin/channels?tenant_id=${tenantId}&phone_number_id=${r.phone_number_id}`), 'Number deleted.')}>Delete</Button> : <span />}
     </div>
@@ -53,7 +53,7 @@ export function ChannelsAdmin({ tenantId }: { tenantId: number }) {
         {Array.from({ length: adding }).map((_, i) => (
           <NumberRow key={`new-${i}`} row={{ phone_number: '', channel: 'VOICE', label: '', is_active: true }} tenantId={tenantId} notify={notify} onChanged={load} />
         ))}
-        {rows.length === 0 && adding === 0 && <p className="py-3 text-sm text-muted-foreground">No numbers yet.</p>}
+        {rows.length === 0 && adding === 0 && <p className="py-3 text-nav text-muted-foreground">No numbers yet.</p>}
       </div>
       <Button size="sm" variant="outline" onClick={() => setAdding(1)} disabled={adding > 0}>Add number</Button>
     </div>
