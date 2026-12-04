@@ -109,25 +109,25 @@ export function LookupCodesAdmin({ tenantId }: { tenantId: number }) {
       {banner}
       <div className="grid items-start gap-3 md:grid-cols-[240px_minmax(0,1fr)]">
         <Card className="py-1.5">
-          <p className="px-3 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">Categories</p>
+          <p className="px-3 pb-1 pt-1.5 text-note font-bold uppercase tracking-wider text-primary">Categories</p>
           <nav aria-label="Code categories">
             {lists.map((l) => (
               <button key={l.code} type="button" aria-current={l.code === cur}
                 onClick={() => { setCur(l.code); setQ(''); }}
-                className={cn('flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted',
+                className={cn('flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-nav hover:bg-muted',
                   l.code === cur && 'bg-accent font-semibold text-accent-foreground shadow-[inset_3px_0_0_hsl(var(--primary))]')}>
                 <span>
                   {l.name}
-                  {l.kind === 'FIXED' && <span className="ml-1.5 text-[10px] font-bold uppercase text-warning">fixed</span>}
-                  {l.kind === 'NOT_USED' && <span className="ml-1.5 text-[10px] font-bold uppercase text-muted-foreground">not used</span>}
+                  {l.kind === 'FIXED' && <span className="ml-1.5 text-note font-bold uppercase text-warning">fixed</span>}
+                  {l.kind === 'NOT_USED' && <span className="ml-1.5 text-note font-bold uppercase text-muted-foreground">not used</span>}
                 </span>
                 <span className="tabular-nums text-muted-foreground">{l.active_codes}</span>
               </button>
             ))}
-            <Link href="/admin/production?section=codes" className="flex w-full items-center justify-between px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted">
+            <Link href="/admin/production?section=codes" className="flex w-full items-center justify-between px-3 py-1.5 text-nav text-muted-foreground hover:bg-muted">
               <span>Production Codes</span><ExternalLink className="h-3.5 w-3.5" />
             </Link>
-            <Link href="/admin/item-setup" className="flex w-full items-center justify-between px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted">
+            <Link href="/admin/item-setup" className="flex w-full items-center justify-between px-3 py-1.5 text-nav text-muted-foreground hover:bg-muted">
               <span>Item Categories, Units of Measure</span><ExternalLink className="h-3.5 w-3.5" />
             </Link>
           </nav>
@@ -138,26 +138,26 @@ export function LookupCodesAdmin({ tenantId }: { tenantId: number }) {
             <>
               <div className="space-y-1.5 border-b p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="mr-auto text-base font-semibold">{detail.name}</h2>
-                  <span className="rounded-full bg-info/15 px-2.5 py-0.5 text-xs font-semibold text-info">{detail.multi ? 'Multiple choice' : 'Single choice'}</span>
+                  <h2 className="mr-auto text-title font-semibold">{detail.name}</h2>
+                  <span className="rounded-full bg-info/15 px-2.5 py-0.5 text-note leading-4 font-semibold text-info">{detail.multi ? 'Multiple choice' : 'Single choice'}</span>
                 </div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-nav text-muted-foreground">
                   <span className="font-semibold text-foreground">{NOTE[detail.kind]}</span> {detail.used_on}{' '}
                   · {rows.filter((r) => r.is_active).length} active codes{detail.kind === 'USED' ? `, ${rows.filter((r) => r.used > 0).length} in use` : ''}.
                 </p>
               </div>
-              {detail.kind === 'FIXED' && <p className="border-b bg-warning/10 px-3 py-2 text-sm text-warning">Fixed by the system: shown for reference, can&apos;t be changed here.</p>}
-              {detail.kind !== 'FIXED' && !detail.can_edit && <p className="border-b bg-muted px-3 py-2 text-sm text-muted-foreground">You can view these codes. Changing them needs Application Settings access.</p>}
+              {detail.kind === 'FIXED' && <p className="border-b bg-warning/10 px-3 py-2 text-nav text-warning">Fixed by the system: shown for reference, can&apos;t be changed here.</p>}
+              {detail.kind !== 'FIXED' && !detail.can_edit && <p className="border-b bg-muted px-3 py-2 text-nav text-muted-foreground">You can view these codes. Changing them needs Application Settings access.</p>}
               <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
                 <Input type="search" placeholder="Search code or name" aria-label="Search codes" className="h-8 w-52" value={q} onChange={(e) => setQ(e.target.value)} />
-                <label className="flex items-center gap-1.5 text-sm text-muted-foreground"><Checkbox checked={showOff} onCheckedChange={(v) => setShowOff(v === true)} />Show inactive</label>
+                <label className="flex items-center gap-1.5 text-nav text-muted-foreground"><Checkbox checked={showOff} onCheckedChange={(v) => setShowOff(v === true)} />Show inactive</label>
                 <span className="flex-1" />
                 <Button size="sm" variant="outline" disabled={ro} onClick={() => setRows([...rows].sort((a, b) => a.label.localeCompare(b.label)))}>Sort by name</Button>
                 <Button size="sm" disabled={ro} onClick={add}>Add code</Button>
               </div>
               <div className="max-h-[60vh] overflow-auto">
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 z-10 bg-muted text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                <table className="w-full text-data">
+                  <thead className="sticky top-0 z-10 bg-muted text-left text-note uppercase tracking-wide text-muted-foreground">
                     <tr><th className="w-16 px-2 py-1.5">Order</th><th className="w-40 px-2 py-1.5">Code</th><th className="px-2 py-1.5">Name</th>
                       <th className="w-28 px-2 py-1.5 text-right">Used by</th><th className="w-16 px-2 py-1.5 text-center">Default</th>
                       <th className="w-16 px-2 py-1.5 text-center">Active</th><th className="w-16 px-2 py-1.5" /></tr>
@@ -175,15 +175,15 @@ export function LookupCodesAdmin({ tenantId }: { tenantId: number }) {
                           </td>
                           <td className="px-2 py-0.5">
                             {r.isNew
-                              ? <Input aria-label="Code" placeholder="NEW CODE" className="h-7 font-mono text-xs uppercase" value={r.value} autoFocus
+                              ? <Input aria-label="Code" placeholder="NEW CODE" className="h-7 font-mono text-data leading-4 uppercase" value={r.value} autoFocus
                                   onChange={(e) => patch(i, { value: e.target.value.toUpperCase() })} />
-                              : <span className="font-mono text-xs text-muted-foreground">{r.value}</span>}
+                              : <span className="font-mono text-data leading-4 text-muted-foreground">{r.value}</span>}
                           </td>
                           <td className="px-2 py-0.5">
                             <Input aria-label={`Name of ${r.value || 'new code'}`} className="h-7 border-transparent bg-transparent shadow-none hover:border-input focus:bg-background"
                               value={r.label} disabled={ro} onChange={(e) => patch(i, { label: e.target.value })} />
                           </td>
-                          <td className="px-2 py-0.5 text-right tabular-nums">{r.used ? unit(r.used) : detail.kind === 'USED' ? <span className="text-muted-foreground">—</span> : null}</td>
+                          <td className="px-2 text-right tabular-nums">{r.used ? unit(r.used) : detail.kind === 'USED' ? <span className="text-muted-foreground">—</span> : null}</td>
                           <td className="px-2 py-0.5 text-center">
                             <Checkbox aria-label="Default" checked={r.is_default} disabled={ro} onCheckedChange={(v) => setDefault(i, v === true)} />
                           </td>
@@ -191,8 +191,8 @@ export function LookupCodesAdmin({ tenantId }: { tenantId: number }) {
                             <Checkbox aria-label="Active" checked={r.is_active} disabled={ro} onCheckedChange={(v) => patch(i, { is_active: v === true })} />
                           </td>
                           <td className="px-2 py-0.5 text-right">
-                            {ro ? null : r.used ? <span className="text-xs text-muted-foreground" title="In use: make it inactive instead">in use</span>
-                              : <Button variant="ghost" size="sm" className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive" onClick={() => remove(i)}>Delete</Button>}
+                            {ro ? null : r.used ? <span className="text-data leading-4 text-muted-foreground" title="In use: make it inactive instead">in use</span>
+                              : <Button variant="ghost" size="sm" className="h-6 px-2 text-data leading-4 text-muted-foreground hover:text-destructive" onClick={() => remove(i)}>Delete</Button>}
                           </td>
                         </tr>
                       );
@@ -201,7 +201,7 @@ export function LookupCodesAdmin({ tenantId }: { tenantId: number }) {
                 </table>
               </div>
               <div className="flex items-center justify-end gap-2 border-t px-3 py-2">
-                <span className="mr-auto text-sm text-muted-foreground">
+                <span className="mr-auto text-nav text-muted-foreground">
                   {isDirty ? `Unsaved changes in ${dirtyCodes.map((k) => details[k].name).join(', ')}.` : 'No changes.'}
                 </span>
                 <Button size="sm" variant="outline" disabled={!isDirty || saving} onClick={cancel}>Cancel</Button>

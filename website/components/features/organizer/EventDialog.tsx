@@ -18,7 +18,7 @@ const WEEKDAYS: { iso: number; short: string; name: string }[] = [
   { iso: 6, short: 'S', name: 'Saturday' },
 ];
 const UNIT: Record<RepeatFreq, string> = { NONE: '', DAILY: 'day(s)', WEEKLY: 'week(s)', MONTHLY: 'month(s)', YEARLY: 'year(s)' };
-const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';
+const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-data focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';
 
 /** ISO weekday (1 Mon .. 7 Sun) of a YYYY-MM-DD date, for the default "weekly on" day. */
 const isoDow = (date: string) => new Date(`${date}T00:00:00`).getDay() || 7;
@@ -120,7 +120,7 @@ export function EventDialog({ tenantId, target, calendars, canEdit, canDelete, o
             {isNew ? 'Add an event to a calendar.' : [target.detail.repeat_label, ev.updated_by_name && `Last changed by ${ev.updated_by_name}`].filter(Boolean).join(' · ') || ' '}
           </DialogDescription>
         </DialogHeader>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
 
         <form
           id="event-form"
@@ -128,24 +128,24 @@ export function EventDialog({ tenantId, target, calendars, canEdit, canDelete, o
           onSubmit={(e) => { e.preventDefault(); if (!readOnly) void save(); }}
         >
           <div className="col-span-2">
-            <Label htmlFor="ev-title" className="text-xs text-muted-foreground">Title *</Label>
+            <Label htmlFor="ev-title" className="text-data leading-4 text-muted-foreground">Title *</Label>
             <Input id="ev-title" autoFocus={!readOnly} disabled={readOnly} maxLength={200} value={ev.title}
               onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Wedding cake pickup" className="h-9" />
           </div>
-          <label className="col-span-2 flex items-center gap-2 text-sm">
+          <label className="col-span-2 flex items-center gap-2 text-nav">
             <input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" disabled={readOnly} checked={ev.all_day}
               onChange={(e) => set({ all_day: e.target.checked, start_time: ev.start_time ?? '09:00', end_time: ev.end_time ?? '10:00' })} />
             All day
           </label>
           <div>
-            <Label htmlFor="ev-sd" className="text-xs text-muted-foreground">Starts</Label>
+            <Label htmlFor="ev-sd" className="text-data leading-4 text-muted-foreground">Starts</Label>
             <div className="flex gap-1.5">
               <Input id="ev-sd" type="date" required disabled={readOnly} value={ev.start_date} onChange={(e) => setStartDate(e.target.value)} className="h-9 min-w-0" />
               {!ev.all_day && <Input aria-label="Start time" type="time" step={900} required disabled={readOnly} value={ev.start_time ?? ''} onChange={(e) => setStartTime(e.target.value)} className="h-9 w-[7.5rem] shrink-0" />}
             </div>
           </div>
           <div>
-            <Label htmlFor="ev-ed" className="text-xs text-muted-foreground">Ends</Label>
+            <Label htmlFor="ev-ed" className="text-data leading-4 text-muted-foreground">Ends</Label>
             <div className="flex gap-1.5">
               <Input id="ev-ed" type="date" required disabled={readOnly} min={ev.start_date} value={ev.end_date} onChange={(e) => set({ end_date: e.target.value })} className="h-9 min-w-0" />
               {!ev.all_day && <Input aria-label="End time" type="time" step={900} required disabled={readOnly} value={ev.end_time ?? ''} onChange={(e) => set({ end_time: e.target.value })} className="h-9 w-[7.5rem] shrink-0" />}
@@ -153,7 +153,7 @@ export function EventDialog({ tenantId, target, calendars, canEdit, canDelete, o
           </div>
 
           <div>
-            <Label htmlFor="ev-repeat" className="text-xs text-muted-foreground">Repeat</Label>
+            <Label htmlFor="ev-repeat" className="text-data leading-4 text-muted-foreground">Repeat</Label>
             <select id="ev-repeat" className={selectCls} disabled={readOnly} value={ev.repeat_freq} onChange={(e) => setFreq(e.target.value as RepeatFreq)}>
               <option value="NONE">Does not repeat</option>
               <option value="DAILY">Daily</option>
@@ -164,23 +164,23 @@ export function EventDialog({ tenantId, target, calendars, canEdit, canDelete, o
           </div>
           {ev.repeat_freq !== 'NONE' ? (
             <div>
-              <Label htmlFor="ev-every" className="text-xs text-muted-foreground">Every</Label>
+              <Label htmlFor="ev-every" className="text-data leading-4 text-muted-foreground">Every</Label>
               <div className="flex items-center gap-2">
                 <Input id="ev-every" type="number" min={1} max={99} disabled={readOnly} value={ev.repeat_interval}
                   onChange={(e) => set({ repeat_interval: Math.max(1, Math.min(99, Number(e.target.value) || 1)) })} className="h-9 w-20" />
-                <span className="text-sm text-muted-foreground">{UNIT[ev.repeat_freq]}</span>
+                <span className="text-nav text-muted-foreground">{UNIT[ev.repeat_freq]}</span>
               </div>
             </div>
           ) : <div />}
           {ev.repeat_freq === 'WEEKLY' && (
             <div className="col-span-2 sm:col-span-1">
-              <span className="text-xs font-medium text-muted-foreground">On</span>
+              <span className="text-data leading-4 font-medium text-muted-foreground">On</span>
               <div className="mt-1 flex gap-1.5" role="group" aria-label="Repeat on">
                 {WEEKDAYS.map((d) => {
                   const on = ev.repeat_days.includes(d.iso);
                   return (
                     <button key={d.iso} type="button" disabled={readOnly} aria-label={d.name} aria-pressed={on} onClick={() => toggleDay(d.iso)}
-                      className={cn('flex h-9 w-9 items-center justify-center rounded-full border text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      className={cn('flex h-9 w-9 items-center justify-center rounded-full border text-note leading-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                         on ? 'border-primary bg-primary text-primary-foreground' : 'border-input hover:bg-accent')}>
                       {d.short}
                     </button>
@@ -192,7 +192,7 @@ export function EventDialog({ tenantId, target, calendars, canEdit, canDelete, o
           {ev.repeat_freq !== 'NONE' && (
             <div className={cn('flex flex-wrap items-end gap-2', ev.repeat_freq === 'WEEKLY' ? 'col-span-2 sm:col-span-1' : 'col-span-2')}>
               <div className="w-32">
-                <Label htmlFor="ev-ends" className="text-xs text-muted-foreground">Ends</Label>
+                <Label htmlFor="ev-ends" className="text-data leading-4 text-muted-foreground">Ends</Label>
                 <select id="ev-ends" className={selectCls} disabled={readOnly} value={ends} onChange={(e) => setEnds(e.target.value as typeof ends)}>
                   <option value="never">Never</option>
                   <option value="until">On a date</option>
@@ -207,14 +207,14 @@ export function EventDialog({ tenantId, target, calendars, canEdit, canDelete, o
                 <span className="flex items-center gap-2">
                   <Input aria-label="Number of times" type="number" min={1} max={999} required disabled={readOnly} value={ev.repeat_count ?? ''}
                     onChange={(e) => set({ repeat_count: Number(e.target.value) || null })} className="h-9 w-24" />
-                  <span className="text-sm text-muted-foreground">times</span>
+                  <span className="text-nav text-muted-foreground">times</span>
                 </span>
               )}
             </div>
           )}
 
           <div>
-            <Label htmlFor="ev-cal" className="text-xs text-muted-foreground">Calendar *</Label>
+            <Label htmlFor="ev-cal" className="text-data leading-4 text-muted-foreground">Calendar *</Label>
             <div className="relative">
               {cal && <span className={cn('pointer-events-none absolute left-2.5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full', COLOR_CLASS[cal.calendar_color].dot)} />}
               <select id="ev-cal" className={cn(selectCls, 'pl-7')} disabled={readOnly} value={ev.calendar_id ?? ''}
@@ -226,15 +226,15 @@ export function EventDialog({ tenantId, target, calendars, canEdit, canDelete, o
             </div>
           </div>
           <div>
-            <Label htmlFor="ev-loc" className="text-xs text-muted-foreground">Location</Label>
+            <Label htmlFor="ev-loc" className="text-data leading-4 text-muted-foreground">Location</Label>
             <Input id="ev-loc" disabled={readOnly} maxLength={200} value={ev.location ?? ''} onChange={(e) => set({ location: e.target.value })} className="h-9" />
           </div>
           <div className="col-span-2">
-            <Label htmlFor="ev-notes" className="text-xs text-muted-foreground">Notes</Label>
+            <Label htmlFor="ev-notes" className="text-data leading-4 text-muted-foreground">Notes</Label>
             <Textarea id="ev-notes" disabled={readOnly} maxLength={4000} rows={2} value={ev.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} className="min-h-[3.5rem]" />
           </div>
           {cal && (
-            <p className="col-span-2 text-xs text-muted-foreground">
+            <p className="col-span-2 text-data leading-4 text-muted-foreground">
               {cal.visibility === 'PRIVATE' ? 'Private: only you see events on this calendar.' : 'Shared: everyone at the company with Calendar access sees this event.'}
             </p>
           )}
@@ -242,7 +242,7 @@ export function EventDialog({ tenantId, target, calendars, canEdit, canDelete, o
 
         {ask ? (
           <div className="flex flex-wrap items-center gap-2 border-t pt-3" role="group" aria-label={ask === 'save' ? 'Change which events' : 'Delete which events'}>
-            <span className="mr-auto text-sm font-medium">{ask === 'save' ? 'Change which events?' : 'Delete which events?'}</span>
+            <span className="mr-auto text-nav font-medium">{ask === 'save' ? 'Change which events?' : 'Delete which events?'}</span>
             <Button variant="outline" size="sm" disabled={busy} onClick={() => setAsk(null)}>Cancel</Button>
             {(['ONE', 'FOLLOWING', 'ALL'] as Scope[]).map((s) => (
               <Button key={s} size="sm" variant={ask === 'delete' ? 'destructive' : s === 'ALL' ? 'default' : 'outline'} disabled={busy}
@@ -253,7 +253,7 @@ export function EventDialog({ tenantId, target, calendars, canEdit, canDelete, o
           </div>
         ) : confirmDelete ? (
           <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-            <span className="mr-auto text-sm">Delete “{target.detail.title}”? This cannot be undone.</span>
+            <span className="mr-auto text-nav">Delete “{target.detail.title}”? This cannot be undone.</span>
             <Button variant="outline" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancel</Button>
             <Button variant="destructive" disabled={busy} onClick={() => remove('ALL')}>Delete event</Button>
           </div>

@@ -11,7 +11,7 @@ export default function NotFound() {
       <h1 className="text-3xl font-bold" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
         Page not found
       </h1>
-      <p className="max-w-sm text-sm text-muted-foreground">
+      <p className="max-w-sm text-nav text-muted-foreground">
         This page doesn&apos;t exist or hasn&apos;t been built yet.
       </p>
       <Button asChild>

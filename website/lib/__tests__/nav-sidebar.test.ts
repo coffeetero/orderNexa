@@ -47,7 +47,8 @@ describe('recent records', () => {
     expect(recentTypesFor('Inventory')).toEqual(['item']);
     expect(recentTypesFor('Financials')).toEqual([]);
     expect(recentTypesFor(null)).toEqual([]);
-    expect(recentTypesFor('Operations', '/orders')).toEqual(['customer']); // Enter Orders chooses its own (Call Up List instead of Recent orders)
+    expect(recentTypesFor('Operations', '/orders')).toEqual([]); // Enter Orders: Accounts w/Orders and the Call Up List instead
+    expect(recentTypesFor('Customers', '/customers')).toEqual([]); // Customer Management: Accounts w/Orders instead
     expect(recentTypesFor('Inventory', '/inventory/recipes')).toEqual([]);
     expect(recentTypesFor('Inventory', '/inventory/item-profile')).toEqual([]);
     expect(recentTypesFor('Operations', '/manage-orders')).toEqual(['customer', 'production_run']);

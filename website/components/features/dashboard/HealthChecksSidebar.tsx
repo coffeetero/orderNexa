@@ -74,14 +74,14 @@ export function HealthChecksSidebar({ selected = null, onSelect, refreshKey = 0 
         <>
           <div className="flex items-center justify-between px-2">
             <h2 className={SIDEBAR_HEADER}>Health Checks</h2>
-            {!onSelect && <Link href={FINDINGS_HREF} className="rounded px-1 text-xs font-semibold text-primary hover:underline">Open</Link>}
+            {!onSelect && <Link href={FINDINGS_HREF} className="rounded px-1 text-data leading-4 font-semibold text-primary hover:underline">Open</Link>}
           </div>
-          <p className="px-2 pb-2 text-[11.5px] text-muted-foreground">{lastRun}</p>
+          <p className="px-2 pb-2 text-note text-muted-foreground">{lastRun}</p>
 
           {status.state === 'never' ? (
-            <p className="px-2 text-xs text-muted-foreground">The checks have not run yet. Run them in <Link href={ADMIN_HREF} className="font-semibold text-primary hover:underline">Admin › Health</Link>.</p>
+            <p className="px-2 text-data leading-4 text-muted-foreground">The checks have not run yet. Run them in <Link href={ADMIN_HREF} className="font-semibold text-primary hover:underline">Admin › Health</Link>.</p>
           ) : findings.length === 0 && (
-            <p className="flex items-start gap-2 px-2 text-xs text-muted-foreground"><CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />No open findings. All checks passed.</p>
+            <p className="flex items-start gap-2 px-2 text-data leading-4 text-muted-foreground"><CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />No open findings. All checks passed.</p>
           )}
         </>
       )}
@@ -102,7 +102,7 @@ export function HealthChecksSidebar({ selected = null, onSelect, refreshKey = 0 
             </button>
             {open && (
               <div className="pt-1">
-                {rows.length === 0 && alerts.length === 0 && <p className="pb-1 pl-4 pr-2 text-xs text-muted-foreground">None open</p>}
+                {rows.length === 0 && alerts.length === 0 && <p className="pb-1 pl-4 pr-2 text-data leading-4 text-muted-foreground">None open</p>}
                 <div className="ml-3 mr-2">
                   {alerts.map((kind) => (
                     <button key={kind} type="button" onClick={() => setAlertKind(kind)}

@@ -31,14 +31,14 @@ export function EmailSenderPanel({ tenantId, notify }: { tenantId: number; notif
 
   if (!saved) return null;
   return (
-    <div className="rounded-md border p-3 text-sm">
+    <div className="rounded-md border p-3 text-nav">
       {edit ? (
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5"><Label htmlFor="es-from">From address</Label><Input id="es-from" type="email" value={edit.from} placeholder="orders@yourcompany.com" onChange={(e) => setEdit({ ...edit, from: e.target.value })} /></div>
             <div className="space-y-1.5"><Label htmlFor="es-reply">Replies go to</Label><Input id="es-reply" type="email" value={edit.replyTo} placeholder="office@yourcompany.com" onChange={(e) => setEdit({ ...edit, replyTo: e.target.value })} /></div>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-data leading-4 text-muted-foreground">
             The From address must be on a domain that has been set up for sending; otherwise emails fail and you get a link to pass on by hand.
             Leave it empty to send under your company name from the system address. Replies should go to a mailbox someone reads.
           </p>

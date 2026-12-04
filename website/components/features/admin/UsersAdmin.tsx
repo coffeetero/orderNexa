@@ -133,9 +133,9 @@ export function UsersAdmin({ tenantId, audience: pageAudience }: { tenantId: num
 
   const roleList = (chosen: number[], set: (ids: number[]) => void) => (
     <div>
-      <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Roles</div>
+      <div className="mb-1 text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">Roles</div>
       {roles.filter((r) => r.role_audience === audience && r.is_active).map((r) => (
-        <label key={r.role_id} className="flex items-center gap-2 py-0.5 text-sm">
+        <label key={r.role_id} className="flex items-center gap-2 py-0.5 text-nav">
           <Checkbox checked={chosen.includes(r.role_id)} onCheckedChange={(v) => set(flip(chosen, r.role_id, v === true))} /> {r.role_name}
         </label>
       ))}
@@ -143,9 +143,9 @@ export function UsersAdmin({ tenantId, audience: pageAudience }: { tenantId: num
   );
   const groupList = (chosen: number[], set: (ids: number[]) => void) => audience === 'TENANT' && (
     <div>
-      <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Customer groups</div>
+      <div className="mb-1 text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">Customer groups</div>
       {groups.filter((g) => g.is_active).map((g) => (
-        <label key={g.group_id} className="flex items-center gap-2 py-0.5 text-sm">
+        <label key={g.group_id} className="flex items-center gap-2 py-0.5 text-nav">
           <Checkbox checked={chosen.includes(g.group_id)} onCheckedChange={(v) => set(flip(chosen, g.group_id, v === true))} /> {g.group_name}
         </label>
       ))}
@@ -160,15 +160,15 @@ export function UsersAdmin({ tenantId, audience: pageAudience }: { tenantId: num
       </PageHead>
       {banner}
       {pageAudience === 'TENANT' && users.filter((u) => u.is_user_admin).length === 1 && (
-        <p className="rounded-md border border-amber-500/40 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
+        <p className="rounded-md border border-amber-500/40 px-3 py-2 text-nav text-amber-700 dark:text-amber-400">
           Only {users.find((u) => u.is_user_admin)?.user_name} can manage users. Give a second person that access, so nobody gets locked out.
         </p>
       )}
       {pageAudience === 'CUSTOMER' && <EmailSenderPanel tenantId={tenantId} notify={notify} />}
       {release && adding && (
-        <div className="space-y-2 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm">
+        <div className="space-y-2 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-nav">
           <p>{release.message}</p>
-          <p className="text-xs text-muted-foreground">Releasing ends their old account for good: it stays in history under their old user number, and their old sign-in stops working. The new account gets its own user number and a new password.</p>
+          <p className="text-data leading-4 text-muted-foreground">Releasing ends their old account for good: it stays in history under their old user number, and their old sign-in stops working. The new account gets its own user number and a new password.</p>
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => setRelease(null)} disabled={busy}>Cancel</Button>
             <Button size="sm" onClick={releaseAndAdd} disabled={busy}>{busy ? 'Releasing…' : 'Release email and add'}</Button>
@@ -176,7 +176,7 @@ export function UsersAdmin({ tenantId, audience: pageAudience }: { tenantId: num
         </div>
       )}
       <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-        <label className="mr-auto flex items-center gap-2 text-sm text-muted-foreground">
+        <label className="mr-auto flex items-center gap-2 text-nav text-muted-foreground">
           <Checkbox checked={showInactive} onCheckedChange={(v) => setShowInactive(v === true)} />
           Show inactive users{users.some((u) => !u.is_active) && !showInactive ? ` (${users.filter((u) => !u.is_active).length} hidden)` : ''}
         </label>
@@ -186,23 +186,23 @@ export function UsersAdmin({ tenantId, audience: pageAudience }: { tenantId: num
       </div>
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs"><tr><th className="px-3 py-2">User</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Roles</th><th className="px-3 py-2">Sign-in</th>{pageAudience === 'TENANT' && <th className="px-3 py-2">Last activity</th>}<th className="px-3 py-2">Status</th></tr></thead>
+          <table className="w-full text-data">
+            <thead className="bg-muted/50 text-left text-data leading-4"><tr><th className="px-3 py-2">User</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Roles</th><th className="px-3 py-2">Sign-in</th>{pageAudience === 'TENANT' && <th className="px-3 py-2">Last activity</th>}<th className="px-3 py-2">Status</th></tr></thead>
             <tbody>
               {users.filter((u) => showInactive || u.is_active || u.user_id === sel?.user_id).map((u) => (
                 <tr key={u.user_id} onClick={() => pick(u)} className={`cursor-pointer border-t hover:bg-muted ${sel?.user_id === u.user_id ? 'bg-muted' : ''} ${u.is_active ? '' : 'text-muted-foreground'}`}>
-                  <td className="px-3 py-2"><div className="font-medium">{u.user_name ?? '—'}</div><div className="text-xs text-muted-foreground">{u.email}{u.customers.length ? ` · ${u.customers.join(', ')}` : ''}</div></td>
-                  <td className="px-3 py-2">{u.user_type === 'CUSTOMER_USER' ? 'Customer' : 'Staff'}</td>
-                  <td className="px-3 py-2">{roles.filter((r) => u.role_ids.includes(r.role_id)).map((r) => r.role_name).join(', ') || <span className="text-muted-foreground">none</span>}</td>
-                  <td className="px-3 py-2"><span className={u.status === 'ACTIVE' ? '' : 'text-amber-700 dark:text-amber-400'}>{STATUS_LABEL[u.status]}</span>{u.status === 'INVITED' && <div className="text-xs text-muted-foreground">{shortDate(u.invited_at)}</div>}</td>
+                  <td className="px-3"><div className="font-medium">{u.user_name ?? '—'}</div><div className="text-data leading-4 text-muted-foreground">{u.email}{u.customers.length ? ` · ${u.customers.join(', ')}` : ''}</div></td>
+                  <td className="px-3">{u.user_type === 'CUSTOMER_USER' ? 'Customer' : 'Staff'}</td>
+                  <td className="px-3">{roles.filter((r) => u.role_ids.includes(r.role_id)).map((r) => r.role_name).join(', ') || <span className="text-muted-foreground">none</span>}</td>
+                  <td className="px-3"><span className={u.status === 'ACTIVE' ? '' : 'text-amber-700 dark:text-amber-400'}>{STATUS_LABEL[u.status]}</span>{u.status === 'INVITED' && <div className="text-data leading-4 text-muted-foreground">{shortDate(u.invited_at)}</div>}</td>
                   {/* a customer's users' activity belongs to that customer (second-level support sees name, email, role, status) */}
-                  {pageAudience === 'TENANT' && <td className="px-3 py-2">
+                  {pageAudience === 'TENANT' && <td className="px-3">
                     {u.last_active_at ? (
                       <><div className="whitespace-nowrap">{new Date(u.last_active_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
-                        {(u.last_place || u.last_ip) && <div className="text-xs text-muted-foreground" title={u.last_ip ? `IP ${u.last_ip}` : undefined}>{u.last_place ?? `IP ${u.last_ip}`}</div>}</>
+                        {(u.last_place || u.last_ip) && <div className="text-data leading-4 text-muted-foreground" title={u.last_ip ? `IP ${u.last_ip}` : undefined}>{u.last_place ?? `IP ${u.last_ip}`}</div>}</>
                     ) : <span className="text-muted-foreground">never</span>}
                   </td>}
-                  <td className="px-3 py-2">{u.ended ? 'Ended' : u.is_active ? 'Active' : 'Inactive'}</td>
+                  <td className="px-3">{u.ended ? 'Ended' : u.is_active ? 'Active' : 'Inactive'}</td>
                 </tr>
               ))}
             </tbody>
@@ -229,34 +229,34 @@ export function UsersAdmin({ tenantId, audience: pageAudience }: { tenantId: num
             <div className="space-y-1.5"><Label htmlFor="eu-name">Name</Label><Input id="eu-name" value={sel.user_name ?? ''} onChange={(e) => setSel({ ...sel, user_name: e.target.value })} /></div>
             <div className="space-y-1.5"><Label htmlFor="eu-email">Email</Label>
               <Input id="eu-email" type="email" value={sel.email ?? ''} disabled={sel.status === 'ACTIVE'} onChange={(e) => setSel({ ...sel, email: e.target.value })} />
-              <p className="text-xs text-muted-foreground">{sel.status === 'ACTIVE' ? 'The email is fixed once the person has signed in.' : sel.status === 'INVITED' ? 'Changing the email cancels the invite already sent; send a new one after saving.' : ''}</p>
+              <p className="text-data leading-4 text-muted-foreground">{sel.status === 'ACTIVE' ? 'The email is fixed once the person has signed in.' : sel.status === 'INVITED' ? 'Changing the email cancels the invite already sent; send a new one after saving.' : ''}</p>
             </div>
             {audience === 'CUSTOMER' && (
               <div className="space-y-1.5"><Label htmlFor="eu-acct">Customer account</Label>
                 <AccountPicker customers={customers} value={customers?.find((c) => c.customer_id === sel.customer_id) ?? null} onChange={(a) => setSel({ ...sel, customer_id: a?.customer_id ?? null })} id="eu-acct" />
               </div>
             )}
-            <div className="space-y-2 rounded-md bg-muted/40 p-3 text-sm">
+            <div className="space-y-2 rounded-md bg-muted/40 p-3 text-nav">
               <div>{STATUS_LABEL[sel.status]}{sel.status === 'INVITED' && ` on ${shortDate(sel.invited_at)}`}</div>
               <Button size="sm" onClick={sendInvite} disabled={busy || !sel.is_active || sel.email !== users.find((u) => u.user_id === sel.user_id)?.email}>
                 <Mail className="mr-1.5 h-4 w-4" /> {sel.status === 'NOT_INVITED' ? 'Send invite' : sel.status === 'INVITED' ? 'Resend invite' : 'Send sign-in email'}
               </Button>
               {invite?.link && (
                 <div className="space-y-1">
-                  <div className="text-xs text-muted-foreground">Email is not set up yet. Pass this one-time link on yourself:</div>
+                  <div className="text-data leading-4 text-muted-foreground">Email is not set up yet. Pass this one-time link on yourself:</div>
                   <div className="flex items-center gap-1">
-                    <Input readOnly value={invite.link} onFocus={(e) => e.currentTarget.select()} className="h-8 text-xs" />
+                    <Input readOnly value={invite.link} onFocus={(e) => e.currentTarget.select()} className="h-8 text-data leading-4" />
                     <Button size="sm" variant="ghost" onClick={() => copyLink(invite.link!)} aria-label="Copy link"><Copy className="h-4 w-4" /></Button>
                   </div>
                 </div>
               )}
             </div>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={sel.is_active} onCheckedChange={(v) => setSel({ ...sel, is_active: v === true })} /> Active in this company</label>
+            <label className="flex items-center gap-2 text-nav"><Checkbox checked={sel.is_active} onCheckedChange={(v) => setSel({ ...sel, is_active: v === true })} /> Active in this company</label>
             {roleList(sel.role_ids, (ids) => setSel({ ...sel, role_ids: ids }))}
             {groupList(sel.group_ids, (ids) => setSel({ ...sel, group_ids: ids }))}
             <div className="flex gap-2"><Button variant="outline" onClick={() => setSel(null)}>Cancel</Button><Button onClick={save} disabled={busy}>Save</Button></div>
           </div>
-        ) : <p className="text-sm text-muted-foreground">Choose a user to edit them, or add a new one.</p>}
+        ) : <p className="text-nav text-muted-foreground">Choose a user to edit them, or add a new one.</p>}
       </div>
     </div>
   );

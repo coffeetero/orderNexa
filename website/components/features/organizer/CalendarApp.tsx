@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Check, ChevronLeft, ChevronRight, Keyboard, Layers, Lock, Pencil, Plus, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,8 @@ import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { useNav } from '@/components/layout/nav-context';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 import {
   COLOR_CLASS, fromMinutes, toMinutes, type CalendarRow, type CalendarsData, type CalendarView, type CalItem, type EventDetail, type ViewData,
 } from '@/lib/organizer/calendar';
@@ -36,6 +39,7 @@ function writePref(key: string, value: unknown) {
 }
 
 export function CalendarApp({ tenantId }: { tenantId: number }) {
+  const { sidebarSlot } = useNav(); // docked sidebar: the calendar rail lives there
   const prefKey = `bps.calendar.${tenantId}`;
   const [cals, setCals] = useState<CalendarsData | null>(null);
   const [hidden, setHidden] = useState<number[]>([]);
@@ -195,7 +199,7 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
     return (
       <div key={c.calendar_id} className="group flex items-center gap-1 rounded hover:bg-accent">
         <button type="button" role="checkbox" aria-checked={on} onClick={() => toggleCal(c.calendar_id)}
-          className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1 text-left text-nav focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className={cn('flex h-4 w-4 shrink-0 items-center justify-center rounded border-2', COLOR_CLASS[c.calendar_color].border, on && COLOR_CLASS[c.calendar_color].dot)}>
             {on && <Check className="h-3 w-3 text-background" strokeWidth={3} />}
           </span>
@@ -212,19 +216,17 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
     );
   };
 
-  return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] gap-3 p-2 sm:p-3">
-      <h1 className="sr-only">Calendar</h1>
+  const rail = (
+    <aside aria-label="Calendars" className={cn('flex-col gap-4 overflow-y-auto',
+      sidebarSlot ? cn('flex flex-1 px-2 pb-2', SIDEBAR_DIVIDER) : 'hidden w-60 shrink-0 rounded-lg border bg-card p-3 lg:flex')}>
 
-      {/* Left rail */}
-      <aside className="hidden w-60 shrink-0 flex-col gap-4 overflow-y-auto rounded-lg border bg-card p-3 lg:flex">
         {cals?.can_edit && (
           <Button onClick={() => create(null, null)} className="w-full"><Plus className="mr-1 h-4 w-4" />Create event</Button>
         )}
         <MiniMonth data={mini} selFrom={data?.view === 'week' || data?.view === 'day' ? data.from : null} selTo={data?.view === 'week' || data?.view === 'day' ? data.to : null}
           onPick={(d) => { setSearch(''); go(d); }} onMove={(d) => setMiniAnchor(d)} />
         <div>
-          <div className="mb-1 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <div className="mb-1 flex items-center justify-between text-data leading-4 font-semibold uppercase tracking-wide text-muted-foreground">
             Company calendars
             {cals?.can_edit && (
               <button type="button" aria-label="New calendar" onClick={() => setCalDialog({ cal: null })}
@@ -232,19 +234,19 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
             )}
           </div>
           {shared.map(calRow)}
-          {cals && shared.length === 0 && <p className="px-1 text-xs text-muted-foreground">No shared calendars.</p>}
+          {cals && shared.length === 0 && <p className="px-1 text-data leading-4 text-muted-foreground">No shared calendars.</p>}
         </div>
         {mine.length > 0 && (
           <div>
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">My calendars</div>
+            <div className="mb-1 text-data leading-4 font-semibold uppercase tracking-wide text-muted-foreground">My calendars</div>
             {mine.map(calRow)}
           </div>
         )}
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">From BPS</div>
+          <div className="mb-1 text-data leading-4 font-semibold uppercase tracking-wide text-muted-foreground">From BPS</div>
           <button type="button" role="checkbox" aria-checked={showProd} onClick={() => setShowProd((v) => !v)}
             title="Production and delivery dates from Process Run (read-only)"
-            className="flex w-full items-center gap-2 rounded px-1 py-1 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            className="flex w-full items-center gap-2 rounded px-1 py-1 text-left text-nav hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <span className={cn('flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 border-dashed border-muted-foreground', showProd && 'border-solid bg-muted-foreground')}>
               {showProd && <Check className="h-3 w-3 text-background" strokeWidth={3} />}
             </span>
@@ -252,11 +254,19 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
             <Lock aria-label="Read-only" className="h-3 w-3 shrink-0 text-muted-foreground" />
           </button>
         </div>
-        <button type="button" onClick={() => setHelp(true)} className="mt-auto flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={() => setHelp(true)} className="mt-auto flex items-center gap-1.5 text-data leading-4 text-muted-foreground hover:text-foreground">
           <Keyboard className="h-3.5 w-3.5" />Keyboard shortcuts <kbd className="rounded border px-1 font-sans">?</kbd>
         </button>
-        {cals && <p className="text-xs text-muted-foreground">Times in {cals.time_zone.replace('_', ' ')}</p>}
-      </aside>
+        {cals && <p className="text-data leading-4 text-muted-foreground">Times in {cals.time_zone.replace('_', ' ')}</p>}
+    </aside>
+  );
+
+  return (
+    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] gap-3 p-2 sm:p-3">
+      <h1 className="sr-only">Calendar</h1>
+
+      {/* Left rail: in the docked sidebar when there is one (owner request 2026-12-04), else beside the calendar */}
+      {sidebarSlot ? createPortal(rail, sidebarSlot) : rail}
 
       {/* Main */}
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
@@ -268,13 +278,13 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
             <Button size="sm" variant="ghost" className="w-9 px-0" aria-label="Next" title="Next (→)" disabled={!data || searching}
               onClick={() => data && go(data.next)}><ChevronRight className="h-4 w-4" /></Button>
           </div>
-          <h2 className="mr-2 min-w-[10rem] flex-1 truncate text-lg font-semibold" aria-live="polite">{data?.title ?? 'Calendar'}</h2>
+          <h2 className="mr-2 min-w-[10rem] flex-1 truncate text-title font-semibold" aria-live="polite">{data?.title ?? 'Calendar'}</h2>
           {cals?.can_edit && (
-            <Button size="sm" className="lg:hidden" onClick={() => create(null, null)} aria-label="Create event"><Plus className="h-4 w-4" /></Button>
+            <Button size="sm" className={cn(sidebarSlot ? 'hidden' : 'lg:hidden')} onClick={() => create(null, null)} aria-label="Create event"><Plus className="h-4 w-4" /></Button>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="outline" className="lg:hidden" aria-label="Calendars"><Layers className="h-4 w-4" /></Button>
+              <Button size="sm" variant="outline" className={cn(sidebarSlot ? 'hidden' : 'lg:hidden')} aria-label="Calendars"><Layers className="h-4 w-4" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Show calendars</DropdownMenuLabel>
@@ -305,7 +315,7 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
             {VIEWS.map((v, i) => (
               <button key={v.key} type="button" aria-pressed={view === v.key && !searching} title={`${v.label} (${v.hotkey})`}
                 onClick={() => { setView(v.key); setSearch(''); }}
-                className={cn('h-9 px-2.5 text-sm font-medium focus-visible:relative 2xl:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                className={cn('h-9 px-2.5 text-nav font-medium focus-visible:relative 2xl:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   i > 0 && 'border-l', view === v.key && !searching ? 'bg-primary/10 text-primary' : 'hover:bg-accent')}>
                 {v.label}
               </button>
@@ -313,14 +323,14 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
           </div>
         </div>
         {(error || notice) && (
-          <div role={error ? 'alert' : 'status'} className={cn('flex items-center gap-2 border-b px-3 py-1.5 text-sm', error ? 'text-destructive' : 'text-success')}>
+          <div role={error ? 'alert' : 'status'} className={cn('flex items-center gap-2 border-b px-3 py-1.5 text-nav', error ? 'text-destructive' : 'text-success')}>
             <span className="flex-1">{error ?? notice}</span>
             <button type="button" aria-label="Dismiss" onClick={() => { setError(null); setNotice(null); }} className="rounded p-0.5 hover:bg-accent"><X className="h-3.5 w-3.5" /></button>
           </div>
         )}
 
         {!data ? (
-          <p className="p-4 text-sm text-muted-foreground">Loading…</p>
+          <p className="p-4 text-nav text-muted-foreground">Loading…</p>
         ) : searching ? (
           <AgendaView data={data} onOpen={open} emptyText={`No events match “${searchQ}” in the past or coming year.`} />
         ) : data.view === 'month' ? (
@@ -346,7 +356,7 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
               {runItem?.run_status ? ` · ${runItem.run_status.charAt(0)}${runItem.run_status.slice(1).toLowerCase()}` : ''}
             </DialogDescription>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground">Production runs come from Process Run and cannot be changed here.</p>
+          <p className="text-nav text-muted-foreground">Production runs come from Process Run and cannot be changed here.</p>
           <div className="flex justify-end gap-2 border-t pt-3">
             <Button variant="outline" onClick={() => setRunItem(null)}>Close</Button>
             <Button asChild><Link href="/production/process">Open Process Run</Link></Button>
@@ -360,10 +370,10 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
             <DialogTitle>Keyboard shortcuts</DialogTitle>
             <DialogDescription>They work when you are not typing in a field.</DialogDescription>
           </DialogHeader>
-          <table className="text-sm">
+          <table className="text-data">
             <tbody>
               {SHORTCUTS.map(([k, d]) => (
-                <tr key={k}><td className="w-32 py-1 pr-3"><kbd className="rounded border bg-muted px-1.5 py-0.5 font-sans text-xs font-semibold">{k}</kbd></td><td className="py-1">{d}</td></tr>
+                <tr key={k}><td className="w-32 pr-3"><kbd className="rounded border bg-muted px-1.5 py-0.5 font-sans text-data leading-4 font-semibold">{k}</kbd></td><td className="">{d}</td></tr>
               ))}
             </tbody>
           </table>

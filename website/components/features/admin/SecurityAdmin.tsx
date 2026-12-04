@@ -62,7 +62,7 @@ export function SecurityAdmin({ tenantId }: { tenantId: number }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Security</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+          <p className="mt-1 max-w-3xl text-nav text-muted-foreground">
             Sign-in rules for everyone in your company. These settings are saved now; they are not enforced at sign-in yet.
           </p>
         </div>
@@ -73,11 +73,11 @@ export function SecurityAdmin({ tenantId }: { tenantId: number }) {
         {form && FIELDS.map((f) => (
           <div key={f.key} className="grid items-end gap-3 border-b pb-4 last:border-0 last:pb-0 sm:grid-cols-[1fr_10rem_6rem]">
             <div>
-              <Label htmlFor={f.key} className="text-sm font-medium">{f.label}</Label>
-              <p className="text-xs text-muted-foreground">{f.help}</p>
+              <Label htmlFor={f.key} className="text-nav font-medium">{f.label}</Label>
+              <p className="text-data leading-4 text-muted-foreground">{f.help}</p>
             </div>
             <Input id={f.key} type="number" min={f.min} max={f.max} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
-            <span className="pb-2 text-sm text-muted-foreground">{f.unit}</span>
+            <span className="pb-2 text-nav text-muted-foreground">{f.unit}</span>
           </div>
         ))}
       </CardContent></Card>

@@ -136,14 +136,14 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
   const listPane = (
     <section aria-label="Pricing book list" className={cn('flex min-h-0 flex-col', sidebarSlot ? cn('flex-1', SIDEBAR_DIVIDER) : 'space-y-2')}>
       <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
-        <h1 className={cn('text-xl font-semibold', sidebarSlot && 'sr-only')}>Pricing Books</h1>
+        <h1 className={cn('text-title font-semibold', sidebarSlot && 'sr-only')}>Pricing Books</h1>
         <div className="flex gap-2">
           <Button size="sm" className="gap-1" onClick={() => void open('new')}><Plus className="h-4 w-4" />New</Button>
           <Button size="sm" variant="outline" disabled={typeof selectedId !== 'number'} onClick={copyAsNew}>Copy As New</Button>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-1">
           {FILTERS.map((f) => (
-            <label key={f} className="flex items-center gap-1.5 text-sm">
+            <label key={f} className="flex items-center gap-1.5 text-nav">
               <Checkbox checked={filters.includes(f)} onCheckedChange={(v) => { setFilters((cur) => (v === true ? [...cur, f] : cur.filter((x) => x !== f))); setSelectedId(null); }} />
               {f === 'Stale' ? `Stale (${staleYears} ${staleYears === 1 ? 'Year' : 'Years'})` : f}
             </label>
@@ -151,7 +151,7 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
         </div>
       </div>
       <div className={cn('overflow-y-auto', sidebarSlot ? 'min-h-0 flex-1' : 'max-h-[70vh]')}>
-        <div className="sticky top-0 z-10 grid grid-cols-[1fr_2.25rem_2.5rem_2.75rem] items-end gap-1 border-b bg-muted px-3 py-1 text-[11px] font-semibold text-muted-foreground">
+        <div className="sticky top-0 z-10 grid grid-cols-[1fr_2.25rem_2.5rem_2.75rem] items-end gap-1 border-b bg-muted px-3 py-1 text-note font-semibold text-muted-foreground">
           <span>Name</span><span className="text-center">Items</span><span className="text-center">Agmts</span><span className="text-center leading-tight">Last<br />Used</span>
         </div>
         <ul className="divide-y">
@@ -159,7 +159,7 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
             <li key={b.pricebook_id}>
               {/* 12px text, row padding 20% under the old py-2 (8px to 6.4px), owner request 2026-11-27 */}
               <button type="button" onClick={() => void open(b.pricebook_id)}
-                className={cn('w-full px-3 py-[0.4rem] text-left text-xs hover:bg-muted', !b.is_active && 'bg-muted/60 text-muted-foreground', selectedId === b.pricebook_id && 'bg-accent')}>
+                className={cn('w-full px-3 py-[0.4rem] text-left text-data leading-4 hover:bg-muted', !b.is_active && 'bg-muted/60 text-muted-foreground', selectedId === b.pricebook_id && 'bg-accent')}>
                 <div className="grid grid-cols-[1fr_2.25rem_2.5rem_2.75rem] items-center gap-1">
                   <span className="truncate font-medium">{b.pricebook_name}</span>
                   <span className="text-center">{b.item_count}</span>
@@ -169,7 +169,7 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
               </button>
             </li>
           ))}
-          {visibleBooks.length === 0 && <li className="px-3 py-4 text-xs text-muted-foreground">No pricing books.</li>}
+          {visibleBooks.length === 0 && <li className="px-3 py-4 text-data leading-4 text-muted-foreground">No pricing books.</li>}
         </ul>
       </div>
     </section>
@@ -178,7 +178,7 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-2 sm:p-3">
       <div className="flex items-start justify-between gap-3">
-        <p className="max-w-3xl text-sm text-muted-foreground">
+        <p className="max-w-3xl text-nav text-muted-foreground">
           A pricing book is a list of items and prices. Assign books to a customer account on its Pricing tab; they are used in the order shown there, item by item, while active, Approved and within their dates for the delivery date.
         </p>
         <Button size="sm" variant="outline" className="shrink-0" disabled={selectedId === null}
@@ -193,33 +193,33 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
 
 
         {selectedId === null ? (
-          <Card><CardContent className="flex min-h-[40vh] items-center justify-center p-6 text-center text-sm text-muted-foreground">Select a pricing book, or create a new one.</CardContent></Card>
+          <Card><CardContent className="flex min-h-[40vh] items-center justify-center p-6 text-center text-nav text-muted-foreground">Select a pricing book, or create a new one.</CardContent></Card>
         ) : (
           <div className="space-y-4">
             <Card><CardContent className="space-y-3 pt-6">
               <div className="flex items-start justify-between gap-3">
                 <button type="button" className="flex items-center gap-1 text-left" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((o) => !o)}>
                   {detailsOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  <h2 className="text-lg font-medium">Price Book Details</h2>
+                  <h2 className="text-title font-medium">Price Book Details</h2>
                 </button>
                 <Button size="sm" onClick={save} disabled={busy || invalid}>Save</Button>
               </div>
               {detailsOpen && <div className="grid gap-3 sm:grid-cols-2">
-                <div><Label htmlFor="pb-name" className="text-xs">Name</Label><Input id="pb-name" value={form.pricebook_name} onChange={(e) => setForm({ ...form, pricebook_name: e.target.value })} /></div>
-                <div><Label htmlFor="pb-status" className="text-xs">Status</Label>
+                <div><Label htmlFor="pb-name" className="text-data leading-4">Name</Label><Input id="pb-name" value={form.pricebook_name} onChange={(e) => setForm({ ...form, pricebook_name: e.target.value })} /></div>
+                <div><Label htmlFor="pb-status" className="text-data leading-4">Status</Label>
                   <div className="flex items-center gap-4">
-                    <select id="pb-status" className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                    <select id="pb-status" className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-data" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
                       {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
                     </select>
-                    <label className="flex items-center gap-2 text-sm"><Checkbox checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v === true })} /> Active</label>
+                    <label className="flex items-center gap-2 text-nav"><Checkbox checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v === true })} /> Active</label>
                   </div></div>
-                <div><Label htmlFor="pb-from" className="text-xs">From</Label><Input id="pb-from" type="date" value={form.effective_start_date} onChange={(e) => setForm({ ...form, effective_start_date: e.target.value })} /></div>
-                <div><Label htmlFor="pb-to" className="text-xs">To</Label><Input id="pb-to" type="date" value={form.effective_end_date} onChange={(e) => setForm({ ...form, effective_end_date: e.target.value })} className={cn(datesBad && 'border-destructive')} /></div>
-                <div className="sm:col-span-2"><Label htmlFor="pb-desc" className="text-xs">Notes</Label><Input id="pb-desc" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-                <div><Label className="text-xs">Created By</Label><div className="flex h-9 items-center text-sm">{selectedBook?.created_by_name ?? '—'}</div></div>
-                <div><Label className="text-xs">Approved by</Label><div className="flex h-9 items-center text-sm">{selectedBook?.approved_by_name ?? '—'}</div></div>
+                <div><Label htmlFor="pb-from" className="text-data leading-4">From</Label><Input id="pb-from" type="date" value={form.effective_start_date} onChange={(e) => setForm({ ...form, effective_start_date: e.target.value })} /></div>
+                <div><Label htmlFor="pb-to" className="text-data leading-4">To</Label><Input id="pb-to" type="date" value={form.effective_end_date} onChange={(e) => setForm({ ...form, effective_end_date: e.target.value })} className={cn(datesBad && 'border-destructive')} /></div>
+                <div className="sm:col-span-2"><Label htmlFor="pb-desc" className="text-data leading-4">Notes</Label><Input id="pb-desc" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+                <div><Label className="text-data leading-4">Created By</Label><div className="flex h-9 items-center text-nav">{selectedBook?.created_by_name ?? '—'}</div></div>
+                <div><Label className="text-data leading-4">Approved by</Label><div className="flex h-9 items-center text-nav">{selectedBook?.approved_by_name ?? '—'}</div></div>
                 {selectedBook && !selectedBook.is_active && selectedBook.disabled_at && (
-                  <div className="text-sm text-muted-foreground">Disabled {fmtDate(selectedBook.disabled_at)}{selectedBook.disabled_by_name ? ` by ${selectedBook.disabled_by_name}` : ''}</div>
+                  <div className="text-nav text-muted-foreground">Disabled {fmtDate(selectedBook.disabled_at)}{selectedBook.disabled_by_name ? ` by ${selectedBook.disabled_by_name}` : ''}</div>
                 )}
               </div>}
             </CardContent></Card>
@@ -228,15 +228,15 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
               <Card><CardContent className="space-y-3 pt-6">
                 <button type="button" className="flex items-center gap-1" aria-expanded={assignedOpen} onClick={() => setAssignedOpen((o) => !o)}>
                   {assignedOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  <h3 className="text-base font-medium">Assignments ({assignments.length})</h3>
+                  <h3 className="text-title font-medium">Assignments ({assignments.length})</h3>
                 </button>
                 {assignedOpen && <div className="overflow-x-auto rounded-md border">
-                  <table className="w-full text-sm">
-                    <thead className="bg-muted/50 text-left text-xs"><tr><th className="px-3 py-2">Customer</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">From</th><th className="px-3 py-2">To</th><th className="px-3 py-2 text-center">Active</th></tr></thead>
+                  <table className="w-full text-data">
+                    <thead className="bg-muted/50 text-left text-data leading-4"><tr><th className="px-3 py-2">Customer</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">From</th><th className="px-3 py-2">To</th><th className="px-3 py-2 text-center">Active</th></tr></thead>
                     <tbody>
                       {assignments.map((a, i) => (
-                        <tr key={i} className="border-t"><td className="px-3 py-1.5">{a.customer_name}</td><td className="px-3 py-1.5">{a.assignment_type}</td><td className="px-3 py-1.5">{a.status}</td>
-                          <td className="px-3 py-1.5">{a.effective_start_date}</td><td className="px-3 py-1.5">{a.effective_end_date ?? 'Open'}</td><td className="px-3 py-1.5 text-center">{a.is_active ? 'Yes' : 'No'}</td></tr>
+                        <tr key={i} className="border-t"><td className="px-3">{a.customer_name}</td><td className="px-3">{a.assignment_type}</td><td className="px-3">{a.status}</td>
+                          <td className="px-3">{a.effective_start_date}</td><td className="px-3">{a.effective_end_date ?? 'Open'}</td><td className="px-3 text-center">{a.is_active ? 'Yes' : 'No'}</td></tr>
                       ))}
                       {assignments.length === 0 && <tr><td colSpan={6} className="px-3 py-4 text-muted-foreground">Not assigned to any customer. Assign it on a customer&apos;s Pricing tab.</td></tr>}
                     </tbody>
@@ -247,8 +247,8 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
 
             <Card><CardContent className="space-y-3 pt-6">
               <div className="flex flex-wrap items-center gap-3">
-                <h3 className="mr-auto text-base font-medium">Items ({lines.filter((l) => !l.removed).length})</h3>
-                <select aria-label="Category" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={category} onChange={(e) => setCategory(e.target.value)}>
+                <h3 className="mr-auto text-title font-medium">Items ({lines.filter((l) => !l.removed).length})</h3>
+                <select aria-label="Category" className="h-9 rounded-md border border-input bg-background px-2 text-data" value={category} onChange={(e) => setCategory(e.target.value)}>
                   <option value="">Include All</option>
                   {categories.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
@@ -259,22 +259,22 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
                 {matches.length > 0 && (
                   <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border bg-popover shadow">
                     {matches.map((c) => (
-                      <li key={c.item_id}><button type="button" className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted" onClick={() => addItem(c)}><Plus className="h-3.5 w-3.5" />{c.item_number} {c.item_name}</button></li>
+                      <li key={c.item_id}><button type="button" className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-nav hover:bg-muted" onClick={() => addItem(c)}><Plus className="h-3.5 w-3.5" />{c.item_number} {c.item_name}</button></li>
                     ))}
                   </ul>
                 )}
               </div>
               <div className="overflow-x-auto rounded-md border">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-left text-xs"><tr><th className="px-3 py-2">Item</th><th className="px-3 py-2 w-32 text-right">Price</th><th className="px-3 py-2 text-center">Active</th><th className="w-8" /></tr></thead>
+                <table className="w-full text-data">
+                  <thead className="bg-muted/50 text-left text-data leading-4"><tr><th className="px-3 py-2">Item</th><th className="px-3 py-2 w-32 text-right">Price</th><th className="px-3 py-2 text-center">Active</th><th className="w-8" /></tr></thead>
                   <tbody>
                     {shown.map((l, idx) => (
                       <Fragment key={l.item_id}>
                         {(idx === 0 || shown[idx - 1].category !== l.category) && (
-                          <tr className="border-t bg-muted/30"><td colSpan={4} className="px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{l.category}</td></tr>
+                          <tr className="border-t bg-muted/30"><td colSpan={4} className="px-3 text-data leading-4 font-semibold uppercase tracking-wide text-muted-foreground">{l.category}</td></tr>
                         )}
                         <tr className={cn('border-t', l.removed && 'opacity-40 line-through')}>
-                          <td className="px-3 py-1.5">{l.item_number} {l.item_name}</td>
+                          <td className="px-3">{l.item_number} {l.item_name}</td>
                           <td className="px-3 py-1.5"><Input type="number" min={0} step="0.01" value={l.price} disabled={l.removed} aria-label={`Price for ${l.item_name}`} onChange={(e) => setLine(l.item_id, { price: e.target.value })}
                             className={cn('h-8 text-right', priceBad(l) && 'border-destructive')} /></td>
                           <td className="px-3 py-1.5 text-center"><Checkbox checked={l.is_active} disabled={l.removed} onCheckedChange={(v) => setLine(l.item_id, { is_active: v === true })} aria-label={`${l.item_name} active`} /></td>

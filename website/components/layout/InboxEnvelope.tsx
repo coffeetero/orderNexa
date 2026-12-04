@@ -49,7 +49,7 @@ export function InboxEnvelope({ tenantId }: { tenantId: number | null | undefine
           <Button variant="ghost" size="icon" className="relative h-9 w-9 text-muted-foreground" aria-label={`Messages: ${label}`}>
             <Mail className="h-4 w-4" />
             {n > 0 && (
-              <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-destructive px-1 text-[10px] font-semibold leading-4 text-destructive-foreground" aria-hidden>
+              <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-destructive px-1 text-note font-semibold leading-4 text-destructive-foreground" aria-hidden>
                 {badgeText(n)}
               </span>
             )}
@@ -63,7 +63,7 @@ export function InboxEnvelope({ tenantId }: { tenantId: number | null | undefine
               {signals.map((s) => (
                 <DropdownMenuItem key={signalKey(s)} className="cursor-pointer gap-2 rounded-none border-b px-3 py-2" onSelect={() => setAlertKind(s.kind)}>
                   <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate text-sm"><span className="font-medium">{s.user_name}</span>
+                  <span className="min-w-0 flex-1 truncate text-nav"><span className="font-medium">{s.user_name}</span>
                     <span className="text-muted-foreground"> · {SIGNAL_LABEL[s.kind]}</span></span>
                 </DropdownMenuItem>
               ))}
@@ -72,22 +72,22 @@ export function InboxEnvelope({ tenantId }: { tenantId: number | null | undefine
           {inbox && (
             <>
               <DropdownMenuLabel className="flex items-baseline justify-between px-3 py-2">
-                <span>Messages · {inbox.new_count} new</span><span className="text-xs font-normal text-muted-foreground">for you and your roles</span>
+                <span>Messages · {inbox.new_count} new</span><span className="text-data leading-4 font-normal text-muted-foreground">for you and your roles</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="m-0" />
-              {inbox.latest.length === 0 ? <p className="px-3 py-3 text-sm text-muted-foreground">No new messages.</p>
+              {inbox.latest.length === 0 ? <p className="px-3 py-3 text-nav text-muted-foreground">No new messages.</p>
                 : inbox.latest.map((m) => (
                   <DropdownMenuItem key={m.inbox_message_id} className="block cursor-pointer rounded-none border-b px-3 py-2" onSelect={() => router.push(inboxLink(m.inbox_message_id))}>
                     <span className="flex items-baseline gap-2">
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{m.sender_name}{m.company_name ? ` · ${m.company_name}` : ''}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(m.received_at)}</span>
+                      <span className="min-w-0 flex-1 truncate text-nav font-medium">{m.sender_name}{m.company_name ? ` · ${m.company_name}` : ''}</span>
+                      <span className="shrink-0 text-data leading-4 text-muted-foreground">{timeAgo(m.received_at)}</span>
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block truncate text-data leading-4 text-muted-foreground">
                       {m.topic_name}{m.reply_preference === 'CALL' ? ' · Call back' : ''} · {m.first_line}
                     </span>
                   </DropdownMenuItem>
                 ))}
-              <DropdownMenuItem className="justify-center rounded-none py-2 text-sm font-medium text-primary" onSelect={() => router.push('/organizer/inbox')}>
+              <DropdownMenuItem className="justify-center rounded-none py-2 text-nav font-medium text-primary" onSelect={() => router.push('/organizer/inbox')}>
                 Open Inbox
               </DropdownMenuItem>
             </>

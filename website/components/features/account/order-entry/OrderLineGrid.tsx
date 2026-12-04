@@ -76,7 +76,7 @@ function CellInput({
       className={cn(
         'w-full rounded border border-transparent bg-transparent px-1 py-0.5',
         align === 'center' ? 'text-center' : 'text-right',
-        'text-[10pt] tabular-nums font-medium text-foreground',
+        'text-data tabular-nums font-medium text-foreground',
         'focus:border-primary focus:bg-background focus:outline-none focus:ring-0',
         'hover:border-border',
         '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
@@ -153,7 +153,7 @@ function PrepFeeCell({
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); (e.target as HTMLInputElement).blur(); } }}
         className={cn(
-          'w-16 rounded border px-1 py-0.5 text-right text-[10pt] tabular-nums',
+          'w-16 rounded border px-1 py-0.5 text-right text-data tabular-nums',
           'focus:border-primary focus:bg-background focus:outline-none',
           typed ? 'border-info/50 bg-info-soft font-semibold text-info'
             : needsFee ? 'border-warning bg-warning-soft text-foreground'
@@ -211,7 +211,7 @@ export function PrepOptionsDropdown({
           type="button"
           className={cn(
             'flex h-7 w-36 max-w-36 min-w-36 items-center justify-between gap-1 rounded border border-input bg-background px-2',
-            'text-left text-[10pt] text-foreground shadow-sm transition-colors hover:bg-muted/40',
+            'text-left text-data text-foreground shadow-sm transition-colors hover:bg-muted/40',
             'focus:outline-none focus:ring-1 focus:ring-primary',
             disabled && 'cursor-not-allowed bg-muted/40 text-muted-foreground opacity-60 hover:bg-muted/40',
           )}
@@ -225,19 +225,19 @@ export function PrepOptionsDropdown({
       <PopoverContent align="start" className="w-56 p-2">
         <div className="space-y-1">
           {allowedOptions.length === 0 ? (
-            <div className="px-1.5 py-1 text-[10pt] text-muted-foreground">
+            <div className="px-1.5 py-1 text-data text-muted-foreground">
               No prep options
             </div>
           ) : (
             ordered.map((option) => (
               <Fragment key={option.value}>
               {notPriced.length > 0 && option === notPriced[0] && (
-                <div className="mt-1 border-t border-border px-1.5 pb-0.5 pt-1.5 text-[8pt] font-semibold uppercase tracking-wide text-warning">
+                <div className="mt-1 border-t border-border px-1.5 pb-0.5 pt-1.5 text-note font-semibold uppercase tracking-wide text-warning">
                   Not in pricing book · staff only
                 </div>
               )}
               <div
-                className={cn('flex items-center gap-2 rounded px-1.5 py-1 text-[10pt] hover:bg-muted/50', !prepApplies(option) && 'text-muted-foreground')}
+                className={cn('flex items-center gap-2 rounded px-1.5 py-1 text-data hover:bg-muted/50', !prepApplies(option) && 'text-muted-foreground')}
               >
                 <Checkbox
                   id={`${idBase}-${option.value}`}
@@ -251,7 +251,7 @@ export function PrepOptionsDropdown({
                   {option.label}
                 </label>
                 {option.fee !== undefined && (
-                  <span className={cn('shrink-0 text-[10pt] tabular-nums', option.fee === 0 && prepApplies(option) ? 'font-semibold text-success' : 'text-muted-foreground')}>
+                  <span className={cn('shrink-0 text-data tabular-nums', option.fee === 0 && prepApplies(option) ? 'font-semibold text-success' : 'text-muted-foreground')}>
                     {option.fee === null && prepApplies(option) && !canTypeFee ? 'no fee' : prepFeeText(option, itemUnit)}
                   </span>
                 )}
@@ -294,7 +294,7 @@ export function OrderLineGrid({
 
   return (
     <div className="flex-1 overflow-auto rounded-lg border border-border/60">
-      <table className="w-full border-collapse text-[10pt]">
+      <table data-rows-free className="w-full border-collapse text-data">
         <thead>
           <tr className="bg-muted/50 border-b border-border/60">
             <th className="px-2 py-1.5 text-left font-semibold text-muted-foreground whitespace-nowrap w-20">Item No.</th>
@@ -315,7 +315,7 @@ export function OrderLineGrid({
             <tr>
               <td
                 colSpan={11}
-                className="py-8 text-center text-[10pt] text-muted-foreground italic"
+                className="py-8 text-center text-data text-muted-foreground italic"
               >
                 No items added yet. Use the search above to add items.
               </td>
@@ -343,7 +343,7 @@ export function OrderLineGrid({
                 <td className="px-2 py-1 font-medium text-foreground">
                   {line.item_description}
                   {line.copied && (
-                    <span className="ml-1.5 text-[10pt] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300" title="Copied from a previous order; changing the quantity clears this">
+                    <span className="ml-1.5 text-data font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300" title="Copied from a previous order; changing the quantity clears this">
                       copied
                     </span>
                   )}
@@ -359,7 +359,7 @@ export function OrderLineGrid({
                   />
                   {unpriced.length > 0 && (
                     <div
-                      className="mt-0.5 flex items-center gap-1 text-[10pt] font-semibold leading-4 text-warning"
+                      className="mt-0.5 flex items-center gap-1 text-data font-semibold leading-4 text-warning"
                       title={`${unpriced.join(', ')}: not in this customer's pricing books`}
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />

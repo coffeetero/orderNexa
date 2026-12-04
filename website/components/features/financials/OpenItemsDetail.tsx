@@ -23,8 +23,8 @@ const money = (v: number | null | undefined) => {
   const n = Number(v ?? 0);
   return `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
-const TH = 'h-8 whitespace-nowrap bg-muted/50 px-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
-const TD = 'px-3 py-1.5 whitespace-nowrap';
+const TH = 'h-8 whitespace-nowrap bg-muted/50 px-3 text-left text-note font-semibold uppercase tracking-wider text-muted-foreground';
+const TD = 'px-3 whitespace-nowrap';
 const keyOf = (i: OpenItem) => `${i.ar_transaction_id ?? ''}-${i.ar_payment_id ?? ''}`;
 
 /** The open items as an Excel file, the same rows and figures as on screen (no applied-payment detail). */
@@ -82,45 +82,45 @@ export function OpenItemsDetail({ tenantId, accountId, asOf, withAging = false }
   return (
     <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm" aria-busy={!data && !error}>
       <div className="flex min-h-[40px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-1.5">
-        <h2 className="text-sm font-semibold">{data ? data.customer_name : 'Open items'}</h2>
+        <h2 className="text-nav font-semibold">{data ? data.customer_name : 'Open items'}</h2>
         {data && (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-data leading-4 text-muted-foreground">
             {data.customer_number ? `${data.customer_number} · ` : ''}{data.items.length} open item{data.items.length === 1 ? '' : 's'} as of {data.as_of}
           </span>
         )}
-        {data && <span className="ml-auto text-sm font-semibold tabular-nums">Balance {money(data.balance)}</span>}
+        {data && <span className="ml-auto text-nav font-semibold tabular-nums">Balance {money(data.balance)}</span>}
         {data && data.items.length > 0 && (
-          <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => void downloadExcel(data).catch((e: Error) => setError(e.message))}>
+          <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-data leading-4" onClick={() => void downloadExcel(data).catch((e: Error) => setError(e.message))}>
             <FileSpreadsheet className="h-4 w-4" />Excel
           </Button>
         )}
         {withApplied.length > 0 && (
-          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setOpen(allOpen ? new Set() : new Set(withApplied.map(keyOf)))}>
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-data leading-4" onClick={() => setOpen(allOpen ? new Set() : new Set(withApplied.map(keyOf)))}>
             {allOpen ? 'Collapse all' : 'Expand all'}
           </Button>
         )}
       </div>
 
       {data?.aging && (
-        <dl className="grid grid-cols-3 border-b border-border text-xs sm:grid-cols-6" aria-label="Aging">
+        <dl className="grid grid-cols-3 border-b border-border text-data leading-4 sm:grid-cols-6" aria-label="Aging">
           {([['Current', data.aging.current_amt], ['1-30', data.aging.d1_30], ['31-60', data.aging.d31_60], ['61-90', data.aging.d61_90], ['Over 90', data.aging.d90_plus], ['Total', data.aging.total]] as const).map(([label, v]) => (
             <div key={label} className="border-r border-border px-4 py-1.5 last:border-r-0">
-              <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</dt>
-              <dd className={`text-right text-sm tabular-nums ${label === 'Total' ? 'font-semibold' : ''}`}>{money(v)}</dd>
+              <dt className="text-note font-semibold uppercase tracking-wider text-muted-foreground">{label}</dt>
+              <dd className={`text-right text-nav tabular-nums ${label === 'Total' ? 'font-semibold' : ''}`}>{money(v)}</dd>
             </div>
           ))}
         </dl>
       )}
 
       {error ? (
-        <p role="alert" className="px-4 py-3 text-sm text-destructive">{error}</p>
+        <p role="alert" className="px-4 py-3 text-nav text-destructive">{error}</p>
       ) : !data ? (
         <div className="space-y-2 px-4 py-3" aria-label="Loading">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-5 animate-pulse rounded bg-muted/70" />)}</div>
       ) : data.items.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-muted-foreground">Nothing is open for this customer on {data.as_of}.</p>
+        <p className="px-4 py-3 text-nav text-muted-foreground">Nothing is open for this customer on {data.as_of}.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-data">
             <thead>
               <tr>
                 <th className={`${TH} w-8`}><span className="sr-only">Show applications</span></th>
@@ -152,7 +152,7 @@ export function OpenItemsDetail({ tenantId, accountId, asOf, withAging = false }
                       <td className={`${TD} text-right`}>{money(i.amount)}</td>
                       <td className={`${TD} text-right text-muted-foreground`}>
                         {money(i.paid)}
-                        {i.applied.length > 0 && <span className="ml-1.5 text-xs">({i.applied.length})</span>}
+                        {i.applied.length > 0 && <span className="ml-1.5 text-data leading-4">({i.applied.length})</span>}
                       </td>
                       <td className={`${TD} text-right font-semibold ${i.open < 0 ? 'text-success' : ''}`}>{money(i.open)}</td>
                     </tr>
@@ -160,23 +160,23 @@ export function OpenItemsDetail({ tenantId, accountId, asOf, withAging = false }
                       <tr className="bg-muted/30">
                         <td />
                         <td colSpan={8} className="px-3 pb-3 pt-1">
-                          <p className="pb-1 text-xs font-medium text-muted-foreground">
+                          <p className="pb-1 text-data leading-4 font-medium text-muted-foreground">
                             {i.type === 'PMT' ? 'Applied to' : 'Paid by'}
                           </p>
-                          <table className="w-full text-sm">
+                          <table className="w-full text-data">
                             <tbody>
                               {i.applied.map((a, n) => (
                                 <Fragment key={n}>
                                   <tr className="border-t border-border/70">
-                                    <td className="whitespace-nowrap py-1 pr-3 font-medium">{a.number}</td>
-                                    <td className="py-1 pr-3">{TYPE_NAME[a.type] ?? a.type} of {money(a.amount)} dated {a.date}</td>
-                                    <td className="py-1 pr-3 text-muted-foreground">applied {a.applied_on}</td>
-                                    <td className="py-1 text-right font-medium tabular-nums">{money(a.applied)}</td>
+                                    <td className="whitespace-nowrap pr-3 font-medium">{a.number}</td>
+                                    <td className="pr-3">{TYPE_NAME[a.type] ?? a.type} of {money(a.amount)} dated {a.date}</td>
+                                    <td className="pr-3 text-muted-foreground">applied {a.applied_on}</td>
+                                    <td className="text-right font-medium tabular-nums">{money(a.applied)}</td>
                                   </tr>
                                   {a.covers.length > 0 && (
                                     <tr>
                                       <td />
-                                      <td colSpan={3} className="pb-1.5 text-xs text-muted-foreground">
+                                      <td colSpan={3} className="pb-1.5 text-data leading-4 text-muted-foreground">
                                         Also covered: {a.covers.map((c) => `${TYPE_NAME[c.type] ?? c.type} ${c.number} (${c.date}) ${money(c.applied)}`).join(' · ')}
                                       </td>
                                     </tr>

@@ -17,7 +17,7 @@ export default function AccountOrdersPage() {
           >
             My Orders
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">{myOrders.length} orders on your account</p>
+          <p className="text-nav text-muted-foreground mt-0.5">{myOrders.length} orders on your account</p>
         </div>
         <Button size="sm" className="gap-1.5">
           <Plus className="h-3.5 w-3.5" />
@@ -28,7 +28,7 @@ export default function AccountOrdersPage() {
       <Card className="border-border/60">
         <CardHeader className="pb-3">
           <CardTitle
-            className="text-base font-semibold"
+            className="text-title font-semibold"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
           >
             Order History

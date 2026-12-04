@@ -6,6 +6,7 @@ const config: Config = {
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './app/**/*.{js,ts,jsx,tsx,mdx}',
+    './lib/**/*.{ts,tsx}', // shared class strings (sidebar-styles.ts)
   ],
   theme: {
     extend: {
@@ -13,6 +14,15 @@ const config: Config = {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-conic':
           'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
+      },
+      // The four font sizes (guidelines §5); values live in globals.css (--fs-*). text-data and text-note set no line height (they
+      // inherit, as text-[10pt] did); text-nav and text-title keep text-sm's and text-base's line heights.
+      height: { row: 'var(--grid-row)' }, // grid data rows, h-row (globals.css --grid-row)
+      fontSize: {
+        note: 'var(--fs-note)',
+        data: 'var(--fs-data)',
+        nav: ['var(--fs-nav)', { lineHeight: '1.25rem' }],
+        title: ['var(--fs-title)', { lineHeight: '1.5rem' }],
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -46,6 +56,10 @@ const config: Config = {
         accent: {
           DEFAULT: 'hsl(var(--accent))',
           foreground: 'hsl(var(--accent-foreground))',
+        },
+        section: { // sidebar section header band (theme seeds 'section' / 'section-text')
+          DEFAULT: 'hsl(var(--section))',
+          foreground: 'hsl(var(--section-foreground))',
         },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',

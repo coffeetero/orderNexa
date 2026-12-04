@@ -34,7 +34,7 @@ type Form = { kind: 'address'; f: AddressForm } | { kind: 'note'; text: string }
 
 const PERSON_TYPES = ['PHONE', 'MOBILE', 'EMAIL', 'FAX', 'WEBSITE', 'OTHER'] as const;
 const TYPE_LABEL: Record<string, string> = { PHONE: 'Phone', MOBILE: 'Mobile', EMAIL: 'Email', FAX: 'Fax', WEBSITE: 'Website', OTHER: 'Other' };
-const box = 'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm leading-5 focus:outline-none focus:ring-1 focus:ring-ring';
+const box = 'w-full rounded-md border border-input bg-transparent px-3 py-2 text-data leading-5 focus:outline-none focus:ring-1 focus:ring-ring';
 const role = (a: { bill: boolean; ship: boolean }) => (a.bill && a.ship ? 'Billing & Shipping' : a.bill ? 'Billing' : a.ship ? 'Shipping' : 'Address');
 const streetCity = (t: string) => { const l = t.split('\n'); return l.length > 1 ? `${l[l.length - 2]}, ${l[l.length - 1]}` : l[0]; };
 const personName = (c: Contact) => [c.first_name, c.last_name].filter(Boolean).join(' ') || c.display_name || c.card_name;
@@ -237,14 +237,14 @@ export const CustomerContactRecords = forwardRef<CustomerContactsTabHandle, { te
     const Row = ({ s, title, sub, tag }: { s: Sel; title: string; sub: string; tag?: React.ReactNode }) => (
       <button type="button" onClick={() => choose(s)}
         className={cn('block w-full border-l-[3px] px-3 py-1.5 text-left', isSel(s) ? 'border-primary bg-primary/10' : 'border-transparent hover:bg-muted/60')}>
-        <span className="block truncate text-sm font-medium">{title}</span>
-        <span className="block truncate text-xs text-muted-foreground">{sub}</span>
+        <span className="block truncate text-nav font-medium">{title}</span>
+        <span className="block truncate text-data leading-4 text-muted-foreground">{sub}</span>
         {tag}
       </button>
     );
-    const status = (a: Address) => a.is_verified ? <span className="mt-0.5 inline-block rounded-full border border-success/40 px-1.5 text-[10.5px] font-semibold leading-4 text-success">Validated</span>
-      : a.suggested_address ? <span className="mt-0.5 inline-block rounded-full border border-warning/50 px-1.5 text-[10.5px] font-semibold leading-4 text-warning">Google suggests</span>
-      : (a.validation_status === 'NOT_FOUND' || (!a.validation_status && a.geocode_status === 'ZERO_RESULTS')) ? <span className="mt-0.5 inline-block rounded-full border border-warning/50 px-1.5 text-[10.5px] font-semibold leading-4 text-warning">Not found</span>
+    const status = (a: Address) => a.is_verified ? <span className="mt-0.5 inline-block rounded-full border border-success/40 px-1.5 text-note font-semibold leading-4 text-success">Validated</span>
+      : a.suggested_address ? <span className="mt-0.5 inline-block rounded-full border border-warning/50 px-1.5 text-note font-semibold leading-4 text-warning">Google suggests</span>
+      : (a.validation_status === 'NOT_FOUND' || (!a.validation_status && a.geocode_status === 'ZERO_RESULTS')) ? <span className="mt-0.5 inline-block rounded-full border border-warning/50 px-1.5 text-note font-semibold leading-4 text-warning">Not found</span>
       : null;
 
     const newItem = (s: Sel) => { if (dirty) { setMenu(false); ask('Discard the changes to this record?', 'Discard', () => open(s)); return; } open(s); };
@@ -271,19 +271,19 @@ export const CustomerContactRecords = forwardRef<CustomerContactsTabHandle, { te
         {/* list */}
         <nav aria-label="Contact records" className="border-b border-border/60 bg-muted/30 md:border-b-0 md:border-r">
           <div className="relative flex justify-end px-2.5 pt-2">
-            <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-xs" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-data leading-4" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               <Plus className="h-3.5 w-3.5" />New
             </Button>
             {menu && (
               <div role="menu" className="absolute right-2.5 top-10 z-10 flex min-w-[160px] flex-col rounded-md border border-border bg-popover p-1 shadow-md">
-                <button role="menuitem" type="button" className="rounded px-2.5 py-1.5 text-left text-sm hover:bg-muted" onClick={() => newItem({ kind: 'address', id: null })}>Address</button>
-                <button role="menuitem" type="button" className="rounded px-2.5 py-1.5 text-left text-sm hover:bg-muted" onClick={() => newItem({ kind: 'note', id: null })}>Note</button>
-                <button role="menuitem" type="button" className="rounded px-2.5 py-1.5 text-left text-sm hover:bg-muted" onClick={() => newItem({ kind: 'person', id: null })}>Contact Person</button>
+                <button role="menuitem" type="button" className="rounded px-2.5 py-1.5 text-left text-nav hover:bg-muted" onClick={() => newItem({ kind: 'address', id: null })}>Address</button>
+                <button role="menuitem" type="button" className="rounded px-2.5 py-1.5 text-left text-nav hover:bg-muted" onClick={() => newItem({ kind: 'note', id: null })}>Note</button>
+                <button role="menuitem" type="button" className="rounded px-2.5 py-1.5 text-left text-nav hover:bg-muted" onClick={() => newItem({ kind: 'person', id: null })}>Contact Person</button>
               </div>
             )}
           </div>
-          <p className="border-b border-border/60 px-3 py-1.5 text-sm font-bold">Contact Record</p>
-          {!addr ? <p className="px-3 py-2 text-xs text-muted-foreground">Loading…</p> : (
+          <p className="border-b border-border/60 px-3 py-1.5 text-nav font-bold">Contact Record</p>
+          {!addr ? <p className="px-3 py-2 text-data leading-4 text-muted-foreground">Loading…</p> : (
             <>
               {addr.addresses.map((a) => (
                 <Row key={`a${a.contact_point_id}`} s={{ kind: 'address', id: a.contact_point_id }} title={role(a)}
@@ -292,25 +292,25 @@ export const CustomerContactRecords = forwardRef<CustomerContactsTabHandle, { te
               {notes.map((n) => <Row key={`n${n.note_id}`} s={{ kind: 'note', id: n.note_id }} title="Note" sub={n.note_text} />)}
               {legacy.map(({ c, p }) => <Row key={`l${p.contact_point_id}`} s={{ kind: 'legacy', contactId: c.contact_id, pointId: p.contact_point_id! }} title="Note (old system)" sub={p.value.replace(/\s*\n\s*/g, ' / ')} />)}
               {people.map((c) => <Row key={`p${c.contact_id}`} s={{ kind: 'person', id: c.contact_id }} title="Contact Person" sub={[personName(c), c.job_title].filter(Boolean).join(' · ')} />)}
-              {!addr.addresses.length && !notes.length && !legacy.length && !people.length && <p className="px-3 py-2 text-xs text-muted-foreground">No records yet. Use New to add one.</p>}
+              {!addr.addresses.length && !notes.length && !legacy.length && !people.length && <p className="px-3 py-2 text-data leading-4 text-muted-foreground">No records yet. Use New to add one.</p>}
             </>
           )}
         </nav>
 
         {/* card */}
         <section aria-live="polite" className="flex min-w-0 flex-col">
-          {!sel || !form ? <p className="p-4 text-sm text-muted-foreground">Select a record, or use New to add one.</p> : (
+          {!sel || !form ? <p className="p-4 text-nav text-muted-foreground">Select a record, or use New to add one.</p> : (
             <>
               <div className="flex min-h-[44px] flex-wrap items-center gap-2 border-b border-border/60 px-3 py-1.5">
-                <h2 className="text-sm font-semibold">
+                <h2 className="text-nav font-semibold">
                   {form.kind === 'address' ? (isNew ? 'New address' : role(form.f)) : form.kind === 'person' ? 'Contact Person' : form.kind === 'legacy' ? 'Note (old system)' : 'Note'}
                 </h2>
-                {form.kind === 'address' && readOnly && <span className="rounded-full border border-info/40 px-2 text-xs font-medium leading-5 text-info">From account · {addr?.inherited_from?.customer_name}</span>}
+                {form.kind === 'address' && readOnly && <span className="rounded-full border border-info/40 px-2 text-note font-medium leading-5 text-info">From account · {addr?.inherited_from?.customer_name}</span>}
                 <div className="flex-1" />
                 {!(form.kind === 'address' && readOnly && !isNew) && (
                   <>
                     {!isNew && (
-                      <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 text-xs" disabled={busy || (!!selAddr && (selAddr.bill || selAddr.ship))}
+                      <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 text-data leading-4" disabled={busy || (!!selAddr && (selAddr.bill || selAddr.ship))}
                         title={selAddr && (selAddr.bill || selAddr.ship) ? 'Move Billing and Shipping to another address first' : 'Remove'} onClick={remove}>
                         <Trash2 className="h-3.5 w-3.5" />Remove
                       </Button>
@@ -329,25 +329,25 @@ export const CustomerContactRecords = forwardRef<CustomerContactsTabHandle, { te
                   return (
                     <>
                       {readOnly && !isNew && (
-                        <p className="flex items-start gap-2 rounded-md bg-info-soft/40 px-2.5 py-2 text-sm text-info"><Info className="mt-0.5 h-4 w-4 shrink-0" />
+                        <p className="flex items-start gap-2 rounded-md bg-info-soft/40 px-2.5 py-2 text-nav text-info"><Info className="mt-0.5 h-4 w-4 shrink-0" />
                           <span>This customer has no addresses of its own, so it uses its account&apos;s. Use New › Address to bill or deliver it separately.</span></p>
                       )}
                       {addr?.missing_ship && !readOnly && (
-                        <p className="flex items-start gap-2 rounded-md bg-warning-soft/40 px-2.5 py-2 text-sm text-warning"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <p className="flex items-start gap-2 rounded-md bg-warning-soft/40 px-2.5 py-2 text-nav text-warning"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                           <span><b className="text-foreground">No Shipping address.</b> This customer is delivered; tick Shipping Address on one address. Until then deliveries use the Billing address. Confirm against the old system.</span></p>
                       )}
-                      {addr?.pickup && <p className="flex items-start gap-2 text-sm text-info"><Info className="mt-0.5 h-4 w-4 shrink-0" /><span>Pickup customer: only a Billing address is needed.</span></p>}
+                      {addr?.pickup && <p className="flex items-start gap-2 text-nav text-info"><Info className="mt-0.5 h-4 w-4 shrink-0" /><span>Pickup customer: only a Billing address is needed.</span></p>}
                       <div className="grid grid-cols-1 items-start gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,460px)_auto]">
                         <div className="overflow-hidden rounded-md border border-input">
                           <textarea rows={5} aria-label="Address" readOnly={ro} value={f.address} onChange={(e) => setF({ address: e.target.value })}
-                            placeholder={'Name or attention (optional)\nStreet\nCity, ST ZIP'} className="block w-full resize-none bg-transparent px-3 py-2 text-sm leading-5 focus:outline-none" />
+                            placeholder={'Name or attention (optional)\nStreet\nCity, ST ZIP'} className="block w-full resize-none bg-transparent px-3 py-2 text-nav leading-5 focus:outline-none" />
                           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start border-t border-border/60">
-                            <label htmlFor="addr-ins" className="pl-3 pt-2 text-sm font-semibold text-muted-foreground">Instructions:</label>
+                            <label htmlFor="addr-ins" className="pl-3 pt-2 text-nav font-semibold text-muted-foreground">Instructions:</label>
                             <textarea id="addr-ins" rows={2} readOnly={ro} value={f.instructions} onChange={(e) => setF({ instructions: e.target.value })}
-                              placeholder="e.g. Delivery entrance on 55th St" className="block w-full resize-none bg-transparent px-2 py-2 text-sm leading-5 focus:outline-none" />
+                              placeholder="e.g. Delivery entrance on 55th St" className="block w-full resize-none bg-transparent px-2 py-2 text-nav leading-5 focus:outline-none" />
                           </div>
                         </div>
-                        <div className="flex flex-col gap-2.5 pt-1 text-sm">
+                        <div className="flex flex-col gap-2.5 pt-1 text-nav">
                           <label className={cn('flex items-center gap-2', ro && 'text-muted-foreground')}>
                             <input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" disabled={ro} checked={f.bill} onChange={(e) => setF({ bill: e.target.checked })} />Billing Address
                           </label>
@@ -367,9 +367,9 @@ export const CustomerContactRecords = forwardRef<CustomerContactsTabHandle, { te
                       </div>
                       {selAddr?.suggested_address && !ro && (
                         <div className="grid grid-cols-1 items-start gap-x-4 gap-y-2 rounded-md border border-warning/30 bg-warning-soft/40 px-2.5 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-                          <div><p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Typed</p><p className="whitespace-pre-line text-sm leading-5">{selAddr.address}</p></div>
-                          <div><p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Google suggests</p>
-                            <p className="text-sm leading-5">{selAddr.suggested_address.split('\n').map((l, i) => (
+                          <div><p className="text-note font-semibold uppercase tracking-wider text-muted-foreground">Typed</p><p className="whitespace-pre-line text-nav leading-5">{selAddr.address}</p></div>
+                          <div><p className="text-note font-semibold uppercase tracking-wider text-muted-foreground">Google suggests</p>
+                            <p className="text-nav leading-5">{selAddr.suggested_address.split('\n').map((l, i) => (
                               <span key={i} className="block">{changed.has(i) ? <mark className="rounded-sm bg-warning/25 px-0.5 text-inherit">{l}</mark> : l}</span>))}</p></div>
                           <div className="flex gap-1.5">
                             <Button type="button" size="sm" className="h-7" disabled={busy || dirty} onClick={() => addressAction(selAddr.contact_point_id, 'ACCEPT')}>Accept</Button>
@@ -378,10 +378,10 @@ export const CustomerContactRecords = forwardRef<CustomerContactsTabHandle, { te
                         </div>
                       )}
                       {selAddr && !selAddr.is_verified && !selAddr.suggested_address && (selAddr.validation_status === 'NOT_FOUND' || (!selAddr.validation_status && selAddr.geocode_status === 'ZERO_RESULTS')) && (
-                        <p className="flex items-start gap-2 rounded-md bg-warning-soft/40 px-2.5 py-2 text-sm text-warning"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <p className="flex items-start gap-2 rounded-md bg-warning-soft/40 px-2.5 py-2 text-nav text-warning"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                           <span>Google can&apos;t find this address. Correct it, or tick Validated if the drivers know it.</span></p>
                       )}
-                      <p className="text-xs text-muted-foreground">Name or attention lines first, then the street, then city, state and ZIP; Google checks the last two. Instructions belong to this address and, when it is the Shipping address, print at the bottom of the invoice.</p>
+                      <p className="text-data leading-4 text-muted-foreground">Name or attention lines first, then the street, then city, state and ZIP; Google checks the last two. Instructions belong to this address and, when it is the Shipping address, print at the bottom of the invoice.</p>
                     </>
                   );
                 })()}
@@ -390,7 +390,7 @@ export const CustomerContactRecords = forwardRef<CustomerContactsTabHandle, { te
                   <>
                     <textarea rows={6} aria-label="Note" value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })}
                       placeholder="e.g. Call James to come to the door." className={box} />
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-data leading-4 text-muted-foreground">
                       {form.kind === 'legacy' ? 'Imported from the old system: move what matters to a Contact Person, then remove it.'
                         : sel.kind === 'note' && sel.id ? (() => { const n = notes.find((x) => x.note_id === sel.id); return n ? `Added by ${n.author_name} · ${new Date(n.created_at).toLocaleDateString()}` : ''; })()
                         : 'Also listed on the Notes tab.'}
@@ -405,16 +405,16 @@ export const CustomerContactRecords = forwardRef<CustomerContactsTabHandle, { te
                   return (
                     <>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <label className="text-xs font-semibold text-muted-foreground">First name<Input className="mt-1 h-8" value={f.first_name} onChange={(e) => setF({ first_name: e.target.value })} /></label>
-                        <label className="text-xs font-semibold text-muted-foreground">Last name<Input className="mt-1 h-8" value={f.last_name} onChange={(e) => setF({ last_name: e.target.value })} /></label>
-                        <label className="text-xs font-semibold text-muted-foreground sm:col-span-2">Role / title<Input className="mt-1 h-8" value={f.job_title} onChange={(e) => setF({ job_title: e.target.value })} placeholder="e.g. Accounts Payable" /></label>
+                        <label className="text-data leading-4 font-semibold text-muted-foreground">First name<Input className="mt-1 h-8" value={f.first_name} onChange={(e) => setF({ first_name: e.target.value })} /></label>
+                        <label className="text-data leading-4 font-semibold text-muted-foreground">Last name<Input className="mt-1 h-8" value={f.last_name} onChange={(e) => setF({ last_name: e.target.value })} /></label>
+                        <label className="text-data leading-4 font-semibold text-muted-foreground sm:col-span-2">Role / title<Input className="mt-1 h-8" value={f.job_title} onChange={(e) => setF({ job_title: e.target.value })} placeholder="e.g. Accounts Payable" /></label>
                       </div>
                       <div className="flex flex-col gap-1.5">
-                        <span className="text-xs font-semibold text-muted-foreground">Phone, email…</span>
+                        <span className="text-data leading-4 font-semibold text-muted-foreground">Phone, email…</span>
                         {f.points.map((p, i) => (
                           <div key={i}>
                           <div className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[110px_minmax(0,50%)_auto]">
-                            <select aria-label="Type" value={p.type} onChange={(e) => setPt(i, { type: e.target.value })} className="h-8 rounded-md border border-input bg-transparent px-2 text-sm">
+                            <select aria-label="Type" value={p.type} onChange={(e) => setPt(i, { type: e.target.value })} className="h-8 rounded-md border border-input bg-transparent px-2 text-data">
                               {PERSON_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
                             </select>
                             <Input className="h-8" aria-label={TYPE_LABEL[p.type] ?? 'Value'} value={p.value} onChange={(e) => setPt(i, { value: e.target.value })} />
@@ -422,18 +422,18 @@ export const CustomerContactRecords = forwardRef<CustomerContactsTabHandle, { te
                           </div>
                           {/* email orders (backlog 20): only approved addresses may send orders by email */}
                           {p.type === 'EMAIL' && (
-                            <label className="ml-[118px] mt-1 flex w-fit cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                            <label className="ml-[118px] mt-1 flex w-fit cursor-pointer items-center gap-1.5 text-data leading-4 text-muted-foreground">
                               <input type="checkbox" className="h-3.5 w-3.5 accent-[hsl(var(--primary))]" checked={!!p.can_send_orders} onChange={(e) => setPt(i, { can_send_orders: e.target.checked })} />
                               Approved to send orders by email
                             </label>
                           )}
                           </div>
                         ))}
-                        <div><Button type="button" variant="ghost" size="sm" className="h-7 gap-1 text-xs"
+                        <div><Button type="button" variant="ghost" size="sm" className="h-7 gap-1 text-data leading-4"
                           onClick={() => setF({ points: [...f.points, { contact_point_id: null, type: 'PHONE', value: '', label: '', sequence: f.points.length + 1, is_primary: false }] })}>
                           <Plus className="h-3.5 w-3.5" />Add phone or email</Button></div>
                       </div>
-                      <p className="text-xs text-muted-foreground">Also shown in Organizer › Contacts, marked Customer.</p>
+                      <p className="text-data leading-4 text-muted-foreground">Also shown in Organizer › Contacts, marked Customer.</p>
                     </>
                   );
                 })()}

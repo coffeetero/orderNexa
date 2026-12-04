@@ -65,18 +65,18 @@ function AcceptForm() {
   }
 
   if (!tokenHash) {
-    return <p className="text-sm text-muted-foreground">This link is incomplete. Open it again from your email.</p>;
+    return <p className="text-nav text-muted-foreground">This link is incomplete. Open it again from your email.</p>;
   }
   if (linkEmail === null) {
     return (
       <div className="space-y-4 text-center">
-        <p role="alert" className="text-sm">
+        <p role="alert" className="text-nav">
           This link has expired or was already used.{' '}
           {type === 'invite'
             ? "If you've already set your password, sign in. Otherwise ask the person who invited you to send a new invite."
             : "If you've already chosen a new password, sign in. Otherwise ask for a new link."}
         </p>
-        <div className="flex justify-center gap-4 text-sm">
+        <div className="flex justify-center gap-4 text-nav">
           <Link href="/login" className="font-medium text-primary hover:underline">Sign in</Link>
           <Link href="/forgot-password" className="text-muted-foreground hover:text-foreground">Forgot password</Link>
         </div>
@@ -85,7 +85,7 @@ function AcceptForm() {
   }
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div className="min-h-[40px] text-center text-sm text-muted-foreground" aria-live="polite">
+      <div className="min-h-[40px] text-center text-nav text-muted-foreground" aria-live="polite">
         {linkEmail === undefined ? 'Checking your link…' : linkEmail ? (
           <>{type === 'invite' ? 'Choosing the password for' : 'New password for'}<br /><span className="font-medium text-foreground break-all">{linkEmail}</span></>
         ) : null}
@@ -103,9 +103,9 @@ function AcceptForm() {
         <Label htmlFor="confirm">Confirm password</Label>
         <Input id="confirm" type={show ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
       </div>
-      {error && <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div>}
+      {error && <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-data leading-4 text-destructive">{error}</div>}
       <Button type="submit" className="h-10 w-full" disabled={busy}>{busy ? 'Saving…' : type === 'invite' ? 'Set password and continue' : 'Save new password'}</Button>
-      <p className="text-center text-xs text-muted-foreground"><Link href="/login" className="hover:text-foreground">Back to sign in</Link></p>
+      <p className="text-center text-data leading-4 text-muted-foreground"><Link href="/login" className="hover:text-foreground">Back to sign in</Link></p>
     </form>
   );
 }

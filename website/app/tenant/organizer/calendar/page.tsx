@@ -10,7 +10,7 @@ export default async function CalendarPage() {
   await requireArea('organizer.calendar');
   const tenantId = await getCurrentTenantId();
   if (tenantId === null) {
-    return <div className="p-6 text-sm text-muted-foreground">No company found for this user.</div>;
+    return <div className="p-6 text-nav text-muted-foreground">No company found for this user.</div>;
   }
   return <CalendarApp tenantId={tenantId} />;
 }

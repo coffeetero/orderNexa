@@ -26,10 +26,10 @@ const num = (s: string) => { const v = Number.parseFloat(s.replace(/[$,\s]/g, ''
 const cents = (v: number) => Math.round(v * 100);
 const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
 const localToday = () => new Date().toLocaleDateString('en-CA');
-const IN = 'h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const LAB = 'bps-label mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
-const TH = 'h-8 whitespace-nowrap bg-muted/50 px-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
-const TD = 'whitespace-nowrap px-2.5 py-1.5';
+const IN = 'h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-data focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const LAB = 'bps-label mb-1 block text-note font-semibold uppercase tracking-wider text-muted-foreground';
+const TH = 'h-8 whitespace-nowrap bg-muted/50 px-2.5 text-left text-note font-semibold uppercase tracking-wider text-muted-foreground';
+const TD = 'whitespace-nowrap px-2.5';
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -176,15 +176,15 @@ export function EnterPayments({ tenantId }: { tenantId: number }) {
   return (
     <div className="space-y-3 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-lg font-semibold tracking-tight">Enter Payments</h1>
-        <span className="text-sm text-muted-foreground">Financials › Cash</span>
+        <h1 className="text-title font-semibold tracking-tight">Enter Payments</h1>
+        <span className="text-nav text-muted-foreground">Financials › Cash</span>
         <span className="flex-1" />
         <Button variant="outline" size="sm" onClick={() => { setMsg(null); reset(true); }} disabled={busy || !dirty}>Cancel</Button>
         <Button size="sm" onClick={() => void save()} disabled={busy || customerId === null || left < 0 || (lines.size === 0 && num(amount) === 0)}>{busy ? 'Saving…' : 'Save payment'}</Button>
       </div>
 
       {msg && (
-        <div role={msg.tone === 'error' ? 'alert' : 'status'} className={`flex flex-wrap items-center gap-3 rounded-md border px-3 py-2 text-sm ${msg.tone === 'error' ? 'border-destructive/30 bg-destructive/10 text-destructive' : msg.tone === 'ask' ? 'border-warning/40 bg-warning-soft' : 'border-success/30 bg-success-soft text-success'}`}>
+        <div role={msg.tone === 'error' ? 'alert' : 'status'} className={`flex flex-wrap items-center gap-3 rounded-md border px-3 py-2 text-nav ${msg.tone === 'error' ? 'border-destructive/30 bg-destructive/10 text-destructive' : msg.tone === 'ask' ? 'border-warning/40 bg-warning-soft' : 'border-success/30 bg-success-soft text-success'}`}>
           <span className="min-w-0 flex-1">{msg.text}</span>
           {msg.confirm && (
             <span className="flex gap-2">
@@ -228,7 +228,7 @@ export function EnterPayments({ tenantId }: { tenantId: number }) {
           </div>
           <div>
             <span className={LAB}>Check balance</span>
-            <div className={`bps-hi flex h-9 items-center justify-end rounded-md border px-3 text-base font-semibold tabular-nums ${balTone}`} aria-live="polite">{money(left)}</div>
+            <div className={`bps-hi flex h-9 items-center justify-end rounded-md border px-3 text-title font-semibold tabular-nums ${balTone}`} aria-live="polite">{money(left)}</div>
           </div>
         </div>
 
@@ -264,18 +264,18 @@ export function EnterPayments({ tenantId }: { tenantId: number }) {
 
       <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-card shadow-sm">
         <div className="flex min-h-[40px] items-center justify-between gap-3 border-b border-border px-3 py-1.5">
-          <h2 className="text-sm font-semibold">{customer ? `Open transactions · ${customer.customer_name}` : 'Open transactions'}</h2>
-          {rows && <span className="text-xs text-muted-foreground">{rows.filter((r) => Math.abs(balanceOf(r)) > 0.004).length} still open after this payment</span>}
+          <h2 className="text-nav font-semibold">{customer ? `Open transactions · ${customer.customer_name}` : 'Open transactions'}</h2>
+          {rows && <span className="text-data leading-4 text-muted-foreground">{rows.filter((r) => Math.abs(balanceOf(r)) > 0.004).length} still open after this payment</span>}
         </div>
         {customerId === null ? (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">Choose a customer to see what they owe.</p>
+          <p className="px-4 py-6 text-center text-nav text-muted-foreground">Choose a customer to see what they owe.</p>
         ) : rows === null ? (
           <div className="space-y-2 px-4 py-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-5 animate-pulse rounded bg-muted/70" />)}</div>
         ) : rows.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">Nothing open for this customer. A payment stays on account as unapplied cash.</p>
+          <p className="px-4 py-6 text-center text-nav text-muted-foreground">Nothing open for this customer. A payment stays on account as unapplied cash.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-data">
               <thead><tr>
                 <th className={TH}>Date</th><th className={TH}>Type</th><th className={TH}>Number</th><th className={`${TH} text-right`}>Amount</th>
                 <th className={`${TH} text-right`}>Returns</th><th className={`${TH} text-right`}>Payment</th><th className={`${TH} text-right`}>Allowance</th>
@@ -288,7 +288,7 @@ export function EnterPayments({ tenantId }: { tenantId: number }) {
                     <tr key={r.key} data-i={i} onClick={() => { pick(i); setTimeout(toPayment, 0); }}
                       className={`cursor-pointer border-t border-border ${i === sel ? 'bps-sel ' : ''}${i === sel ? 'bg-accent font-medium text-accent-foreground shadow-[inset_3px_0_0_hsl(var(--primary))]' : 'hover:bg-muted/40'} ${done && i !== sel ? 'text-muted-foreground' : ''}`}>
                       <td className={`${TD} text-muted-foreground`}>{shortDate(r.date)}</td>
-                      <td className={TD}><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${r.type === 'CM' || r.type === 'PMT' ? 'bg-info-soft text-info' : 'bg-muted text-muted-foreground'}`}>{r.type}</span></td>
+                      <td className={TD}><span className={`rounded px-1.5 py-0.5 text-note font-semibold ${r.type === 'CM' || r.type === 'PMT' ? 'bg-info-soft text-info' : 'bg-muted text-muted-foreground'}`}>{r.type}</span></td>
                       <td className={TD}>{r.number}</td>
                       <td className={`${TD} text-right tabular-nums ${r.amount < 0 ? 'text-info' : ''}`}>{money(r.amount)}</td>
                       <td className={`${TD} text-right tabular-nums text-muted-foreground`}>{r.returns ? money(-r.returns) : '—'}</td>
@@ -314,7 +314,7 @@ export function EnterPayments({ tenantId }: { tenantId: number }) {
           </div>
         )}
         {rows && rows.length > 0 && (
-          <p className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+          <p className="border-t border-border px-3 py-1.5 text-data leading-4 text-muted-foreground">
             {left === 0 ? 'Check fully applied.' : left > 0 ? `${money(left)} left to apply.` : `Applied ${money(-left)} more than the check. Reduce a payment.`}
             {' '}↑ ↓ pick · Enter / Tab to Payment · Enter applies{rows.some((r) => r.priorAllowance) ? ' · * allowance already on the invoice' : ''}
           </p>

@@ -34,10 +34,10 @@ const money = (v: number) => `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('
 const qtyText = (v: number) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 });
 const localToday = () => new Date().toLocaleDateString('en-CA');
 const shortDate = (d: string | null) => (d ? new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : '');
-const IN = 'h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const LAB = 'bps-label mb-1 block text-xs font-semibold text-muted-foreground';
-const TH = 'h-8 whitespace-nowrap bg-muted/50 px-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
-const TD = 'whitespace-nowrap px-2.5 py-1.5';
+const IN = 'h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-data focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const LAB = 'bps-label mb-1 block text-data leading-4 font-semibold text-muted-foreground';
+const TH = 'h-8 whitespace-nowrap bg-muted/50 px-2.5 text-left text-note font-semibold uppercase tracking-wider text-muted-foreground';
+const TD = 'whitespace-nowrap px-2.5';
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -254,8 +254,8 @@ export function CreditEntry({ tenantId }: { tenantId: number }) {
   return (
     <div className="space-y-3 p-2 sm:p-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 className="text-lg font-semibold">Enter Credits</h1>
-        <span className="text-sm text-muted-foreground">Financials › Adjustments</span>
+        <h1 className="text-title font-semibold">Enter Credits</h1>
+        <span className="text-nav text-muted-foreground">Financials › Adjustments</span>
       </div>
 
       <section className="rounded-lg border border-border bg-card shadow-sm">
@@ -304,18 +304,18 @@ export function CreditEntry({ tenantId }: { tenantId: number }) {
             </select>
           </div>
         </div>
-        {error && <p role="alert" className="px-3 pb-3 text-sm text-destructive">{error}</p>}
-        {message && <p role="status" className="px-3 pb-3 text-sm text-success">{message}</p>}
+        {error && <p role="alert" className="px-3 pb-3 text-nav text-destructive">{error}</p>}
+        {message && <p role="status" className="px-3 pb-3 text-nav text-success">{message}</p>}
       </section>
 
       {matches && (
         <section className="rounded-lg border border-border bg-card shadow-sm">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-3 py-2">
-            <h2 className="text-sm font-semibold">{matches.length} orders match {findQ.trim()}</h2>
-            <span className="text-sm text-muted-foreground">Click one to open it</span>
+            <h2 className="text-nav font-semibold">{matches.length} orders match {findQ.trim()}</h2>
+            <span className="text-nav text-muted-foreground">Click one to open it</span>
           </div>
           <div className="max-h-[17rem] overflow-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-data">
               <thead className="sticky top-0 z-[1] bg-card"><tr>
                 <th className={TH}>Order No.</th><th className={TH}>Dept/Event</th><th className={TH}>Customer</th>
                 <th className={TH}>Production Date</th><th className={TH}>Time</th><th className={TH}>Invoice</th><th className={TH}>PO</th>
@@ -341,18 +341,18 @@ export function CreditEntry({ tenantId }: { tenantId: number }) {
       {orders !== null && (
         <section className="rounded-lg border border-border bg-card shadow-sm">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-3 py-2">
-            <h2 className="text-sm font-semibold">Orders for {customer?.customer_name} · {dateLabel} {codeLabel}</h2>
-            {orders.length > 0 && <span className="text-sm text-muted-foreground">↑ ↓ or click to pick</span>}
+            <h2 className="text-nav font-semibold">Orders for {customer?.customer_name} · {dateLabel} {codeLabel}</h2>
+            {orders.length > 0 && <span className="text-nav text-muted-foreground">↑ ↓ or click to pick</span>}
             <span className="flex-1" />
             <Button variant="outline" size="sm" onClick={clearAll} disabled={busy}>Clear</Button>
             <Button variant="outline" size="sm" onClick={cancel} disabled={busy}>Cancel</Button>
             <Button size="sm" onClick={() => void save()} disabled={busy || typed.length === 0 || anyOver}>{busy ? 'Saving…' : 'Save'}</Button>
           </div>
           {orders.length === 0 ? (
-            <p className="px-3 py-3 text-sm text-muted-foreground">No orders for this customer, date and time.</p>
+            <p className="px-3 py-3 text-nav text-muted-foreground">No orders for this customer, date and time.</p>
           ) : (
             <div className="max-h-[17rem] overflow-auto" tabIndex={0} onKeyDown={onListKey} role="listbox" aria-label="Orders">
-              <table className="w-full text-sm">
+              <table className="w-full text-data">
                 <thead className="sticky top-0 z-[1] bg-card"><tr>
                   <th className={`${TH} text-center`}>Date</th><th className={`${TH} text-center`}>Order No.</th><th className={TH}>Dept/Event</th><th className={TH}>PO Number</th>
                   <th className={`${TH} text-right`}>Amount</th><th className={`${TH} text-center`}>Invoice No.</th><th className={TH}>Status</th>
@@ -375,7 +375,7 @@ export function CreditEntry({ tenantId }: { tenantId: number }) {
                         <td className={`${TD} text-right tabular-nums`}>{money(o.amount)}</td>
                         <td className={`${TD} text-center`}>{o.invoice_number ?? ''}</td>
                         <td className={TD}>
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 text-xs font-medium">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 text-note leading-4 font-medium">
                             <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />{st.text}
                           </span>
                         </td>
@@ -392,14 +392,14 @@ export function CreditEntry({ tenantId }: { tenantId: number }) {
       {selected && (
         <section className="rounded-lg border border-border bg-card shadow-sm">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-3 py-2">
-            <h2 className="text-sm font-semibold">Order Detail</h2>
-            <span className="text-sm text-muted-foreground">
+            <h2 className="text-nav font-semibold">Order Detail</h2>
+            <span className="text-nav text-muted-foreground">
               Order <b className="font-semibold text-foreground">{selected.order_number}</b>
               {selected.department_event ? ` · ${selected.department_event}` : ''} · Invoice No. <b className="font-semibold text-foreground">{selected.invoice_number}</b>
             </span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-data">
               <thead><tr>
                 <th className={TH}>Item name</th><th className={`${TH} text-center`}>Qty</th><th className={`${TH} text-right`}>Price</th>
                 <th className={`${TH} text-right`}>Extended</th><th className={`${TH} text-center`}>Credited Qty</th><th className={`${TH} text-right`}>Credit Qty</th><th className={`${TH} text-right`}>Credit Amt</th>
@@ -421,7 +421,7 @@ export function CreditEntry({ tenantId }: { tenantId: number }) {
                           type="number" min={0} max={l.remaining_quantity} step="any" inputMode="decimal"
                           aria-invalid={overLimit(l)}
                           title={`Up to ${qtyText(l.remaining_quantity)}`}
-                          className={`bps-entry ml-auto block h-8 w-24 rounded-md border bg-background px-2 text-right text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 ${overLimit(l) ? 'border-destructive text-destructive focus-visible:ring-destructive' : 'border-input focus-visible:ring-ring'}`}
+                          className={`bps-entry ml-auto block h-8 w-24 rounded-md border bg-background px-2 text-right text-data tabular-nums focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 ${overLimit(l) ? 'border-destructive text-destructive focus-visible:ring-destructive' : 'border-input focus-visible:ring-ring'}`}
                           aria-label={`Credit quantity for ${l.item_description ?? 'line'}`}
                           disabled={l.remaining_quantity <= 0}
                           value={qty[l.ar_transaction_line_id] ?? ''}
@@ -430,7 +430,7 @@ export function CreditEntry({ tenantId }: { tenantId: number }) {
                         />
                       </td>
                       <td className={`${TD} text-right font-semibold tabular-nums text-destructive`}>
-                        {overLimit(l) ? <span className="text-xs font-medium">Only {qtyText(l.remaining_quantity)} left</span> : c ? money(-c) : ''}
+                        {overLimit(l) ? <span className="text-data leading-4 font-medium">Only {qtyText(l.remaining_quantity)} left</span> : c ? money(-c) : ''}
                       </td>
                     </tr>
                   );

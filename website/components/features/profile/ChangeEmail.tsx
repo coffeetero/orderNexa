@@ -43,8 +43,8 @@ export function ChangeEmail() {
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium">Sign-in email</p>
-            <p className="break-all text-sm text-muted-foreground">{current ?? '…'}</p>
+            <p className="text-nav font-medium">Sign-in email</p>
+            <p className="break-all text-nav text-muted-foreground">{current ?? '…'}</p>
           </div>
           {!editing && <Button size="sm" variant="outline" onClick={() => { setEditing(true); setMessage(null); }} disabled={!current}>Change email</Button>}
         </div>
@@ -60,12 +60,12 @@ export function ChangeEmail() {
         )}
         {editing && (
           <div className="rounded-md border border-info/30 bg-info-soft px-3 py-2">
-            <p className="text-base font-semibold text-foreground">Your password stays the same.</p>
-            <p className="text-xs text-muted-foreground">Only the address you sign in with changes. Your roles and companies stay the same, and your current address gets a notice once the change is made.</p>
+            <p className="text-title font-semibold text-foreground">Your password stays the same.</p>
+            <p className="text-data leading-4 text-muted-foreground">Only the address you sign in with changes. Your roles and companies stay the same, and your current address gets a notice once the change is made.</p>
           </div>
         )}
         {message && (
-          <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>
+          <p role="status" className={`text-nav ${message.error ? 'text-destructive' : 'text-foreground'}`}>
             {message.text}{message.link && <> <a href={message.link} className="break-all text-primary underline">{message.link}</a></>}
           </p>
         )}

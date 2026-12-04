@@ -66,11 +66,11 @@ export function RouteDialog({ tenantId, route, staff, canDelete, onClose, onSave
           </div>
           <div><label className={LAB} htmlFor="rd-start">Start time</label><input id="rd-start" className={IN} type="time" value={f.start_time} onChange={(e) => set('start_time', e.target.value)} /></div>
           <div className="col-span-2"><label className={LAB} htmlFor="rd-notes">Notes</label><textarea id="rd-notes" className={`${IN} h-16 py-1.5`} maxLength={2000} value={f.notes} onChange={(e) => set('notes', e.target.value)} /></div>
-          <label className="col-span-2 flex items-center gap-2 text-sm">
+          <label className="col-span-2 flex items-center gap-2 text-nav">
             <input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={f.is_active} onChange={(e) => set('is_active', e.target.checked)} />
-            Active <span className="text-xs text-muted-foreground">(stops on an inactive route are not used when a run is processed)</span>
+            Active <span className="text-data leading-4 text-muted-foreground">(stops on an inactive route are not used when a run is processed)</span>
           </label>
-          {error && <p role="alert" className="col-span-2 text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="col-span-2 text-nav text-destructive">{error}</p>}
           <DialogFooter className="col-span-2 gap-2 sm:space-x-0">
             {route && canDelete && <Button type="button" variant="outline" className="mr-auto text-destructive" disabled={busy} onClick={() => setConfirmDelete(true)}>Delete route</Button>}
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -130,7 +130,7 @@ export function CopyDayDialog({ tenantId, route, dow, code, codes, onClose, onDo
           <DialogTitle>Copy {DAY_SHORT[dow]} {label(code)} stops of {route.route_code} · {route.route_name}</DialogTitle>
           <DialogDescription>Windows and driver notes come along.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3 text-nav">
           <fieldset>
             <legend className={LAB}>To days</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -156,8 +156,8 @@ export function CopyDayDialog({ tenantId, route, dow, code, codes, onClose, onDo
             <label className="flex items-center gap-2"><input type="radio" name="copy-mode" checked={mode === 'REPLACE'} onChange={() => setMode('REPLACE')} />Replace: those days get exactly these stops</label>
             <label className="flex items-center gap-2"><input type="radio" name="copy-mode" checked={mode === 'MERGE'} onChange={() => setMode('MERGE')} />Merge: keep their stops, add the missing ones at the end</label>
           </fieldset>
-          <p className="text-xs text-muted-foreground">A ship-to already on another route on a target day is skipped and listed afterwards.</p>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <p className="text-data leading-4 text-muted-foreground">A ship-to already on another route on a target day is skipped and listed afterwards.</p>
+          {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
         </div>
         <DialogFooter className="gap-2 sm:space-x-0">
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -225,7 +225,7 @@ export function DateChangesDialog({ tenantId, route, routes, code, codes, custom
           <DialogTitle>Date changes</DialogTitle>
           <DialogDescription>One-off changes for a single delivery date (a holiday, a closed customer, an extra drop). Process run and that date&apos;s route sheet use them.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3 text-nav">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-[170px_150px_1fr]">
             <div><label className={LAB} htmlFor="dc-date">Delivery date</label><input id="dc-date" type="date" className={IN} value={date} onChange={(e) => setDate(e.target.value)} /></div>
             <div>
@@ -234,10 +234,10 @@ export function DateChangesDialog({ tenantId, route, routes, code, codes, custom
                 {codes.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
               </select>
             </div>
-            <p className="col-span-2 self-end pb-2 text-xs text-muted-foreground sm:col-span-1">{date ? 'Changes for this date' : 'Showing the next 60 days; pick a date to add a change.'}</p>
+            <p className="col-span-2 self-end pb-2 text-data leading-4 text-muted-foreground sm:col-span-1">{date ? 'Changes for this date' : 'Showing the next 60 days; pick a date to add a change.'}</p>
           </div>
           <div className="max-h-56 overflow-auto rounded-md border border-border">
-            <table className="w-full text-sm">
+            <table className="w-full text-data">
               <thead className="sticky top-0 z-[1] bg-card"><tr>
                 <th className={TH}>Date</th><th className={TH}>Ship-to</th><th className={TH}>Change</th><th className={TH}>Usually</th>
                 {canEdit && <th className={TH}><span className="sr-only">Remove</span></th>}
@@ -248,11 +248,11 @@ export function DateChangesDialog({ tenantId, route, routes, code, codes, custom
                     <td className={`${TD} tabular-nums`}>{DAY_SHORT[c.day_of_week]} {shortDate(c.exception_date)}</td>
                     <td className={`${TD} max-w-[12rem] truncate`}>{customerLabel(c)}</td>
                     <td className={TD}>
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 text-xs font-medium">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 text-note leading-4 font-medium">
                         <span className={`h-1.5 w-1.5 rounded-full ${c.kind === 'SKIP' ? 'bg-warning' : 'bg-info'}`} />
                         {c.kind === 'SKIP' ? 'Skip' : `${c.route_code}, stop ${c.stop_no}`}
                       </span>
-                      {c.notes ? <span className="ml-1.5 text-xs text-muted-foreground">{c.notes}</span> : null}
+                      {c.notes ? <span className="ml-1.5 text-data leading-4 text-muted-foreground">{c.notes}</span> : null}
                     </td>
                     <td className={`${TD} text-muted-foreground`}>{c.usual_route_code ? `${c.usual_route_code}, stop ${c.usual_stop_no}` : 'No route'}</td>
                     {canEdit && (
@@ -300,7 +300,7 @@ export function DateChangesDialog({ tenantId, route, routes, code, codes, custom
               </div>
             </div>
           )}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
         </div>
         <DialogFooter><Button variant="outline" onClick={onClose}>Close</Button></DialogFooter>
       </DialogContent>

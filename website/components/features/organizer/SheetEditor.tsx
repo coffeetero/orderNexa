@@ -147,23 +147,23 @@ export function SheetEditor({ tenantId, sheetId }: { tenantId: number; sheetId: 
   return (
     <div className="flex h-full flex-col gap-2 p-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={close} className="text-sm text-muted-foreground hover:underline">Sheets</button>
+        <button type="button" onClick={close} className="text-nav text-muted-foreground hover:underline">Sheets</button>
         <span className="text-muted-foreground">/</span>
         <Input
           aria-label="Sheet name" className="h-8 w-64" value={meta?.sheet_name ?? ''} disabled={!meta?.is_owner}
           onChange={(e) => setName(e.target.value)} title={meta?.is_owner ? undefined : 'Only the owner can rename it'}
         />
         <select
-          aria-label="Who can see it" className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+          aria-label="Who can see it" className="h-8 rounded-md border border-input bg-background px-2 text-data"
           value={meta?.visibility ?? 'PRIVATE'} disabled={!meta?.is_owner} onChange={(e) => setVisibility(e.target.value as Meta['visibility'])}
         >
           <option value="PRIVATE">Private (only me)</option>
           <option value="SHARED">Shared (everyone at the company)</option>
         </select>
-        {meta && !meta.is_owner && meta.owner_name && <span className="text-xs text-muted-foreground">Owner: {meta.owner_name}</span>}
+        {meta && !meta.is_owner && meta.owner_name && <span className="text-data leading-4 text-muted-foreground">Owner: {meta.owner_name}</span>}
         <div className="ml-auto flex items-center gap-2">
-          {message && <span role={message.error ? 'alert' : 'status'} className={`text-xs ${message.error ? 'text-destructive' : 'text-muted-foreground'}`}>{message.text}</span>}
-          {dirty && !message?.error && <span className="text-xs text-amber-700 dark:text-amber-400">Unsaved changes</span>}
+          {message && <span role={message.error ? 'alert' : 'status'} className={`text-data leading-4 ${message.error ? 'text-destructive' : 'text-muted-foreground'}`}>{message.text}</span>}
+          {dirty && !message?.error && <span className="text-data leading-4 text-amber-700 dark:text-amber-400">Unsaved changes</span>}
           <Button size="sm" variant="ghost" onClick={() => setShowHelp((v) => !v)}>BPS functions</Button>
           <Button size="sm" variant="outline" onClick={print} disabled={!meta}>Print</Button>
           <Button size="sm" variant="outline" onClick={exportXlsx} disabled={!meta}>Export .xlsx</Button>
@@ -173,7 +173,7 @@ export function SheetEditor({ tenantId, sheetId }: { tenantId: number; sheetId: 
         </div>
       </div>
       {confirmClose && (
-        <div role="alertdialog" aria-label="Unsaved changes" className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm dark:border-amber-700 dark:bg-amber-950/40">
+        <div role="alertdialog" aria-label="Unsaved changes" className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-nav dark:border-amber-700 dark:bg-amber-950/40">
           <span>This sheet has unsaved changes.</span>
           <Button size="sm" onClick={saveAndClose} disabled={busy || !meta?.sheet_name.trim()}>Save and close</Button>
           <Button size="sm" variant="outline" onClick={goToList}>Close without saving</Button>
@@ -181,7 +181,7 @@ export function SheetEditor({ tenantId, sheetId }: { tenantId: number; sheetId: 
         </div>
       )}
       {showHelp && (
-        <div className="rounded-md border bg-muted/40 p-3 text-xs">
+        <div className="rounded-md border bg-muted/40 p-3 text-data leading-4">
           <p className="mb-1 font-medium">Live BPS values (recalculated when the sheet opens; printed and exported copies keep the values of that moment)</p>
           <ul className="grid gap-0.5 sm:grid-cols-2">
             {BPS_FUNCTIONS.map((f) => <li key={f.name}><code>={f.help.split(':')[0]}</code>: {f.help.split(': ')[1]}</li>)}

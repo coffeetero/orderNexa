@@ -82,16 +82,16 @@ export function ContactView({ tenantId, contact: c, canEdit, canDelete, onEdit, 
       <div className="flex flex-wrap items-start gap-4">
         <Avatar name={c.full_name} photo={c.photo_data} size="lg" />
         <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 text-xl font-semibold">
+          <h2 className="flex items-center gap-2 text-title font-semibold">
             <span className="truncate">{c.full_name}</span>
             <button type="button" disabled={!canEdit || busy} onClick={toggleFavorite} title={c.is_favorite ? 'Remove from favourites' : 'Add to favourites'}
               aria-label={c.is_favorite ? 'Remove from favourites' : 'Add to favourites'} className="text-muted-foreground hover:text-amber-500 disabled:opacity-50">
               <Star className={cn('h-5 w-5', c.is_favorite && 'fill-amber-400 text-amber-500')} />
             </button>
           </h2>
-          {c.nickname && <p className="text-sm text-muted-foreground">“{c.nickname}”</p>}
-          {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
-          <p className="mt-1 text-xs">
+          {c.nickname && <p className="text-nav text-muted-foreground">“{c.nickname}”</p>}
+          {subtitle && <p className="text-nav text-muted-foreground">{subtitle}</p>}
+          <p className="mt-1 text-data leading-4">
             {c.kind === 'CUSTOMER' ? (
               <Link href={`/customers?customer=${c.customer_id}`} className="inline-flex items-center gap-1 text-primary hover:underline">
                 <Building2 className="h-3.5 w-3.5" /> Customer: {[c.customer_number, c.customer_name].filter(Boolean).join(' · ')}
@@ -107,7 +107,7 @@ export function ContactView({ tenantId, contact: c, canEdit, canDelete, onEdit, 
         </div>
       </div>
       {confirmDelete && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-nav">
           <span>{c.timeline && c.timeline.length > 0 ? 'Delete this contact? It has notes, so it is deactivated and the notes are kept.' : 'Delete this contact for good?'}</span>
           <Button size="sm" variant="destructive" disabled={busy} onClick={remove}>Delete</Button>
           <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Keep</Button>
@@ -126,13 +126,13 @@ export function ContactView({ tenantId, contact: c, canEdit, canDelete, onEdit, 
           if (pts.length === 0) return null;
           return (
             <section key={s.title}>
-              <h3 className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground"><s.icon className="h-3.5 w-3.5" />{s.title}</h3>
+              <h3 className="mb-1 flex items-center gap-1.5 text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground"><s.icon className="h-3.5 w-3.5" />{s.title}</h3>
               <ul className="space-y-1.5">
                 {pts.map((p) => {
                   const href = pointHref(p);
                   return (
-                    <li key={p.contact_point_id ?? p.value} className="text-sm">
-                      <span className="block text-xs text-muted-foreground">{p.label || (p.type === 'MOBILE' ? 'mobile' : p.type === 'FAX' ? 'fax' : 'other')}{p.is_primary ? ' · primary' : ''}</span>
+                    <li key={p.contact_point_id ?? p.value} className="text-nav">
+                      <span className="block text-data leading-4 text-muted-foreground">{p.label || (p.type === 'MOBILE' ? 'mobile' : p.type === 'FAX' ? 'fax' : 'other')}{p.is_primary ? ' · primary' : ''}</span>
                       {href ? (
                         <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="whitespace-pre-line break-words text-primary hover:underline">{p.value}</a>
                       ) : <span className="whitespace-pre-line break-words">{p.value}</span>}
@@ -145,41 +145,41 @@ export function ContactView({ tenantId, contact: c, canEdit, canDelete, onEdit, 
         })}
         {c.important_dates.length > 0 && (
           <section>
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Dates</h3>
-            <ul className="space-y-1.5 text-sm">
-              {c.important_dates.map((d, i) => <li key={i}><span className="block text-xs text-muted-foreground">{d.label}</span>{formatContactDate(d.date)}</li>)}
+            <h3 className="mb-1 text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">Dates</h3>
+            <ul className="space-y-1.5 text-nav">
+              {c.important_dates.map((d, i) => <li key={i}><span className="block text-data leading-4 text-muted-foreground">{d.label}</span>{formatContactDate(d.date)}</li>)}
             </ul>
           </section>
         )}
         {c.related_people.length > 0 && (
           <section>
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Related</h3>
-            <ul className="space-y-1.5 text-sm">
-              {c.related_people.map((r, i) => <li key={i}><span className="block text-xs text-muted-foreground">{r.label}</span>{r.name}</li>)}
+            <h3 className="mb-1 text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">Related</h3>
+            <ul className="space-y-1.5 text-nav">
+              {c.related_people.map((r, i) => <li key={i}><span className="block text-data leading-4 text-muted-foreground">{r.label}</span>{r.name}</li>)}
             </ul>
           </section>
         )}
       </div>
       {c.notes && (
         <section>
-          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Notes</h3>
-          <p className="whitespace-pre-line text-sm">{c.notes}</p>
+          <h3 className="mb-1 text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">Notes</h3>
+          <p className="whitespace-pre-line text-nav">{c.notes}</p>
         </section>
       )}
 
       <section className="border-t pt-4">
-        <h3 className="mb-2 text-sm font-semibold">Timeline</h3>
+        <h3 className="mb-2 text-nav font-semibold">Timeline</h3>
         {canEdit && (
           <div className="mb-3 flex items-end gap-2 print:hidden">
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note: a call, a visit, something to remember…" rows={2} className="flex-1" />
             <Button size="sm" disabled={busy || note.trim() === ''} onClick={addNote}>Add</Button>
           </div>
         )}
-        {(c.timeline ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No notes yet.</p> : (
+        {(c.timeline ?? []).length === 0 ? <p className="text-nav text-muted-foreground">No notes yet.</p> : (
           <ul className="space-y-2">
             {(c.timeline ?? []).map((n) => (
-              <li key={n.note_id} className={cn('rounded-md border p-2 text-sm', n.is_pinned && 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30')}>
-                <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
+              <li key={n.note_id} className={cn('rounded-md border p-2 text-nav', n.is_pinned && 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30')}>
+                <div className="mb-1 flex items-center gap-2 text-data leading-4 text-muted-foreground">
                   <span>{n.author_name} · {fmt(n.created_at)}</span>
                   {canEdit && (
                     <span className="ml-auto flex gap-1 print:hidden">
@@ -198,7 +198,7 @@ export function ContactView({ tenantId, contact: c, canEdit, canDelete, onEdit, 
           </ul>
         )}
       </section>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-data leading-4 text-muted-foreground">
         Added {fmt(c.created_at)}{c.created_by_name ? ` by ${c.created_by_name}` : ''} · Updated {fmt(c.updated_at)}{c.updated_by_name ? ` by ${c.updated_by_name}` : ''}
       </p>
     </div>

@@ -49,16 +49,16 @@ export function ContactDuplicatesDialog({ tenantId, open, onOpenChange, onMerged
             tags and notes are added) and then removed.
           </DialogDescription>
         </DialogHeader>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
         <div className="max-h-[60vh] space-y-3 overflow-auto">
-          {groups === null ? <p className="text-sm text-muted-foreground">Looking…</p>
-            : groups.length === 0 ? <p className="text-sm text-muted-foreground">No duplicates found.</p>
+          {groups === null ? <p className="text-nav text-muted-foreground">Looking…</p>
+            : groups.length === 0 ? <p className="text-nav text-muted-foreground">No duplicates found.</p>
             : groups.map((g) => (
               <div key={`${g.match_type}:${g.match_value}`} className="rounded-md border p-3">
-                <p className="mb-2 text-xs text-muted-foreground">Same {g.match_type}: <span className="font-medium text-foreground">{g.match_value}</span></p>
+                <p className="mb-2 text-data leading-4 text-muted-foreground">Same {g.match_type}: <span className="font-medium text-foreground">{g.match_value}</span></p>
                 <ul className="space-y-1.5">
                   {g.contacts.map((c) => (
-                    <li key={c.contact_id} className="flex items-center gap-2 text-sm">
+                    <li key={c.contact_id} className="flex items-center gap-2 text-nav">
                       <span className="flex-1">
                         <span className="font-medium">{c.full_name}</span>
                         <span className="text-muted-foreground"> · {c.kind === 'CUSTOMER' ? `customer ${c.customer_name ?? ''}` : c.company_name ?? 'company contact'}</span>

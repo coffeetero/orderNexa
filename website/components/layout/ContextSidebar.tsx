@@ -11,13 +11,13 @@ import { cn } from '@/lib/utils';
 type SidebarData = { recents: RecentRow[] };
 
 const rowClass =
-  'flex h-6 w-full items-center gap-2 rounded-md px-2 text-left text-[10pt] text-foreground/80 outline-none ' +
+  'flex h-6 w-full items-center gap-2 rounded-md px-2 text-left text-data text-foreground/80 outline-none ' +
   'transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
 
 function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between px-2 pb-1">
-      <h2 className="text-[10pt] font-bold uppercase tracking-wider text-muted-foreground">{children}</h2>
+      <h2 className="text-data font-bold uppercase tracking-wider text-muted-foreground">{children}</h2>
       {action}
     </div>
   );
@@ -104,7 +104,7 @@ export function ContextSidebar({ onNavigate, withSlot = false }: { onNavigate?: 
                       <li key={item.href}>
                         <span aria-disabled="true" className={cn(rowClass, 'cursor-default text-muted-foreground hover:bg-transparent hover:text-muted-foreground')}>
                           <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                          <span className="shrink-0 text-[10px] uppercase tracking-wide">Soon</span>
+                          <span className="shrink-0 text-note uppercase tracking-wide">Soon</span>
                         </span>
                       </li>
                     )];
@@ -135,7 +135,7 @@ export function ContextSidebar({ onNavigate, withSlot = false }: { onNavigate?: 
             {!data ? (
               <div aria-hidden="true" className="h-6 animate-pulse rounded-md bg-muted/60" />
             ) : rows.length === 0 ? (
-              <p className="px-2 text-xs text-muted-foreground">
+              <p className="px-2 text-data leading-4 text-muted-foreground">
                 {type === 'production_run'
                   ? 'Recent runs appear here once Production pages exist.'
                   : 'Nothing yet. Records you open show up here.'}
@@ -163,7 +163,7 @@ export function ContextSidebar({ onNavigate, withSlot = false }: { onNavigate?: 
           </section>
         );
       })}
-      {failed && <p className="px-2 text-xs text-muted-foreground">Couldn&apos;t refresh. Showing the last list.</p>}
+      {failed && <p className="px-2 text-data leading-4 text-muted-foreground">Couldn&apos;t refresh. Showing the last list.</p>}
       {/* The page's own sidebar content (e.g. the Recipes list), only in the docked sidebar. */}
       {withSlot && <div ref={slotRef} className="flex min-h-0 flex-1 flex-col empty:hidden" />}
     </div>

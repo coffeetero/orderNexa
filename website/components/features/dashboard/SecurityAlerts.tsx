@@ -37,7 +37,7 @@ export function SecurityAlertsDialog({ tenantId, kind, signals, onClose }: { ten
     <Dialog open={rows.length > 0} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[85dvh] max-w-2xl gap-3 overflow-y-auto p-4">
         <DialogHeader>
-          <DialogTitle className="text-base">{kind ? SIGNAL_LABEL[kind] : ''}</DialogTitle>
+          <DialogTitle className="text-title">{kind ? SIGNAL_LABEL[kind] : ''}</DialogTitle>
           <DialogDescription className="sr-only">Security alerts that need your answer</DialogDescription>
         </DialogHeader>
         <ul className="divide-y divide-border rounded-md border border-border">

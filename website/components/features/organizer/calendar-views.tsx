@@ -28,7 +28,7 @@ export function EventChip({ item, onOpen, showTime = true, className }: {
       onClick={(e) => { e.stopPropagation(); onOpen(item); }}
       title={`${item.title} · ${item.time_label}${item.location ? ` · ${item.location}` : ''}`}
       className={cn(
-        'flex w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left text-xs leading-[18px] hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left text-data leading-[18px] hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         prod ? 'border border-dashed border-border text-muted-foreground'
           : banner ? cn('border-l-[3px] text-foreground', c.soft, c.bar) : 'text-foreground',
         className,
@@ -47,18 +47,18 @@ export function MiniMonth({ data, selFrom, selTo, onPick, onMove }: {
 }) {
   if (!data) return <div className="h-[13.5rem]" />;
   return (
-    <div className="text-xs">
+    <div className="text-data leading-4">
       <div className="mb-1 flex items-center justify-between">
         <button type="button" aria-label="Previous month" className="flex h-7 w-7 items-center justify-center rounded hover:bg-accent" onClick={() => onMove(data.prev)}>
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <span className="text-sm font-semibold">{data.title}</span>
+        <span className="text-nav font-semibold">{data.title}</span>
         <button type="button" aria-label="Next month" className="flex h-7 w-7 items-center justify-center rounded hover:bg-accent" onClick={() => onMove(data.next)}>
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
       <div className="grid grid-cols-7 text-center">
-        {DOW.map((d) => <div key={d} className="py-0.5 text-[11px] font-medium text-muted-foreground">{d[0]}</div>)}
+        {DOW.map((d) => <div key={d} className="py-0.5 text-note font-medium text-muted-foreground">{d[0]}</div>)}
         {data.days.map((d) => {
           const sel = selFrom !== null && selTo !== null && d.date >= selFrom && d.date <= selTo;
           return (
@@ -100,7 +100,7 @@ export function MonthView({ data, onOpen, onCreate, onDay }: {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="grid grid-cols-7 border-b">
-        {DOW.map((d) => <div key={d} className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{d}</div>)}
+        {DOW.map((d) => <div key={d} className="px-2 py-1.5 text-data leading-4 font-medium text-muted-foreground">{d}</div>)}
       </div>
       <div ref={gridRef} className="grid min-h-0 flex-1 grid-cols-7" style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}>
         {data.days.map((d) => {
@@ -121,13 +121,13 @@ export function MonthView({ data, onOpen, onCreate, onDay }: {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); onDay(d.date); }}
                   aria-label={`Open ${d.label}`}
-                  className={cn('inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums hover:bg-accent',
+                  className={cn('inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1 text-note leading-4 font-medium tabular-nums hover:bg-accent',
                     !d.in_month && 'text-muted-foreground', d.is_today && 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90')}
                 >
                   {d.day}
                 </button>
                 {more > 0 && (
-                  <button type="button" className="truncate px-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+                  <button type="button" className="truncate px-1 text-data leading-4 font-medium text-muted-foreground hover:text-foreground hover:underline"
                     onClick={(ev) => { ev.stopPropagation(); onDay(d.date); }}>
                     +{more} more
                   </button>
@@ -166,15 +166,15 @@ export function TimeGridView({ data, onOpen, onCreate, onDay }: {
         <div />
         {days.map((d) => (
           <button key={d.date} type="button" onClick={() => onDay(d.date)}
-            className="flex flex-col items-center py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground hover:bg-accent">
+            className="flex flex-col items-center py-1 text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground hover:bg-accent">
             {DOW[d.dow]}
-            <span className={cn('flex h-7 min-w-[1.75rem] items-center justify-center rounded-full px-1 text-lg font-medium normal-case tracking-normal tabular-nums text-foreground',
+            <span className={cn('flex h-7 min-w-[1.75rem] items-center justify-center rounded-full px-1 text-title font-medium normal-case tracking-normal tabular-nums text-foreground',
               d.is_today && 'bg-primary font-semibold text-primary-foreground')}>{d.day}</span>
           </button>
         ))}
       </div>
       <div className="grid border-b" style={{ gridTemplateColumns: cols }}>
-        <div className="py-1 pr-1.5 text-right text-[11px] text-muted-foreground">all-day</div>
+        <div className="py-1 pr-1.5 text-right text-note text-muted-foreground">all-day</div>
         {days.map((d) => (
           <div key={d.date} className="min-h-[26px] cursor-pointer space-y-px border-l p-0.5" onClick={() => onCreate(d.date, null)}>
             {itemsOnDay(data.events, d.date).filter((e) => !isTimedInDay(e)).map((e) => (
@@ -187,7 +187,7 @@ export function TimeGridView({ data, onOpen, onCreate, onDay }: {
         <div className="relative grid" style={{ gridTemplateColumns: cols, height: 24 * HOUR_PX }}>
           <div className="relative">
             {Array.from({ length: 24 }, (_, h) => (
-              <div key={h} className="absolute right-1.5 -translate-y-2 text-[11px] text-muted-foreground" style={{ top: h * HOUR_PX }}>{hourLabel(h)}</div>
+              <div key={h} className="absolute right-1.5 -translate-y-2 text-note text-muted-foreground" style={{ top: h * HOUR_PX }}>{hourLabel(h)}</div>
             ))}
           </div>
           {days.map((d) => (
@@ -206,7 +206,7 @@ export function TimeGridView({ data, onOpen, onCreate, onDay }: {
                     type="button"
                     onClick={(e) => { e.stopPropagation(); onOpen(p.item); }}
                     title={`${p.item.title} · ${p.item.time_label}`}
-                    className={cn('absolute overflow-hidden rounded border-l-[3px] px-1.5 text-left text-xs leading-4 text-foreground shadow-sm hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    className={cn('absolute overflow-hidden rounded border-l-[3px] px-1.5 text-left text-data leading-4 text-foreground shadow-sm hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       c.bar, 'bg-card')}
                     style={{
                       top: (p.top / 60) * HOUR_PX, height: Math.max((p.height / 60) * HOUR_PX - 1, 16),
@@ -243,20 +243,20 @@ export function AgendaView({ data, onOpen, emptyText }: { data: ViewData; onOpen
     if (last && last.date === e.start_date) last.items.push(e);
     else groups.push({ date: e.start_date, label: e.day_label, today: e.start_date === data.today, items: [e] });
   }
-  if (groups.length === 0) return <p className="p-4 text-sm text-muted-foreground">{emptyText}</p>;
+  if (groups.length === 0) return <p className="p-4 text-nav text-muted-foreground">{emptyText}</p>;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <table className="w-full text-sm">
+      <table className="w-full text-data">
         <tbody>
           {groups.map((g) => g.items.map((e, i) => {
             const c = COLOR_CLASS[e.color] ?? COLOR_CLASS.gray;
             return (
               <tr key={e.key} className={cn('cursor-pointer hover:bg-muted/40', i === g.items.length - 1 && 'border-b')} onClick={() => onOpen(e)}>
-                <td className="w-36 whitespace-nowrap px-4 py-1.5 align-top font-medium max-sm:w-24 max-sm:px-2 max-sm:text-xs">
-                  {i === 0 && <>{g.label}{g.today && <span className="ml-1.5 text-xs font-normal text-primary">Today</span>}</>}
+                <td className="w-36 whitespace-nowrap px-4 align-top font-medium max-sm:w-24 max-sm:px-2 max-sm:text-data">
+                  {i === 0 && <>{g.label}{g.today && <span className="ml-1.5 text-data leading-4 font-normal text-primary">Today</span>}</>}
                 </td>
-                <td className="w-48 whitespace-nowrap px-2 py-1.5 align-top text-muted-foreground max-sm:hidden">{e.time_label}</td>
-                <td className="max-w-0 px-2 py-1.5 align-top">
+                <td className="w-48 whitespace-nowrap px-2 align-top text-muted-foreground max-sm:hidden">{e.time_label}</td>
+                <td className="max-w-0 px-2 align-top">
                   <span className="flex min-w-0 items-center gap-2">
                     {e.kind === 'EVENT'
                       ? <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', c.dot)} />
@@ -265,7 +265,7 @@ export function AgendaView({ data, onOpen, emptyText }: { data: ViewData; onOpen
                     {e.is_recurring && <Repeat aria-label="Repeats" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
                     {e.location && <span className="truncate text-muted-foreground max-sm:hidden">· {e.location}</span>}
                   </span>
-                  <span className="block text-xs text-muted-foreground sm:hidden">{e.time_label}{e.location ? ` · ${e.location}` : ''}</span>
+                  <span className="block text-data leading-4 text-muted-foreground sm:hidden">{e.time_label}{e.location ? ` · ${e.location}` : ''}</span>
                 </td>
               </tr>
             );

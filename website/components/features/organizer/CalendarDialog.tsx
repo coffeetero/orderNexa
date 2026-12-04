@@ -51,14 +51,14 @@ export function CalendarDialog({ tenantId, calendar, open, canDelete, onClose, o
           <DialogTitle>{calendar ? 'Edit calendar' : 'New calendar'}</DialogTitle>
           <DialogDescription>Each calendar has its own colour and can be shown or hidden.</DialogDescription>
         </DialogHeader>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
         <form id="calendar-form" className="space-y-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <div>
-            <Label htmlFor="cal-name" className="text-xs text-muted-foreground">Name *</Label>
+            <Label htmlFor="cal-name" className="text-data leading-4 text-muted-foreground">Name *</Label>
             <Input id="cal-name" autoFocus required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Catering" className="h-9" />
           </div>
           <div>
-            <span className="text-xs font-medium text-muted-foreground">Colour</span>
+            <span className="text-data leading-4 font-medium text-muted-foreground">Colour</span>
             <div className="mt-1 flex gap-2" role="radiogroup" aria-label="Colour">
               {CALENDAR_COLORS.map((c) => (
                 <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={COLOR_NAMES[c]} title={COLOR_NAMES[c]} onClick={() => setColor(c)}
@@ -68,20 +68,20 @@ export function CalendarDialog({ tenantId, calendar, open, canDelete, onClose, o
             </div>
           </div>
           <fieldset className="space-y-1.5">
-            <legend className="text-xs font-medium text-muted-foreground">Who sees it</legend>
-            <label className="flex items-start gap-2 text-sm">
+            <legend className="text-data leading-4 font-medium text-muted-foreground">Who sees it</legend>
+            <label className="flex items-start gap-2 text-nav">
               <input type="radio" name="cal-vis" className="mt-0.5 accent-[hsl(var(--primary))]" checked={vis === 'SHARED'} onChange={() => setVis('SHARED')} />
-              <span>Everyone at the company <span className="block text-xs text-muted-foreground">Staff with Calendar access can see and add events.</span></span>
+              <span>Everyone at the company <span className="block text-data leading-4 text-muted-foreground">Staff with Calendar access can see and add events.</span></span>
             </label>
-            <label className="flex items-start gap-2 text-sm">
+            <label className="flex items-start gap-2 text-nav">
               <input type="radio" name="cal-vis" className="mt-0.5 accent-[hsl(var(--primary))]" checked={vis === 'PRIVATE'} onChange={() => setVis('PRIVATE')} />
-              <span>Only me <span className="block text-xs text-muted-foreground">A private calendar for your own events.</span></span>
+              <span>Only me <span className="block text-data leading-4 text-muted-foreground">A private calendar for your own events.</span></span>
             </label>
           </fieldset>
         </form>
         {confirm ? (
           <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-            <span className="mr-auto text-sm">Delete “{calendar?.calendar_name}” and every event on it? This cannot be undone.</span>
+            <span className="mr-auto text-nav">Delete “{calendar?.calendar_name}” and every event on it? This cannot be undone.</span>
             <Button variant="outline" disabled={busy} onClick={() => setConfirm(false)}>Cancel</Button>
             <Button variant="destructive" disabled={busy} onClick={remove}>Delete calendar</Button>
           </div>

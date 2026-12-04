@@ -153,7 +153,7 @@ function ButtonsEditor({ buttons, actions, onSave }: { buttons: string[]; action
           <DialogTitle>Quick Buttons</DialogTitle>
           <DialogDescription>Choose the screens for the 4 buttons at the right of the breadcrumb bar. Open them with Alt+Shift+1 to 4 (Option+Shift on a Mac).</DialogDescription>
         </DialogHeader>
-        <div className="space-y-2 text-sm">
+        <div className="space-y-2 text-nav">
           {Array.from({ length: QUICK_ACCESS_SLOTS }, (_, i) => {
             const a = actions.find((x) => x.href === draft[i]);
             const Icon = a ? iconFor(a) : FileText;
@@ -162,7 +162,7 @@ function ButtonsEditor({ buttons, actions, onSave }: { buttons: string[]; action
                 <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="sr-only">Button {i + 1}</span>
                 <select
-                  className="h-9 flex-1 rounded-md border border-input bg-background px-2 text-sm"
+                  className="h-9 flex-1 rounded-md border border-input bg-background px-2 text-data"
                   value={draft[i] ?? ''}
                   onChange={(e) => setDraft((d) => {
                     const next = [...d];
@@ -264,10 +264,10 @@ function ScreenSearch({ actions, shortcut }: { actions: BuiltAction[]; shortcut:
           else if (e.key === 'Enter' && matches[active]) { e.preventDefault(); go(matches[active]); }
           else if (e.key === 'Escape') { setQ(''); inputRef.current?.blur(); }
         }}
-        className="h-8 w-60 text-sm rounded-md border border-input bg-background pl-7 pr-2 placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+        className="h-8 w-60 text-data rounded-md border border-input bg-background pl-7 pr-2 placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
       />
       {open && matches.length > 0 && (
-        <ul id="screen-search-list" role="listbox" className="absolute right-0 z-50 mt-1 w-72 overflow-hidden rounded-md border border-border bg-popover py-1 text-sm text-popover-foreground shadow-md">
+        <ul id="screen-search-list" role="listbox" className="absolute right-0 z-50 mt-1 w-72 overflow-hidden rounded-md border border-border bg-popover py-1 text-nav text-popover-foreground shadow-md">
           {matches.map((a, i) => (
             <li
               key={a.href}
@@ -278,7 +278,7 @@ function ScreenSearch({ actions, shortcut }: { actions: BuiltAction[]; shortcut:
               className={cn('flex cursor-pointer items-center justify-between gap-3 px-3 py-1.5', i === active && 'bg-accent text-accent-foreground')}
             >
               <span className="truncate">{a.label}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{a.module}</span>
+              <span className="shrink-0 text-data leading-4 text-muted-foreground">{a.module}</span>
             </li>
           ))}
         </ul>

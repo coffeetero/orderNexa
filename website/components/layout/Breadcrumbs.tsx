@@ -25,7 +25,7 @@ export function Breadcrumbs({ showSidebarToggle, sidebarOpen, onToggleSidebar }:
   const crumbs = buildBreadcrumbs(pathname, tenantNav, record);
 
   return (
-    <div className="flex h-[42px] shrink-0 items-center gap-2 border-b border-border bg-muted/30 px-3 text-sm sm:px-4">
+    <div className="flex h-[42px] shrink-0 items-center gap-2 border-b border-border bg-muted/30 px-3 text-nav sm:px-4">
       {showSidebarToggle && (
         <Button
           type="button"

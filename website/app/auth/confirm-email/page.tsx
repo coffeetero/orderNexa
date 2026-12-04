@@ -26,8 +26,8 @@ function PasswordStays() {
     <div className="flex items-center gap-3 rounded-lg border border-info/30 bg-info-soft px-4 py-3 text-left">
       <KeyRound className="h-6 w-6 shrink-0 text-info" aria-hidden="true" />
       <div>
-        <p className="text-lg font-semibold leading-tight text-foreground">Your password stays the same</p>
-        <p className="text-xs text-muted-foreground">Sign in with the new email and your current password.</p>
+        <p className="text-title font-semibold leading-tight text-foreground">Your password stays the same</p>
+        <p className="text-data leading-4 text-muted-foreground">Sign in with the new email and your current password.</p>
       </div>
     </div>
   );
@@ -45,11 +45,11 @@ function ConfirmForm() {
     setState(res.ok && j.data ? { done: j.data.email } : { error: j.error ?? 'The email could not be changed.' });
   }
 
-  if (!token) return <p className="text-sm text-muted-foreground">This link is incomplete. Open it again from your email.</p>;
+  if (!token) return <p className="text-nav text-muted-foreground">This link is incomplete. Open it again from your email.</p>;
   if (state.done) {
     return (
       <div className="space-y-4 text-center">
-        <p className="text-sm">Done. From now on, sign in with <span className="break-all font-medium">{state.done}</span>.</p>
+        <p className="text-nav">Done. From now on, sign in with <span className="break-all font-medium">{state.done}</span>.</p>
         <PasswordStays />
         <Button asChild className="w-full"><Link href="/login">Sign in</Link></Button>
       </div>
@@ -58,18 +58,18 @@ function ConfirmForm() {
   return (
     <div className="space-y-4 text-center">
       {addresses ? (
-        <div className="space-y-1 text-sm">
+        <div className="space-y-1 text-nav">
           <p className="text-muted-foreground">Change the email you sign in with</p>
           <p>from <span className="break-all font-medium">{addresses.from}</span></p>
           <p>to <span className="break-all font-medium">{addresses.to}</span></p>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Confirm to change the email you sign in with.</p>
+        <p className="text-nav text-muted-foreground">Confirm to change the email you sign in with.</p>
       )}
       <PasswordStays />
-      {state.error && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
+      {state.error && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-nav text-destructive">{state.error}</p>}
       <Button className="h-10 w-full" onClick={confirm} disabled={state.busy}>{state.busy ? 'Changing…' : 'Confirm new email'}</Button>
-      <p className="text-xs text-muted-foreground"><Link href="/login" className="hover:text-foreground">Back to sign in</Link></p>
+      <p className="text-data leading-4 text-muted-foreground"><Link href="/login" className="hover:text-foreground">Back to sign in</Link></p>
     </div>
   );
 }

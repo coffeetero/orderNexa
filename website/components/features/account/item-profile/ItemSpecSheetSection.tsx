@@ -37,7 +37,7 @@ export interface SpecFields {
 export interface SpecInfo { has_image: boolean; image_updated_at: string | null; nutrition_status: string | null }
 interface Option { value: string; label: string }
 
-const LABEL = 'text-xs font-semibold text-muted-foreground';
+const LABEL = 'text-data leading-4 font-semibold text-muted-foreground';
 const STORAGE = [
   { value: 'FROZEN', label: 'Frozen' },
   { value: 'REFRIGERATED', label: 'Refrigerated' },
@@ -86,7 +86,7 @@ function Dims({ id, label, keys, values, onChange, disabled }: {
       <div className="flex max-w-sm items-center gap-1">
         {keys.map((k, i) => (
           <span key={k} className="contents">
-            {i > 0 && <span className="text-xs text-muted-foreground">×</span>}
+            {i > 0 && <span className="text-data leading-4 text-muted-foreground">×</span>}
             <NumberBox id={`${id}-${i}`} label={`${label} ${names[i]}`} disabled={disabled} value={values[k] as number | null}
               onChange={(v) => onChange(k, v as never)} />
           </span>
@@ -154,10 +154,10 @@ export function ItemPicture({ tenantId, itemId, info, onInfoChange, disabled }: 
         {imageUrl
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={imageUrl} alt="Item" className="h-full w-full bg-white object-contain" />
-          : <span className="flex flex-col items-center gap-1 px-3 text-center text-xs text-muted-foreground">
+          : <span className="flex flex-col items-center gap-1 px-3 text-center text-data leading-4 text-muted-foreground">
               <ImageIcon className="h-6 w-6" />{saved ? 'Drop a picture here or click to choose' : 'Save the item first'}
             </span>}
-        {busy && <span className="absolute inset-0 grid place-items-center bg-card/70 text-xs">Saving…</span>}
+        {busy && <span className="absolute inset-0 grid place-items-center bg-card/70 text-data leading-4">Saving…</span>}
       </div>
       <input ref={fileRef} type="file" accept="image/jpeg,image/png" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} />
       <div className="flex gap-1.5">
@@ -166,7 +166,7 @@ export function ItemPicture({ tenantId, itemId, info, onInfoChange, disabled }: 
         </Button>
         <Button type="button" variant="outline" size="sm" className="flex-1" disabled={!can || busy || !info.has_image} onClick={() => void remove()}>Remove</Button>
       </div>
-      <p className="text-[11px] leading-4 text-muted-foreground">JPG or PNG, up to 5 MB. Saved as soon as it is chosen.</p>
+      <p className="text-note leading-4 text-muted-foreground">JPG or PNG, up to 5 MB. Saved as soon as it is chosen.</p>
     </div>
   );
 }
@@ -228,9 +228,9 @@ export function ItemSpecSheetSection({ tenantId, itemId, itemNumber, values, onC
 
   return (
     <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
-      <legend className="m-0 px-1 text-xs font-semibold text-muted-foreground">Specification Sheet</legend>
+      <legend className="m-0 px-1 text-data leading-4 font-semibold text-muted-foreground">Specification Sheet</legend>
       <div className="-mt-2 mb-3 flex flex-wrap items-center justify-end gap-2">
-        <span className={cn('mr-auto inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium', nutrition.cls)}>
+        <span className={cn('mr-auto inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-note leading-4 font-medium', nutrition.cls)}>
           <span className="h-1.5 w-1.5 rounded-full bg-current" />{nutrition.text}
         </span>
         <Button type="button" variant="outline" size="sm" disabled={sheetBlocked} title={sheetTip} onClick={() => window.open(sheetUrl, '_blank')}>Preview</Button>
@@ -240,7 +240,7 @@ export function ItemSpecSheetSection({ tenantId, itemId, itemNumber, values, onC
 
       {/* the fields in the order of the printed sheet (owner request 2026-12-01) */}
       <div className="max-w-xl divide-y divide-border/60">
-        <Row label="Product Code"><span className="flex h-10 items-center text-sm tabular-nums">{itemNumber || '—'}</span></Row>
+        <Row label="Product Code"><span className="flex h-10 items-center text-nav tabular-nums">{itemNumber || '—'}</span></Row>
         <Row label="Product Dimensions (in)" htmlFor="spec-product-0">
           <Dims id="spec-product" label="Product Dimensions" keys={['spec_product_length', 'spec_product_width', 'spec_product_height']}
             values={values} onChange={onChange} disabled={disabled} />
@@ -276,7 +276,7 @@ export function ItemSpecSheetSection({ tenantId, itemId, itemNumber, values, onC
           <div className="flex items-center gap-1.5">
             <NumberBox id="spec-shelf-days" whole disabled={disabled} className="w-20" value={values.shelf_life_days}
               onChange={(v) => onChange('shelf_life_days', v)} />
-            <span className="text-xs text-muted-foreground">days</span>
+            <span className="text-data leading-4 text-muted-foreground">days</span>
             <Select disabled={disabled} value={values.shelf_life_storage ?? '__none'}
               onValueChange={(v) => onChange('shelf_life_storage', v === '__none' ? null : v)}>
               <SelectTrigger aria-label="Storage" className="w-44"><SelectValue /></SelectTrigger>
@@ -288,7 +288,7 @@ export function ItemSpecSheetSection({ tenantId, itemId, itemNumber, values, onC
           </div>
         </Row>
         <Row label="Customer portal">
-          <label className="flex h-10 cursor-pointer select-none items-center gap-2 text-sm">
+          <label className="flex h-10 cursor-pointer select-none items-center gap-2 text-nav">
             <Checkbox disabled={disabled} checked={values.spec_show_in_portal} onCheckedChange={(v) => onChange('spec_show_in_portal', v === true)} />
             Show spec sheet to customers
           </label>
@@ -307,7 +307,7 @@ export function ItemSpecSheetSection({ tenantId, itemId, itemNumber, values, onC
               <Label htmlFor="spec-email-note" className={LABEL}>Note</Label>
               <Textarea id="spec-email-note" rows={4} value={emailNote} onChange={(e) => setEmailNote(e.target.value)} placeholder="Optional message above the attachment" />
             </div>
-            <p className="text-xs text-muted-foreground">Sent from your company with the PDF attached.</p>
+            <p className="text-data leading-4 text-muted-foreground">Sent from your company with the PDF attached.</p>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setEmailOpen(false)} disabled={sending}>Cancel</Button>

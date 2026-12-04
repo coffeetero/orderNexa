@@ -46,26 +46,26 @@ export function DocumentsList({ tenantId, customerId, types, canCreateInvoices =
   return (
     <div className="space-y-3 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-base font-medium">Documents</h2>
+        <h2 className="mr-auto text-title font-medium">Documents</h2>
         {canCreateInvoices && (
           <Button size="sm" variant="outline" className="gap-1.5" onClick={createInvoices} disabled={busy || customerId === null}>
             <FilePlus2 className="h-4 w-4" />{busy ? 'Creating…' : 'Create invoice PDFs'}
           </Button>
         )}
       </div>
-      {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
+      {message && <p role="status" className={`text-nav ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-xs"><tr><th className="px-3 py-2">Document</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">As of</th><th className="px-3 py-2">Saved</th><th className="px-3 py-2">Size</th><th className="px-3 py-2" /></tr></thead>
+        <table className="w-full text-data">
+          <thead className="bg-muted/50 text-left text-data leading-4"><tr><th className="px-3 py-2">Document</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">As of</th><th className="px-3 py-2">Saved</th><th className="px-3 py-2">Size</th><th className="px-3 py-2" /></tr></thead>
           <tbody>
             {(docs ?? []).map((d) => (
               <tr key={d.document_id} className="border-t">
-                <td className="px-3 py-2 font-medium">{d.title}</td>
-                <td className="px-3 py-2">{TYPE_LABEL[d.document_type] ?? d.document_type}</td>
-                <td className="px-3 py-2">{d.as_of_date}</td>
-                <td className="px-3 py-2">{d.created_at.slice(0, 10)}</td>
-                <td className="px-3 py-2">{kb(d.byte_size)}</td>
-                <td className="px-3 py-2 text-right">
+                <td className="px-3 font-medium">{d.title}</td>
+                <td className="px-3">{TYPE_LABEL[d.document_type] ?? d.document_type}</td>
+                <td className="px-3">{d.as_of_date}</td>
+                <td className="px-3">{d.created_at.slice(0, 10)}</td>
+                <td className="px-3">{kb(d.byte_size)}</td>
+                <td className="px-3 text-right">
                   <a className="inline-flex items-center gap-1 text-primary hover:underline" href={`/api/documents/${d.document_id}?tenant_id=${tenantId}`} target="_blank" rel="noreferrer">
                     Open PDF <ExternalLink className="h-3.5 w-3.5" />
                   </a>

@@ -10,7 +10,7 @@ export default async function NutritionLabelsPage() {
   await requireArea('inventory.labels');
   const tenantId = await getCurrentTenantId();
   if (tenantId === null) {
-    return <div className="p-6 text-sm text-muted-foreground">No company found for this user.</div>;
+    return <div className="p-6 text-nav text-muted-foreground">No company found for this user.</div>;
   }
   return <NutritionLabelsAdmin tenantId={tenantId} />;
 }

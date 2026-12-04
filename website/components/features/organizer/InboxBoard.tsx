@@ -32,7 +32,7 @@ function useWide(): boolean {
 }
 
 function Pills({ m }: { m: InboxMessage }) {
-  const pill = 'inline-flex items-center rounded-full border px-1.5 text-[11px] font-medium leading-4';
+  const pill = 'inline-flex items-center rounded-full border px-1.5 text-note font-medium leading-4';
   return (
     <span className="flex flex-wrap gap-1">
       {m.topic_name && <span className={cn(pill, 'text-muted-foreground')}>{m.topic_name}</span>}
@@ -115,7 +115,7 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
         selKey(sel) === key && 'bg-accent font-medium text-accent-foreground')}>
       {Icon && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {count > 0 && <span className="rounded-full bg-primary px-1.5 text-xs font-semibold tabular-nums text-primary-foreground">{count}<span className="sr-only"> new</span></span>}
+      {count > 0 && <span className="rounded-full bg-primary px-1.5 text-note leading-4 font-semibold tabular-nums text-primary-foreground">{count}<span className="sr-only"> new</span></span>}
     </button>
   );
   const viewIcon: Record<InboxView, typeof Inbox> = { MINE: Users, ME: UserRound, ALL: Inbox, UNASSIGNED: Inbox, CALL: Phone, ARCHIVED: Archive };
@@ -123,7 +123,7 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
   const detail = selected ? (
     <div className="flex h-full flex-col">
       <div className="space-y-2 border-b p-3">
-        <h2 className="text-base font-semibold leading-tight">{selected.sender_name}{selected.company_name ? ` · ${selected.company_name}` : ''}</h2>
+        <h2 className="text-title font-semibold leading-tight">{selected.sender_name}{selected.company_name ? ` · ${selected.company_name}` : ''}</h2>
         <Pills m={selected} />
         <div className="flex flex-wrap gap-2 pt-1">
           <Button asChild size="sm" className="h-8"><a href={replyMailto(selected)}><Reply className="mr-1 h-4 w-4" />Reply by email</a></Button>
@@ -136,7 +136,7 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
           )}
         </div>
       </div>
-      <div className="flex-1 space-y-3 overflow-y-auto p-3 text-sm">
+      <div className="flex-1 space-y-3 overflow-y-auto p-3 text-nav">
         <p className="whitespace-pre-wrap rounded-md border bg-muted/30 p-2.5">{selected.message_text}</p>
         <dl className="grid grid-cols-[9.5rem_minmax(0,1fr)] gap-x-3 gap-y-1">
           <dt className="text-muted-foreground">Received</dt><dd>{fmt(selected.received_at)} · {selected.source === 'WEBSITE' ? 'website Contact us' : 'customer portal'}</dd>
@@ -157,22 +157,22 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
         </dl>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="inbox-assign" className="mb-1 block text-xs font-medium text-muted-foreground">Assigned to</label>
-            <select id="inbox-assign" disabled={!canEdit} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+            <label htmlFor="inbox-assign" className="mb-1 block text-data leading-4 font-medium text-muted-foreground">Assigned to</label>
+            <select id="inbox-assign" disabled={!canEdit} className="h-9 w-full rounded-md border border-input bg-background px-2 text-data"
               value={selected.assigned_user_id ?? ''} onChange={(e) => change(selected.inbox_message_id, { assigned_user_id: e.target.value ? Number(e.target.value) : null }, true)}>
               <option value="">Nobody (topic roles)</option>
               {page?.staff.map((s) => <option key={s.user_id} value={s.user_id}>{s.user_name}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="inbox-topic" className="mb-1 block text-xs font-medium text-muted-foreground">Topic</label>
-            <select id="inbox-topic" disabled={!canEdit} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+            <label htmlFor="inbox-topic" className="mb-1 block text-data leading-4 font-medium text-muted-foreground">Topic</label>
+            <select id="inbox-topic" disabled={!canEdit} className="h-9 w-full rounded-md border border-input bg-background px-2 text-data"
               value={selected.inbox_topic_id ?? ''} onChange={(e) => change(selected.inbox_message_id, { inbox_topic_id: Number(e.target.value) }, true)}>
               {page?.topics.map((t) => <option key={t.inbox_topic_id} value={t.inbox_topic_id}>{t.topic_name}</option>)}
             </select>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-data leading-4 text-muted-foreground">
           Seen by: {[selected.seen_by, selected.assigned_name].filter(Boolean).join(', ') || 'nobody else'} and company administrators.
         </p>
       </div>
@@ -181,7 +181,7 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
 
   const rail = (
     <nav aria-label="Inbox views and topics" className={sidebarSlot ? cn('flex-1 px-0', SIDEBAR_DIVIDER) : 'hidden w-56 shrink-0 flex-col overflow-y-auto rounded-lg border bg-card p-2 md:flex'}>
-      <h1 className={cn('px-2 pb-2 pt-1 text-lg font-semibold', sidebarSlot && 'sr-only')}>Inbox</h1>
+      <h1 className={cn('px-2 pb-2 pt-1 text-title font-semibold', sidebarSlot && 'sr-only')}>Inbox</h1>
       {views.map((v) => navBtn(v.view, v.label, v.view === 'ARCHIVED' ? 0 : page?.counts[v.view] ?? 0, () => choose({ view: v.view }), viewIcon[v.view]))}
       <div className={cn('mt-[22px] px-2 pb-1', SIDEBAR_DIVIDER, SIDEBAR_HEADER)}>Topics</div>
       {page?.topics.map((t) => navBtn(`T${t.inbox_topic_id}`, t.topic_name, t.new_count, () => choose({ view: 'TOPIC', topicId: t.inbox_topic_id }), Tag))}
@@ -196,19 +196,19 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
         <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-1.5">
           <div className={cn('min-w-0', docked ? 'hidden' : !sidebarSlot && 'md:hidden')}>
             <label htmlFor="inbox-pick" className="sr-only">View or topic</label>
-            <select id="inbox-pick" className="h-9 max-w-[12rem] rounded-md border border-input bg-background px-2 text-sm font-semibold" value={selKey(sel)}
+            <select id="inbox-pick" className="h-9 max-w-[12rem] rounded-md border border-input bg-background px-2 text-data font-semibold" value={selKey(sel)}
               onChange={(e) => { const v = e.target.value; choose(v.startsWith('T') ? { view: 'TOPIC', topicId: Number(v.slice(1)) } : { view: v as InboxView }); }}>
               {views.map((v) => <option key={v.view} value={v.view}>{v.label}</option>)}
               {page?.topics.map((t) => <option key={t.inbox_topic_id} value={`T${t.inbox_topic_id}`}>{t.topic_name}</option>)}
             </select>
           </div>
-          <h2 className={cn('hidden truncate text-sm font-semibold', docked ? 'block' : !sidebarSlot && 'md:block')}>{title}</h2>
+          <h2 className={cn('hidden truncate text-nav font-semibold', docked ? 'block' : !sidebarSlot && 'md:block')}>{title}</h2>
           <span className="flex-1" />
           <Input aria-label="Search messages" placeholder="Search name, company, email, order no." value={q} onChange={(e) => setQ(e.target.value)} className="h-8 w-full sm:w-72" />
         </div>
         <div role="listbox" aria-label="Messages" className="flex-1 overflow-y-auto">
-          {page === null ? <p className="p-3 text-sm text-muted-foreground">Loading…</p>
-            : page.messages.length === 0 ? <p className="p-3 text-sm text-muted-foreground">{q ? 'No messages match.' : sel.view === 'TOPIC' ? 'No messages on this topic.' : views.find((v) => v.view === sel.view)?.empty}</p>
+          {page === null ? <p className="p-3 text-nav text-muted-foreground">Loading…</p>
+            : page.messages.length === 0 ? <p className="p-3 text-nav text-muted-foreground">{q ? 'No messages match.' : sel.view === 'TOPIC' ? 'No messages on this topic.' : views.find((v) => v.view === sel.view)?.empty}</p>
               : page.messages.map((m) => (
                 <div key={m.inbox_message_id} role="option" aria-selected={m.inbox_message_id === selectedId} tabIndex={0}
                   onClick={() => open(m)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(m); } }}
@@ -217,10 +217,10 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
                   <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', m.message_status === 'NEW' ? 'bg-primary' : 'bg-transparent')} aria-hidden />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
-                      <span className={cn('min-w-0 flex-1 truncate text-sm', m.message_status === 'NEW' && 'font-semibold')}>{m.sender_name}{m.company_name ? ` · ${m.company_name}` : ''}</span>
-                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{fmt(m.received_at)}</span>
+                      <span className={cn('min-w-0 flex-1 truncate text-nav', m.message_status === 'NEW' && 'font-semibold')}>{m.sender_name}{m.company_name ? ` · ${m.company_name}` : ''}</span>
+                      <span className="shrink-0 text-data leading-4 tabular-nums text-muted-foreground">{fmt(m.received_at)}</span>
                     </div>
-                    <p className="truncate text-sm text-muted-foreground">{m.message_text.split('\n')[0]}</p>
+                    <p className="truncate text-nav text-muted-foreground">{m.message_text.split('\n')[0]}</p>
                     <div className="mt-1"><Pills m={m} /></div>
                   </div>
                 </div>
@@ -230,7 +230,7 @@ export function InboxBoard({ tenantId }: { tenantId: number }) {
 
       {wide && (
         <aside aria-label="Message" aria-live="polite" className="hidden w-[26rem] shrink-0 rounded-lg border bg-card xl:block">
-          {detail ?? <p className="p-4 text-sm text-muted-foreground">Pick a message.</p>}
+          {detail ?? <p className="p-4 text-nav text-muted-foreground">Pick a message.</p>}
         </aside>
       )}
       {!wide && (

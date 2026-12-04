@@ -17,7 +17,7 @@ export default async function EditOrderPage(props: EditOrderPageProps) {
 
   if (isNaN(orderId)) {
     return (
-      <div className="p-6 text-sm text-destructive">
+      <div className="p-6 text-nav text-destructive">
         Invalid order ID.
       </div>
     );

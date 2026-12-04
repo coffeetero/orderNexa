@@ -173,11 +173,11 @@ function initials(name: string) {
 
 function GeocodeStatus({ status, formattedAddress }: { status?: string; formattedAddress?: string | null }) {
   if (!status || status === 'SKIPPED') return null;
-  if (status === 'PENDING')      return <p className="mt-0.5 text-[11px] text-warning">Pending geocoding…</p>;
-  if (status === 'PROCESSING')   return <p className="mt-0.5 text-[11px] text-info">Processing…</p>;
-  if (status === 'OK')           return <p className="mt-0.5 text-[11px] text-success truncate">{formattedAddress ?? 'Geocoded'}</p>;
-  if (status === 'ZERO_RESULTS') return <p className="mt-0.5 text-[11px] text-orange-600 dark:text-orange-400">Address not found</p>;
-  if (status === 'FAILED')       return <p className="mt-0.5 text-[11px] text-destructive">Geocoding failed</p>;
+  if (status === 'PENDING')      return <p className="mt-0.5 text-note text-warning">Pending geocoding…</p>;
+  if (status === 'PROCESSING')   return <p className="mt-0.5 text-note text-info">Processing…</p>;
+  if (status === 'OK')           return <p className="mt-0.5 text-note text-success truncate">{formattedAddress ?? 'Geocoded'}</p>;
+  if (status === 'ZERO_RESULTS') return <p className="mt-0.5 text-note text-orange-600 dark:text-orange-400">Address not found</p>;
+  if (status === 'FAILED')       return <p className="mt-0.5 text-note text-destructive">Geocoding failed</p>;
   return null;
 }
 
@@ -200,14 +200,14 @@ function AddressLabelInput({ value, onChange, hasShipping }: {
         onChange={e => onChange(e.target.value)}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        className="h-7 text-xs"
+        className="h-7 text-data leading-4"
         placeholder="Label"
       />
       {open && presets.length > 0 && (
         <div className="absolute left-0 top-full z-50 mt-0.5 w-full rounded-md border border-border bg-popover shadow-md">
           {presets.map(p => (
             <button key={p} type="button" onMouseDown={() => onChange(p)}
-              className="w-full px-2 py-1.5 text-left text-xs hover:bg-muted">
+              className="w-full px-2 py-1.5 text-left text-data leading-4 hover:bg-muted">
               {p}
             </button>
           ))}
@@ -415,7 +415,7 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
     // ── Early exit ────────────────────────────────────────────────────────────
 
     if (!customerId) {
-      return <p className="py-4 text-sm text-muted-foreground">{emptyText}</p>;
+      return <p className="py-4 text-nav text-muted-foreground">{emptyText}</p>;
     }
 
     const hasUseAsShipping = form.contact_points.some(p => p.use_as_shipping);
@@ -424,8 +424,8 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
       : form.contact_points;
 
     // Shared textarea class
-    const textareaClass = 'w-full rounded border border-input bg-transparent px-2 py-1 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-ring';
-    const displayNameClass = 'mt-1 h-6 w-full px-1.5 text-xs text-muted-foreground placeholder:text-muted-foreground/40';
+    const textareaClass = 'w-full rounded border border-input bg-transparent px-2 py-1 text-data placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-ring';
+    const displayNameClass = 'mt-1 h-6 w-full px-1.5 text-data leading-4 text-muted-foreground placeholder:text-muted-foreground/40';
 
     // ── Render ────────────────────────────────────────────────────────────────
 
@@ -435,7 +435,7 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
         {/* Tab header */}
         <div className="flex flex-wrap shrink-0 items-center gap-2 border-b border-border/60 px-3 py-1.5">
           <div className="flex-1" />
-          <Button type="button" variant="ghost" size="sm" onClick={applyNew} className="h-7 gap-1 px-2 text-xs">
+          <Button type="button" variant="ghost" size="sm" onClick={applyNew} className="h-7 gap-1 px-2 text-data leading-4">
             <Plus className="h-3.5 w-3.5" />
             Contact
           </Button>
@@ -453,7 +453,7 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
           <div className="flex w-60 shrink-0 flex-col overflow-hidden">
             <div className="flex-1 overflow-y-auto">
               {isLoading ? (
-                <p className="p-3 text-xs text-muted-foreground">Loading…</p>
+                <p className="p-3 text-data leading-4 text-muted-foreground">Loading…</p>
               ) : (
                 contacts.map(contact => {
                   const cfg       = contact.contact_type !== 'PERSON' ? SYSTEM_CONFIG[contact.contact_type] : null;
@@ -476,7 +476,7 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                             <cfg.icon className="h-4 w-4" />
                           </div>
                         ) : (
-                          <div className={cn('relative h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-sm font-semibold select-none', avatarColor(contact.card_name || '?'))}>
+                          <div className={cn('relative h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-nav font-semibold select-none', avatarColor(contact.card_name || '?'))}>
                             {initials(contact.card_name || '?')}
                             {contact.is_primary && (
                               <div className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-background shadow-sm">
@@ -486,9 +486,9 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-medium leading-tight">{contact.card_name}</p>
+                          <p className="truncate text-data font-medium leading-tight">{contact.card_name}</p>
                           {cfg ? (
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-data leading-4 text-muted-foreground">
                               {contact.contact_type === 'ADDRESSES'
                                 ? addrCount === 0 ? 'No addresses'
                                   : sameAsBill ? 'Billing · Shipping same'
@@ -497,7 +497,7 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                             </p>
                           ) : (
                             <>
-                              {line2 && <p className="truncate text-xs text-muted-foreground leading-tight">{line2}</p>}
+                              {line2 && <p className="truncate text-data text-muted-foreground leading-tight">{line2}</p>}
                               {usedTypes.length > 0 && (
                                 <div className="mt-0.5 flex gap-1">
                                   {usedTypes.map(t => { const Icon = TYPE_ICON[t]; return <Icon key={t} className="h-3 w-3 text-muted-foreground/50" />; })}
@@ -516,7 +516,7 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
 
           {/* Right panel */}
           {selection === null ? (
-            <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
+            <div className="flex flex-1 items-center justify-center text-nav text-muted-foreground">
               Select a contact or click + Contact
             </div>
 
@@ -529,16 +529,16 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                   <Home className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold leading-tight">{form.card_name}</p>
-                  <p className="text-xs text-muted-foreground">{SYSTEM_CONFIG.ADDRESSES.description}</p>
+                  <p className="text-nav font-semibold leading-tight">{form.card_name}</p>
+                  <p className="text-data leading-4 text-muted-foreground">{SYSTEM_CONFIG.ADDRESSES.description}</p>
                 </div>
               </div>
               <div className="border-t border-border/40" />
               <div className="space-y-1.5">
                 {visiblePoints.length > 0 && (
                   <div className="grid items-center gap-2 px-0.5" style={{ gridTemplateColumns: '1fr 2fr auto' }}>
-                    <p className="text-xs text-muted-foreground text-center">Label</p>
-                    <p className="text-xs text-muted-foreground">Address</p>
+                    <p className="text-data leading-4 text-muted-foreground text-center">Label</p>
+                    <p className="text-data leading-4 text-muted-foreground">Address</p>
                     <div className="w-8" />
                   </div>
                 )}
@@ -552,7 +552,7 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                         <AutoTextarea value={p.value} onChange={e => updatePoint(idx, { value: e.target.value })} className={textareaClass} placeholder={'123 Main St\nCity, State 12345'} minRows={3} />
                         <GeocodeStatus status={p.geocode_status} formattedAddress={p.formatted_address} />
                         {isBillingRow && (
-                          <label className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+                          <label className="mt-1 flex items-center gap-1.5 text-data leading-4 text-muted-foreground cursor-pointer select-none">
                             <input type="checkbox" checked={p.use_as_shipping} onChange={e => setUseAsShipping(idx, e.target.checked)} className="h-3.5 w-3.5 rounded border-input" />
                             Shipping, same as billing
                           </label>
@@ -565,7 +565,7 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                   );
                 })}
                 <button type="button" onClick={() => addPoint('ADDRESS')}
-                  className="mt-1 flex items-center gap-1 rounded border border-dashed border-border/50 px-2 py-1 text-xs text-muted-foreground hover:border-border hover:text-foreground transition-colors">
+                  className="mt-1 flex items-center gap-1 rounded border border-dashed border-border/50 px-2 py-1 text-data leading-4 text-muted-foreground hover:border-border hover:text-foreground transition-colors">
                   <Plus className="h-3.5 w-3.5" />Add address
                 </button>
               </div>
@@ -580,31 +580,31 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                   <PhoneCall className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold leading-tight">{form.card_name}</p>
-                  <p className="text-xs text-muted-foreground">{SYSTEM_CONFIG.OTHER_CONTACTS.description}</p>
+                  <p className="text-nav font-semibold leading-tight">{form.card_name}</p>
+                  <p className="text-data leading-4 text-muted-foreground">{SYSTEM_CONFIG.OTHER_CONTACTS.description}</p>
                 </div>
               </div>
               <div className="border-t border-border/40" />
               <div className="space-y-1.5">
                 {form.contact_points.length > 0 && (
                   <div className="grid items-center gap-2 px-0.5" style={{ gridTemplateColumns: '162px 120px 1fr auto' }}>
-                    <p className="text-xs text-muted-foreground text-center">Type</p>
-                    <p className="text-xs text-muted-foreground text-center">Label</p>
-                    <p className="text-xs text-muted-foreground">Details</p>
+                    <p className="text-data leading-4 text-muted-foreground text-center">Type</p>
+                    <p className="text-data leading-4 text-muted-foreground text-center">Label</p>
+                    <p className="text-data leading-4 text-muted-foreground">Details</p>
                     <div className="w-8" />
                   </div>
                 )}
                 {form.contact_points.map((p, i) => (
                   <div key={p.contact_point_id ?? `new-${i}`} className="grid items-start gap-2" style={{ gridTemplateColumns: '162px 120px 1fr auto' }}>
                     <Select value={p.type} onValueChange={t => updatePoint(i, { type: t as PointType })}>
-                      <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
-                      <SelectContent>{POINT_TYPES.map(t => <SelectItem key={t} value={t} className="text-xs">{TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
+                      <SelectTrigger className="h-7 text-data leading-4"><SelectValue /></SelectTrigger>
+                      <SelectContent>{POINT_TYPES.map(t => <SelectItem key={t} value={t} className="text-data leading-4">{TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
                     </Select>
-                    <Input value={p.label} onChange={e => updatePoint(i, { label: e.target.value })} className="h-7 text-xs" placeholder="Label" />
+                    <Input value={p.label} onChange={e => updatePoint(i, { label: e.target.value })} className="h-7 text-data leading-4" placeholder="Label" />
                     <div>
                       <AutoTextarea value={p.value} onChange={e => updatePoint(i, { value: e.target.value })} className={textareaClass} minRows={MULTI_LINE_TYPES.has(p.type) ? 3 : 1} />
                       {p.type === 'EMAIL' && idParam === 'customer_id' && (
-                        <label className="mt-1 flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                        <label className="mt-1 flex cursor-pointer items-center gap-1.5 text-data leading-4 text-muted-foreground">
                           <input type="checkbox" checked={!!p.can_send_orders} onChange={e => updatePoint(i, { can_send_orders: e.target.checked })} className="h-3.5 w-3.5 rounded border-input" />
                           Approved to send orders by email
                         </label>
@@ -616,7 +616,7 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                   </div>
                 ))}
                 <button type="button" onClick={() => addPoint('NOTE')}
-                  className="mt-1 flex items-center gap-1 rounded border border-dashed border-border/50 px-2 py-1 text-xs text-muted-foreground hover:border-border hover:text-foreground transition-colors">
+                  className="mt-1 flex items-center gap-1 rounded border border-dashed border-border/50 px-2 py-1 text-data leading-4 text-muted-foreground hover:border-border hover:text-foreground transition-colors">
                   <Plus className="h-3.5 w-3.5" />Add contact method
                 </button>
               </div>
@@ -629,39 +629,39 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
               <div className="space-y-2.5">
                 {/* Card Name — auto-derives from dept → job_title */}
                 <div>
-                  <p className="mb-0.5 text-xs text-muted-foreground">Card Name <span className="text-destructive">*</span></p>
-                  <Input value={form.card_name} onChange={e => setField('card_name', e.target.value)} className="h-7 text-sm font-medium" placeholder="e.g. Owner, Receivables, Chef" />
+                  <p className="mb-0.5 text-data leading-4 text-muted-foreground">Card Name <span className="text-destructive">*</span></p>
+                  <Input value={form.card_name} onChange={e => setField('card_name', e.target.value)} className="h-7 text-data font-medium" placeholder="e.g. Owner, Receivables, Chef" />
                 </div>
                 {/* Display Name — auto-derives from first + last */}
                 <div>
-                  <p className="mb-0.5 text-xs text-muted-foreground">Display Name</p>
-                  <Input value={form.display_name} onChange={e => setField('display_name', e.target.value)} className="h-7 text-sm" placeholder="Full name" />
+                  <p className="mb-0.5 text-data leading-4 text-muted-foreground">Display Name</p>
+                  <Input value={form.display_name} onChange={e => setField('display_name', e.target.value)} className="h-7 text-data" placeholder="Full name" />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <p className="mb-0.5 text-xs text-muted-foreground">First Name</p>
-                    <Input value={form.first_name} onChange={e => updateNameField('first_name', e.target.value)} className="h-7 text-sm" />
+                    <p className="mb-0.5 text-data leading-4 text-muted-foreground">First Name</p>
+                    <Input value={form.first_name} onChange={e => updateNameField('first_name', e.target.value)} className="h-7 text-data" />
                   </div>
                   <div>
-                    <p className="mb-0.5 text-xs text-muted-foreground">Last Name</p>
-                    <Input value={form.last_name} onChange={e => updateNameField('last_name', e.target.value)} className="h-7 text-sm" />
+                    <p className="mb-0.5 text-data leading-4 text-muted-foreground">Last Name</p>
+                    <Input value={form.last_name} onChange={e => updateNameField('last_name', e.target.value)} className="h-7 text-data" />
                   </div>
                   <div>
-                    <p className="mb-0.5 text-xs text-muted-foreground">Job Title</p>
-                    <Input value={form.job_title} onChange={e => updateCardSource('job_title', e.target.value)} className="h-7 text-sm" />
+                    <p className="mb-0.5 text-data leading-4 text-muted-foreground">Job Title</p>
+                    <Input value={form.job_title} onChange={e => updateCardSource('job_title', e.target.value)} className="h-7 text-data" />
                   </div>
                   <div>
-                    <p className="mb-0.5 text-xs text-muted-foreground">Department</p>
-                    <Input value={form.department} onChange={e => updateCardSource('department', e.target.value)} className="h-7 text-sm" />
+                    <p className="mb-0.5 text-data leading-4 text-muted-foreground">Department</p>
+                    <Input value={form.department} onChange={e => updateCardSource('department', e.target.value)} className="h-7 text-data" />
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
                   <button type="button" onClick={() => setField('is_primary', !form.is_primary)}
-                    className={cn('flex items-center gap-1.5 text-xs transition-colors', form.is_primary ? 'text-warning' : 'text-muted-foreground hover:text-foreground')}>
+                    className={cn('flex items-center gap-1.5 text-data leading-4 transition-colors', form.is_primary ? 'text-warning' : 'text-muted-foreground hover:text-foreground')}>
                     <Star className="h-3.5 w-3.5" fill={form.is_primary ? 'currentColor' : 'none'} />
                     Primary contact
                   </button>
-                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-data leading-4 text-muted-foreground cursor-pointer">
                     <input type="checkbox" checked={form.is_active} onChange={e => setField('is_active', e.target.checked)} className="h-3.5 w-3.5 rounded border-input" />
                     Active
                   </label>
@@ -674,26 +674,26 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
               <div className="space-y-1.5">
                 {form.contact_points.length > 0 && (
                   <div className="grid items-center gap-2 px-0.5" style={{ gridTemplateColumns: '162px 120px 1fr auto' }}>
-                    <p className="text-xs text-muted-foreground text-center">Type</p>
-                    <p className="text-xs text-muted-foreground text-center">Label</p>
-                    <p className="text-xs text-muted-foreground">Details</p>
+                    <p className="text-data leading-4 text-muted-foreground text-center">Type</p>
+                    <p className="text-data leading-4 text-muted-foreground text-center">Label</p>
+                    <p className="text-data leading-4 text-muted-foreground">Details</p>
                     <div className="w-[68px]" />
                   </div>
                 )}
                 {form.contact_points.map((p, i) => (
                   <div key={p.contact_point_id ?? `new-${i}`} className="grid items-start gap-2" style={{ gridTemplateColumns: '162px 120px 1fr auto' }}>
                     <Select value={p.type} onValueChange={t => updatePoint(i, { type: t as PointType })}>
-                      <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
-                      <SelectContent>{POINT_TYPES.map(t => <SelectItem key={t} value={t} className="text-xs">{TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
+                      <SelectTrigger className="h-7 text-data leading-4"><SelectValue /></SelectTrigger>
+                      <SelectContent>{POINT_TYPES.map(t => <SelectItem key={t} value={t} className="text-data leading-4">{TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
                     </Select>
-                    <Input value={p.label} onChange={e => updatePoint(i, { label: e.target.value })} className="h-7 text-xs" placeholder="e.g. Work" />
+                    <Input value={p.label} onChange={e => updatePoint(i, { label: e.target.value })} className="h-7 text-data leading-4" placeholder="e.g. Work" />
                     <div>
                       <AutoTextarea value={p.value} onChange={e => updatePoint(i, { value: e.target.value })} className={textareaClass}
                         placeholder={p.type === 'EMAIL' ? 'email@example.com' : p.type === 'WEBSITE' ? 'https://' : p.type === 'ADDRESS' ? '123 Main St\nCity, State' : ''}
                         minRows={MULTI_LINE_TYPES.has(p.type) ? 3 : 1} />
                       {p.type === 'ADDRESS' && <GeocodeStatus status={p.geocode_status} formattedAddress={p.formatted_address} />}
                       {p.type === 'EMAIL' && idParam === 'customer_id' && (
-                        <label className="mt-1 flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                        <label className="mt-1 flex cursor-pointer items-center gap-1.5 text-data leading-4 text-muted-foreground">
                           <input type="checkbox" checked={!!p.can_send_orders} onChange={e => updatePoint(i, { can_send_orders: e.target.checked })} className="h-3.5 w-3.5 rounded border-input" />
                           Approved to send orders by email
                         </label>
@@ -715,7 +715,7 @@ export const CustomerContactsTab = forwardRef<CustomerContactsTabHandle, Custome
                   </div>
                 ))}
                 <button type="button" onClick={() => addPoint('PHONE')}
-                  className="mt-1 flex items-center gap-1 rounded border border-dashed border-border/50 px-2 py-1 text-xs text-muted-foreground hover:border-border hover:text-foreground transition-colors">
+                  className="mt-1 flex items-center gap-1 rounded border border-dashed border-border/50 px-2 py-1 text-data leading-4 text-muted-foreground hover:border-border hover:text-foreground transition-colors">
                   <Plus className="h-3.5 w-3.5" />Add contact method
                 </button>
               </div>

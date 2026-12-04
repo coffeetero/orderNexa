@@ -91,7 +91,7 @@ export function PrepEntryField({
           return (
             <span
               key={option.value}
-              className={cn('shrink-0 rounded-full px-1.5 text-[8pt] font-bold leading-4', notInBook ? 'bg-warning-soft text-warning' : 'bg-accent text-accent-foreground')}
+              className={cn('shrink-0 rounded-full px-1.5 text-note font-bold leading-4', notInBook ? 'bg-warning-soft text-warning' : 'bg-accent text-accent-foreground')}
               title={notInBook ? `${option.label}: not in the pricing book, type the fee on the line` : option.label}
             >
               {option.value}
@@ -103,7 +103,7 @@ export function PrepEntryField({
           ref={inputRef}
           type="text"
           autoComplete="off"
-          className="h-full min-w-0 flex-1 bg-transparent text-[10pt] uppercase text-foreground outline-none placeholder:normal-case placeholder:text-muted-foreground"
+          className="h-full min-w-0 flex-1 bg-transparent text-data uppercase text-foreground outline-none placeholder:normal-case placeholder:text-muted-foreground"
           placeholder={off ? '—' : value.length ? '' : priced.map((o) => o.value).join(' ')}
           value={text}
           disabled={off}
@@ -134,7 +134,7 @@ export function PrepEntryField({
             return (
               <Fragment key={option.value}>
               {notPriced.length > 0 && option === notPriced[0] && (
-                <div className="mt-1 border-t border-border px-1.5 pb-0.5 pt-1.5 text-[8pt] font-semibold uppercase tracking-wide text-warning">
+                <div className="mt-1 border-t border-border px-1.5 pb-0.5 pt-1.5 text-note font-semibold uppercase tracking-wide text-warning">
                   Not in pricing book · staff only
                 </div>
               )}
@@ -143,7 +143,7 @@ export function PrepEntryField({
                 aria-selected={checked}
                 aria-disabled={!prepApplies(option)}
                 className={cn(
-                  'grid cursor-pointer grid-cols-[16px_44px_minmax(0,1fr)_auto] items-center gap-1.5 rounded px-1.5 py-1 text-[10pt]',
+                  'grid cursor-pointer grid-cols-[16px_44px_minmax(0,1fr)_auto] items-center gap-1.5 rounded px-1.5 py-1 text-data',
                   idx === hi && 'bg-muted/60',
                   !prepApplies(option) && 'cursor-not-allowed text-muted-foreground',
                 )}
@@ -153,12 +153,12 @@ export function PrepEntryField({
                 <input type="checkbox" readOnly tabIndex={-1} checked={checked} disabled={!prepApplies(option)} className="h-3.5 w-3.5 accent-primary" aria-hidden />
                 <span className="font-bold">{option.value}</span>
                 <span className="truncate">{option.label}</span>
-                <span className={cn('text-[10pt] tabular-nums', option.fee === 0 && prepApplies(option) ? 'font-semibold text-success' : 'text-muted-foreground')}>{prepFeeText(option, itemUnit)}</span>
+                <span className={cn('text-data tabular-nums', option.fee === 0 && prepApplies(option) ? 'font-semibold text-success' : 'text-muted-foreground')}>{prepFeeText(option, itemUnit)}</span>
               </div>
               </Fragment>
             );
           })}
-          <div className="mt-1 border-t border-border px-1.5 pt-1 text-[8pt] text-muted-foreground">Type codes · Space ticks · Enter or Tab to Qty</div>
+          <div className="mt-1 border-t border-border px-1.5 pt-1 text-note text-muted-foreground">Type codes · Space ticks · Enter or Tab to Qty</div>
         </div>
       )}
     </div>

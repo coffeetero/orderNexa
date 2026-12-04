@@ -35,9 +35,9 @@ const GROUPS = [['shift', 'Group by Shift'], ['customer', 'Group by Customer'], 
 const money = (v: number | null | undefined) => { const n = Number(v ?? 0); return `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; };
 const longDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-const SEL = 'h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const TH = 'h-8 whitespace-nowrap bg-muted/50 px-3 py-1.5 text-center align-bottom text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
-const TD = 'whitespace-nowrap px-3 py-1.5';
+const SEL = 'h-9 rounded-md border border-input bg-background px-2 text-data focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const TH = 'h-8 whitespace-nowrap bg-muted/50 px-3 py-1.5 text-center align-bottom text-note font-semibold uppercase tracking-wider text-muted-foreground';
+const TD = 'whitespace-nowrap px-3';
 
 function ManageOrders() {
   const router = useRouter();
@@ -124,8 +124,8 @@ function ManageOrders() {
   return (
     <div className="space-y-3 py-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 className="text-lg font-semibold tracking-tight">Manage Orders</h1>
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
+        <h1 className="text-title font-semibold tracking-tight">Manage Orders</h1>
+        <p className="text-nav text-muted-foreground">{subtitle}</p>
       </div>
 
       <section aria-label="Filters" className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 shadow-sm">
@@ -141,7 +141,7 @@ function ManageOrders() {
         <span className="inline-flex items-center gap-1.5">
           <input type="date" aria-label="From" className={SEL} value={data?.from ?? get('from')}
             onChange={(e) => e.target.value && set({ period: 'custom', from: e.target.value, to: data?.to && data.to >= e.target.value ? data.to : e.target.value })} />
-          <span className="text-sm text-muted-foreground">to</span>
+          <span className="text-nav text-muted-foreground">to</span>
           <input type="date" aria-label="To" className={SEL} value={data?.to ?? get('to')} min={data?.from}
             onChange={(e) => e.target.value && set({ period: 'custom', from: data?.from ?? e.target.value, to: e.target.value })} />
         </span>
@@ -154,15 +154,15 @@ function ManageOrders() {
         {figures.map(([key, label, value, dot]) => (
           <button key={label} type="button" onClick={() => set({ status: key || null })} aria-pressed={status === key}
             className={`min-w-0 border-b border-r border-border px-3 py-1.5 text-center hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:border-b-0 ${status === key ? 'shadow-[inset_0_-2px_0_hsl(var(--primary))]' : ''}`}>
-            <span className="block truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="block truncate text-note font-semibold uppercase tracking-wider text-muted-foreground">
               {dot && <span className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${dot}`} />}{label}
             </span>
-            <span className="block text-[17px] font-semibold leading-snug tabular-nums">{value === undefined ? '—' : value.toLocaleString('en-US')}</span>
+            <span className="block text-title font-semibold leading-snug tabular-nums">{value === undefined ? '—' : value.toLocaleString('en-US')}</span>
           </button>
         ))}
         <div className="min-w-0 border-b border-border px-3 py-1.5 text-center md:border-b-0">
-          <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Amount</span>
-          <span className="block text-[17px] font-semibold leading-snug tabular-nums">{data ? money(data.summary.amount) : '—'}</span>
+          <span className="block text-note font-semibold uppercase tracking-wider text-muted-foreground">Amount</span>
+          <span className="block text-title font-semibold leading-snug tabular-nums">{data ? money(data.summary.amount) : '—'}</span>
         </div>
       </section>
 
@@ -170,13 +170,13 @@ function ManageOrders() {
         <div className="flex items-center gap-2 border-b border-border px-3 py-2">
           <input ref={searchRef} type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search order #, customer, department  ( / )"
             aria-label="Search orders" className={`${SEL} w-full max-w-sm`} />
-          {loading && <span className="text-xs text-muted-foreground">Loading…</span>}
+          {loading && <span className="text-data leading-4 text-muted-foreground">Loading…</span>}
         </div>
         {error ? (
-          <p role="alert" className="px-4 py-3 text-sm text-destructive">{error}</p>
+          <p role="alert" className="px-4 py-3 text-nav text-destructive">{error}</p>
         ) : (
           <div className="overflow-x-auto" aria-busy={loading}>
-            <table className="w-full text-sm">
+            <table className="w-full text-data">
               <thead>
                 <tr>
                   <th className={`${TH} cursor-pointer`} onClick={() => sortBy('order')}>Order{arrow('order')}</th>
@@ -195,7 +195,7 @@ function ManageOrders() {
                   lastKey = r.group_key;
                   return [
                     g && (
-                      <tr key={`g-${r.group_key}`} className="bg-muted/40 text-[13px] font-semibold">
+                      <tr key={`g-${r.group_key}`} className="bg-muted/40 text-data font-semibold">
                         <td className={TD} colSpan={4}>{g.label ?? '—'} · {g.orders} order{g.orders === 1 ? '' : 's'}{continued ? ' (continued)' : ''}</td>
                         <td className={`${TD} text-right tabular-nums`}>{g.lines.toLocaleString('en-US')}</td>
                         <td className={`${TD} text-right tabular-nums`}>{money(g.amount)}</td>
@@ -211,7 +211,7 @@ function ManageOrders() {
                       <td className={`${TD} text-right tabular-nums`}>{r.lines}</td>
                       <td className={`${TD} text-right tabular-nums`}>{money(r.amount)}</td>
                       <td className={TD}>
-                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS[r.status].tone}`}>
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-note leading-4 font-medium ${STATUS[r.status].tone}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${STATUS[r.status].dot}`} />{STATUS[r.status].label}
                         </span>
                       </td>
@@ -219,18 +219,18 @@ function ManageOrders() {
                   ];
                 })}
                 {data && data.rows.length === 0 && (
-                  <tr><td colSpan={7} className="px-4 py-6 text-center text-sm text-muted-foreground">No orders match. Try another day, shift or search.</td></tr>
+                  <tr><td colSpan={7} className="px-4 py-6 text-center text-data text-muted-foreground">No orders match. Try another day, shift or search.</td></tr>
                 )}
               </tbody>
             </table>
           </div>
         )}
         {data && data.total > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-data leading-4 text-muted-foreground">
             <span>Showing {((page - 1) * PAGE + 1).toLocaleString('en-US')}–{Math.min(page * PAGE, data.total).toLocaleString('en-US')} of {data.total.toLocaleString('en-US')} · ↑ ↓ move · Enter open · / search</span>
             <span className="flex gap-2">
-              <button type="button" className="h-8 rounded-md border border-input bg-background px-3 text-sm text-foreground hover:bg-muted disabled:opacity-40" disabled={page <= 1} onClick={() => set({ page: String(page - 1) })}>‹ Previous</button>
-              <button type="button" className="h-8 rounded-md border border-input bg-background px-3 text-sm text-foreground hover:bg-muted disabled:opacity-40" disabled={page >= pages} onClick={() => set({ page: String(page + 1) })}>Next ›</button>
+              <button type="button" className="h-8 rounded-md border border-input bg-background px-3 text-data text-foreground hover:bg-muted disabled:opacity-40" disabled={page <= 1} onClick={() => set({ page: String(page - 1) })}>‹ Previous</button>
+              <button type="button" className="h-8 rounded-md border border-input bg-background px-3 text-data text-foreground hover:bg-muted disabled:opacity-40" disabled={page >= pages} onClick={() => set({ page: String(page + 1) })}>Next ›</button>
             </span>
           </div>
         )}

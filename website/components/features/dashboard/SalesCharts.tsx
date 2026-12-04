@@ -31,8 +31,8 @@ function Card({ title, sub, action, children }: { title: string; sub?: React.Rea
   return (
     <section className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm">
       <div className="flex min-h-[40px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-1.5">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
+        <h2 className="text-nav font-semibold">{title}</h2>
+        {sub && <span className="text-data leading-4 text-muted-foreground">{sub}</span>}
         {action && <div className="ml-auto flex items-center gap-3">{action}</div>}
       </div>
       {children}
@@ -42,7 +42,7 @@ function Card({ title, sub, action, children }: { title: string; sub?: React.Rea
 
 function Legend({ year, lastYear }: { year: number; lastYear: number }) {
   return (
-    <span className="inline-flex items-center gap-3 text-xs text-muted-foreground">
+    <span className="inline-flex items-center gap-3 text-data leading-4 text-muted-foreground">
       <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: 'var(--chart-this)' }} />{year}</span>
       <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: 'var(--chart-last)' }} />{lastYear}</span>
     </span>
@@ -61,7 +61,7 @@ function MonthBars({ data }: { data: SalesData }) {
     <div className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-1.5 px-4 pb-2 pt-1">
       <div className="relative h-[180px]" aria-hidden="true">
         {ticks.map((t) => (
-          <span key={t} className="absolute right-0 translate-y-1/2 text-[11px] tabular-nums text-muted-foreground" style={{ bottom: `${(t / top) * 100}%` }}>
+          <span key={t} className="absolute right-0 translate-y-1/2 text-note tabular-nums text-muted-foreground" style={{ bottom: `${(t / top) * 100}%` }}>
             {t === 0 ? '0' : `${t / 1000}K`}
           </span>
         ))}
@@ -85,7 +85,7 @@ function MonthBars({ data }: { data: SalesData }) {
       </div>
       <div />
       <div className="grid pt-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} aria-hidden="true">
-        {data.months.map((m) => <span key={m.month} className="text-center text-[11px] text-muted-foreground">{MONTHS[m.month - 1]}</span>)}
+        {data.months.map((m) => <span key={m.month} className="text-center text-note text-muted-foreground">{MONTHS[m.month - 1]}</span>)}
       </div>
     </div>
   );
@@ -107,18 +107,18 @@ function Pie({ parts, label, year, lastYear }: { parts: Part[]; label: string; y
     const pct = total ? Math.round((p.this / total) * 100) : 0;
     return { ...p, d, pct, color: p.other ? 'var(--chart-other)' : CAT[i % CAT.length], tip: `${p.name}: ${year} ${money(p.this)} (${pct}%), ${lastYear} ${money(p.last)}` };
   });
-  if (slices.length === 0) return <p className="px-4 py-6 text-sm text-muted-foreground">No sales yet this year.</p>;
+  if (slices.length === 0) return <p className="px-4 py-6 text-nav text-muted-foreground">No sales yet this year.</p>;
   return (
     <div className="flex flex-wrap items-center gap-4 px-4 py-3">
       <svg width="170" height="170" viewBox="-1 -1 2 2" role="img" aria-label={label} className="-rotate-90 shrink-0">
         {slices.map((s) => <path key={s.name} d={s.d} fill={s.color} stroke="hsl(var(--card))" strokeWidth={0.02} className="hover:opacity-85"><title>{s.tip}</title></path>)}
       </svg>
       <div className="min-w-[200px] flex-1 space-y-1">
-        <div className="grid grid-cols-[10px_minmax(0,1fr)_52px_36px_52px] gap-x-2 text-[11px] text-muted-foreground">
+        <div className="grid grid-cols-[10px_minmax(0,1fr)_52px_36px_52px] gap-x-2 text-note text-muted-foreground">
           <span /><span /><span className="text-right">{year}</span><span className="text-right">Share</span><span className="text-right">vs {lastYear}</span>
         </div>
         {slices.map((s) => (
-          <div key={s.name} title={s.tip} className="grid grid-cols-[10px_minmax(0,1fr)_52px_36px_52px] items-center gap-x-2 text-xs">
+          <div key={s.name} title={s.tip} className="grid grid-cols-[10px_minmax(0,1fr)_52px_36px_52px] items-center gap-x-2 text-data leading-4">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />
             <span className={`truncate ${s.other ? 'text-muted-foreground' : ''}`}>{s.name}</span>
             <span className="text-right tabular-nums text-muted-foreground">{thousands(s.this)}</span>
@@ -155,7 +155,7 @@ export function SalesCharts({ tenantId, extra }: { tenantId: number; /** the fir
   const items = useMemo<Part[]>(() => (data?.items ?? []).map((i) => ({ name: i.name, this: i.this, last: i.last, other: i.other })), [data]);
   const unassignedOnly = segments.length > 0 && segments.every((s) => s.other);
 
-  if (failed) return <p className="text-sm text-muted-foreground">Couldn&apos;t load the sales charts: {failed}</p>;
+  if (failed) return <p className="text-nav text-muted-foreground">Couldn&apos;t load the sales charts: {failed}</p>;
   if (!data) return <div className="h-[290px] animate-pulse rounded-lg border border-border bg-muted/40" aria-busy="true" aria-label="Loading sales charts" />;
 
   return (
@@ -168,7 +168,7 @@ export function SalesCharts({ tenantId, extra }: { tenantId: number; /** the fir
             <>
               <label className="sr-only" htmlFor="sales-account">Account</label>
               <select id="sales-account" value={accountId} onChange={(e) => setAccountId(e.target.value)}
-                className="h-7 max-w-[200px] rounded-md border border-input bg-background px-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                className="h-7 max-w-[200px] rounded-md border border-input bg-background px-1.5 text-data leading-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <option value="">All accounts</option>
                 {data.accounts.map((a) => <option key={a.customer_id} value={a.customer_id}>{a.customer_name}</option>)}
               </select>
@@ -176,16 +176,16 @@ export function SalesCharts({ tenantId, extra }: { tenantId: number; /** the fir
             </>
           )}
         >
-          <div className="flex items-baseline justify-between px-4 pt-2 text-xs text-muted-foreground">
+          <div className="flex items-baseline justify-between px-4 pt-2 text-data leading-4 text-muted-foreground">
             <span className="tabular-nums">{thousands(data.totals.this)} vs {thousands(data.totals.last)} last year</span>
             <Change now={data.totals.this} last={data.totals.last} />
           </div>
           <MonthBars data={data} />
         </Card>
         <Card title="YTD Sales By Segment" sub={`${data.year} share of sales, vs ${data.last_year}`}
-          action={<Link href="/customers" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">Customers <ArrowRight className="h-3 w-3" /></Link>}>
+          action={<Link href="/customers" className="inline-flex items-center gap-1 text-data leading-4 font-medium text-primary hover:underline">Customers <ArrowRight className="h-3 w-3" /></Link>}>
           {unassignedOnly && (
-            <p className="mx-4 mt-2 rounded bg-warning-soft px-2.5 py-1.5 text-xs text-warning">
+            <p className="mx-4 mt-2 rounded bg-warning-soft px-2.5 py-1.5 text-data leading-4 text-warning">
               No account has a Segment yet. Set it on each account (Customers › Profile) to split this chart.
             </p>
           )}

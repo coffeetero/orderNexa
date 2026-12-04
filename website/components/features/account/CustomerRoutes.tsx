@@ -37,8 +37,8 @@ export function CustomerRoutes({ tenantId, customerId }: { tenantId: number; cus
   const inherited = data.stops.find((s) => s.inherited_from)?.inherited_from;
 
   return (
-    <div className="space-y-1 text-sm">
-      <div className="text-xs font-semibold text-muted-foreground">Delivery routes <span className="font-normal">(read only; change them in Routes Maintenance)</span></div>
+    <div className="space-y-1 text-nav">
+      <div className="text-data leading-4 font-semibold text-muted-foreground">Delivery routes <span className="font-normal">(read only; change them in Routes Maintenance)</span></div>
       {data.stops.length === 0 ? (
         <p className="text-muted-foreground">Not on any route.</p>
       ) : (
@@ -55,9 +55,9 @@ export function CustomerRoutes({ tenantId, customerId }: { tenantId: number; cus
           ))}
         </ul>
       )}
-      {inherited && <p className="text-xs text-muted-foreground">Follows the stops of {inherited} where it has none of its own.</p>}
+      {inherited && <p className="text-data leading-4 text-muted-foreground">Follows the stops of {inherited} where it has none of its own.</p>}
       {data.changes.length > 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-data leading-4 text-muted-foreground">
           Date changes: {data.changes.map((c) => `${shortDate(c.exception_date)} ${c.kind === 'SKIP' ? 'skipped' : `${c.route_code} stop ${c.stop_no}`}`).join(', ')}
         </p>
       )}

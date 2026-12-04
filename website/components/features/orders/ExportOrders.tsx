@@ -116,22 +116,22 @@ export function ExportOrders({ tenantId }: { tenantId: number }) {
       <Card className="shrink-0"><CardContent className="space-y-2 p-3">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_10rem_10rem_auto] lg:items-end">
           <div>
-            <Label htmlFor="exp-cust" className="text-xs">Customer account</Label>
+            <Label htmlFor="exp-cust" className="text-data leading-4">Customer account</Label>
             <AccountPicker customers={listed} value={account} onChange={setAccount} id="exp-cust" />
           </div>
-          <div><Label htmlFor="exp-date" className="text-xs">Production date</Label><Input id="exp-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+          <div><Label htmlFor="exp-date" className="text-data leading-4">Production date</Label><Input id="exp-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div>
-            <Label htmlFor="exp-code" className="text-xs">Production Time</Label>
+            <Label htmlFor="exp-code" className="text-data leading-4">Production Time</Label>
             <Popover>
               <PopoverTrigger asChild>
-                <button id="exp-code" type="button" className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-sm hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary">
+                <button id="exp-code" type="button" className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-data hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary">
                   <span className="truncate">{timesLabel}</span>
                   <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" />
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-48 p-1.5" align="start">
                 {codes.map((c) => (
-                  <label key={c.value} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted select-none">
+                  <label key={c.value} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-nav hover:bg-muted select-none">
                     <Checkbox
                       checked={selected.includes(c.value)}
                       onCheckedChange={(v) => setSelected((prev) => (v ? [...prev, c.value] : prev.filter((x) => x !== c.value)))}
@@ -147,22 +147,22 @@ export function ExportOrders({ tenantId }: { tenantId: number }) {
             <Button onClick={() => void exportOrders('xlsx')} disabled={busy || !rows || rows.length === 0} className="gap-1.5"><Download className="h-4 w-4" />Excel</Button>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">Opening the CSV in Excel drops leading zeros from item numbers; to edit the orders in Excel, download the Excel file instead.</p>
-        {message && <p role="status" className={`text-sm ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
+        <p className="text-data leading-4 text-muted-foreground">Opening the CSV in Excel drops leading zeros from item numbers; to edit the orders in Excel, download the Excel file instead.</p>
+        {message && <p role="status" className={`text-nav ${message.error ? 'text-destructive' : 'text-foreground'}`}>{message.text}</p>}
       </CardContent></Card>
 
       {account && (busy || rows) && (
         <Card className="flex min-h-0 flex-col"><CardContent className="flex min-h-0 flex-col gap-2 p-3">
-          <h2 className="text-lg font-medium">
+          <h2 className="text-title font-medium">
             {account.customer_name}{account.customer_number ? ` (${account.customer_number})` : ''} · {date} {timesLabel}
-            {rows && <span className="ml-2 text-sm font-normal text-muted-foreground">{rows.length} line{rows.length === 1 ? '' : 's'}</span>}
+            {rows && <span className="ml-2 text-nav font-normal text-muted-foreground">{rows.length} line{rows.length === 1 ? '' : 's'}</span>}
           </h2>
-          {busy && !rows ? <p className="text-sm text-muted-foreground">Loading…</p> : rows && rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No orders for this account, date and times.</p>
+          {busy && !rows ? <p className="text-nav text-muted-foreground">Loading…</p> : rows && rows.length === 0 ? (
+            <p className="text-nav text-muted-foreground">No orders for this account, date and times.</p>
           ) : rows && (
             <div className="min-h-0 overflow-auto rounded-md border">
-              <table className="w-full text-[10pt]">
-                <thead className="sticky top-0 bg-muted text-[10pt]">
+              <table className="w-full text-data">
+                <thead className="sticky top-0 bg-muted text-data">
                   <tr>{STANDARD_COLUMNS.map((h, i) => <th key={h} className={`px-2 py-1.5 ${COL_ALIGN[i]}`}>{h}</th>)}</tr>
                 </thead>
                 <tbody>
@@ -170,7 +170,7 @@ export function ExportOrders({ tenantId }: { tenantId: number }) {
                     <tr key={i} className="border-t">
                       {[r.cus_no, r.customer_name, r.department_event, r.production_date, r.production_time, r.po_number,
                         r.item_number, r.item_desc, r.qty, r.prep_options, r.notes].map((v, j) => (
-                        <td key={j} className={`px-2 py-1 ${COL_ALIGN[j]}${j === 8 ? ' tabular-nums' : ''}`}>{v}</td>
+                        <td key={j} className={`px-2 ${COL_ALIGN[j]}${j === 8 ? ' tabular-nums' : ''}`}>{v}</td>
                       ))}
                     </tr>
                   ))}

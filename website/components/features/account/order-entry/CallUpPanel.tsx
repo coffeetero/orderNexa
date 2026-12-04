@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Phone } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
+import { SIDEBAR_BAND, SIDEBAR_SECTION_GAP } from '@/lib/sidebar-styles';
 
 export interface CallUpOrder {
   order_id: number;
@@ -98,25 +99,25 @@ export function CallUpPanel({
     .sort((a, b) => Number(Boolean(a.called_at)) - Number(Boolean(b.called_at)));
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col border-t-2 border-border pt-[5px]" aria-label="Call Up List">
-      <div className="px-2">
-        <h2 className="flex items-baseline justify-between text-[10pt] font-bold uppercase tracking-wider text-muted-foreground">
+    <section className={cn('flex min-h-0 flex-1 flex-col', SIDEBAR_SECTION_GAP)} aria-label="Call Up List">
+      <div>
+        <h2 className={SIDEBAR_BAND}>
           <span>Call Up List</span>
           {rows && all.length > 0 && <span className="tabular-nums normal-case tracking-normal">{done} of {all.length} called</span>}
         </h2>
-        <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-[10pt] text-muted-foreground select-none">
+        <label className="mt-1.5 flex cursor-pointer items-center gap-2 px-2 text-data text-muted-foreground select-none">
           <Checkbox checked={hideCalled} onCheckedChange={(v) => toggleHide(v === true)} />
           hide already called
         </label>
       </div>
 
       <ul className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1 pb-2">
-        {rows === null && !failed && <li className="px-2 py-1 text-[10pt] text-muted-foreground">Loading…</li>}
+        {rows === null && !failed && <li className="px-2 py-1 text-data text-muted-foreground">Loading…</li>}
         {rows !== null && all.length === 0 && (
-          <li className="px-2 py-1 text-[10pt] text-muted-foreground">No calls for this day. Tick Call on a standing order to add one.</li>
+          <li className="px-2 py-1 text-data text-muted-foreground">No calls for this day. Tick Call on a standing order to add one.</li>
         )}
         {rows !== null && all.length > 0 && shown.length === 0 && (
-          <li className="px-2 py-1 text-[10pt] text-muted-foreground">All {all.length} calls done.</li>
+          <li className="px-2 py-1 text-data text-muted-foreground">All {all.length} calls done.</li>
         )}
         {shown.map((r) => {
           const called = Boolean(r.called_at);
@@ -125,13 +126,13 @@ export function CallUpPanel({
               <div className="min-w-0 flex-1">
                 <button
                   type="button"
-                  className="block w-full truncate text-left text-[10pt] font-medium text-foreground hover:underline"
+                  className="block w-full truncate text-left text-data font-medium text-foreground hover:underline"
                   onClick={() => onOpen(r, r.orders[0] ?? null)}
                   title={r.parent_name ? `${r.customer_name} (${r.parent_name})` : r.customer_name}
                 >
                   {r.customer_number ? `${r.customer_number} · ` : ''}{r.customer_name}
                 </button>
-                <div className="flex flex-wrap items-center gap-x-2 text-[8pt] text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-2 text-note text-muted-foreground">
                   {r.orders.map((o) => (
                     <button key={o.order_id} type="button" className="tabular-nums hover:underline" onClick={() => onOpen(r, o)}>
                       {codeLabel(o.production_code)} ${Number(o.amount ?? 0).toFixed(2)}
@@ -156,7 +157,7 @@ export function CallUpPanel({
           );
         })}
       </ul>
-      {failed && <p className="px-2 text-[10pt] text-muted-foreground">Couldn&apos;t refresh the call list.</p>}
+      {failed && <p className="px-2 text-data text-muted-foreground">Couldn&apos;t refresh the call list.</p>}
     </section>
   );
 }

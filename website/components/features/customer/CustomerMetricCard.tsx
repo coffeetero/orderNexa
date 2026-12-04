@@ -30,7 +30,7 @@ export function CustomerMetricCard({
           {metric.change !== undefined && (
             <div
               className={cn(
-                'flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+                'flex items-center gap-1 rounded-full px-2 py-0.5 text-note leading-4 font-medium',
                 isPositive
                   ? 'bg-success/10 text-success'
                   : 'bg-destructive/10 text-destructive'
@@ -47,9 +47,9 @@ export function CustomerMetricCard({
         >
           {displayValue}
         </div>
-        <p className="text-xs font-medium text-muted-foreground">{metric.label}</p>
+        <p className="text-data leading-4 font-medium text-muted-foreground">{metric.label}</p>
         {metric.changeLabel && (
-          <p className="text-[10px] text-muted-foreground/70 mt-0.5">{metric.changeLabel}</p>
+          <p className="text-note text-muted-foreground/70 mt-0.5">{metric.changeLabel}</p>
         )}
       </CardContent>
     </Card>

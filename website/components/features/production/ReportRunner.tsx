@@ -226,7 +226,7 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
     <div className={fullWidth ? 'space-y-3 p-2' : 'mx-auto max-w-5xl space-y-6 p-2 sm:p-3'}>
       <div>
         <h1 className="text-2xl font-semibold">{picked?.label ?? title}</h1>
-        <p className="text-sm text-muted-foreground">{picked?.description ?? description}</p>
+        <p className="text-nav text-muted-foreground">{picked?.description ?? description}</p>
       </div>
       {hub && variants && sidebarSlot && createPortal(
         <section aria-label="Reports" className="pt-1">
@@ -260,7 +260,7 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
         sidebarSlot,
       )}
       {hub && variants && variants.length === 0 && (
-        <p className="rounded-md border px-3 py-2 text-sm text-muted-foreground">Your role doesn&apos;t include any of these reports. Ask your administrator to tick them in Admin › Company Roles.</p>
+        <p className="rounded-md border px-3 py-2 text-nav text-muted-foreground">Your role doesn&apos;t include any of these reports. Ask your administrator to tick them in Admin › Company Roles.</p>
       )}
 
       <Card><CardContent className="pt-6" onKeyDown={enterMovesNext}>
@@ -269,19 +269,19 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
           {showDates && (
             <>
               <div>
-                <Label className="text-xs">From production date</Label>
+                <Label className="text-data leading-4">From production date</Label>
                 <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setTo(e.target.value); resetSelection(); }} />
               </div>
               <div>
-                <Label className="text-xs">To production date</Label>
+                <Label className="text-data leading-4">To production date</Label>
                 <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); resetSelection(); }} />
               </div>
             </>
           )}
           {showCode && <div>
-            <Label className="text-xs">{paramOf('PRODUCTION_CODE')?.label ?? 'Production code'}</Label>
+            <Label className="text-data leading-4">{paramOf('PRODUCTION_CODE')?.label ?? 'Production code'}</Label>
             <select
-              className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              className="h-9 w-full rounded-md border border-input bg-background px-2 text-data"
               value={code}
               onChange={(e) => { setCode(e.target.value); resetSelection(); }}
             >
@@ -290,8 +290,8 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
             </select>
           </div>}
           {stockParam && <div>
-            <Label className="text-xs">{stockParam.label}</Label>
-            <select aria-label={stockParam.label} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+            <Label className="text-data leading-4">{stockParam.label}</Label>
+            <select aria-label={stockParam.label} className="h-9 w-full rounded-md border border-input bg-background px-2 text-data"
               value={stock} onChange={(e) => { if (isLabelStock(e.target.value)) setStock(e.target.value); }}>
               {(Object.keys(LABEL_STOCK_NAMES) as LabelStock[]).map((k) => <option key={k} value={k}>{LABEL_STOCK_NAMES[k]}</option>)}
             </select>
@@ -306,18 +306,18 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
         </div>
         <Button className="ml-auto" onClick={run} disabled={!canRun}>{busy ? 'Working…' : 'Preview'}</Button>
         </div>
-        {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-nav text-destructive">{error}</p>}
 
       {/* the customer list sits in the same panel, under the inputs, and folds away */}
       {needsList && customers !== null && (
         <div className="mt-3 border-t pt-3">
           <button type="button" aria-expanded={listOpen} onClick={() => setListOpen((o) => !o)}
-            className="mb-2 flex items-center gap-1.5 text-sm font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            className="mb-2 flex items-center gap-1.5 text-nav font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {listOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             Customers
           </button>
           {!listOpen ? null : customers.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-nav text-muted-foreground">
               {customerBasis === 'INVOICE'
                 ? 'No invoices for these dates. Post the orders to production first (Production > Post Orders to Production).'
                 : customerBasis === 'PRINT'
@@ -329,8 +329,8 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
           ) : (
             <>
               {isLabels ? (
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground">
+                <table className="w-full text-data">
+                  <thead className="text-data leading-4 text-muted-foreground">
                     <tr className="border-b">
                       <th className="px-2 py-1 align-bottom">Customer No</th><th className="px-2 py-1 align-bottom">Customer Name</th>
                       <th className="px-2 py-1 align-bottom">Route Name</th><th className="w-16 px-2 py-1 align-bottom">Stop</th>
@@ -350,11 +350,11 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
                         setRanges((p) => ({ ...p, [c.customer_id]: { ...r, [part]: v.replace(/[^0-9]/g, '') } }));
                       return (
                         <tr key={c.customer_id} className="border-b hover:bg-muted/40">
-                          <td className="px-2 py-1 tabular-nums text-muted-foreground">{c.customer_number ?? ''}</td>
-                          <td className="px-2 py-1">{c.customer_name}</td>
-                          <td className="px-2 py-1">{c.route_name ?? 'No route'}</td>
-                          <td className="px-2 py-1 text-right tabular-nums">{c.stop_no ?? ''}</td>
-                          <td className="px-2 py-1 text-right tabular-nums">{c.label_count ?? 0}</td>
+                          <td className="px-2 tabular-nums text-muted-foreground">{c.customer_number ?? ''}</td>
+                          <td className="px-2">{c.customer_name}</td>
+                          <td className="px-2">{c.route_name ?? 'No route'}</td>
+                          <td className="px-2 text-right tabular-nums">{c.stop_no ?? ''}</td>
+                          <td className="px-2 text-right tabular-nums">{c.label_count ?? 0}</td>
                           <td className="px-2 py-1"><Input aria-label={`First label for ${c.customer_name}`} inputMode="numeric" className="h-8 text-right tabular-nums" value={r.first} onChange={(e) => setR('first', e.target.value)} /></td>
                           <td className="px-2 py-1"><Input aria-label={`Last label for ${c.customer_name}`} inputMode="numeric" className="h-8 text-right tabular-nums" value={r.last} onChange={(e) => setR('last', e.target.value)} /></td>
                           <td className="px-2 py-1 text-center">
@@ -366,7 +366,7 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
                   </tbody>
                 </table>
               ) : (<>
-              <div className="grid grid-cols-[7rem_1fr_6rem_2rem] items-end gap-2 border-b pb-1 text-xs font-medium text-muted-foreground">
+              <div className="grid grid-cols-[7rem_1fr_6rem_2rem] items-end gap-2 border-b pb-1 text-data leading-4 font-medium text-muted-foreground">
                 <span>Customer No</span><span>Customer</span><span className="text-right">{customerColumnLabel ?? 'Orders'}</span>
                 <span className="flex justify-center"><Checkbox
                     checked={allSelected ? true : someSelected ? 'indeterminate' : false}
@@ -375,7 +375,7 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
                   /></span>
               </div>
               {customers.map((c) => (
-                <label key={c.customer_id} className="grid cursor-pointer grid-cols-[7rem_1fr_6rem_2rem] items-center gap-2 border-b py-2 text-sm">
+                <label key={c.customer_id} className="grid cursor-pointer grid-cols-[7rem_1fr_6rem_2rem] items-center gap-2 border-b h-row leading-4 text-nav">
                   <span className="tabular-nums text-muted-foreground">{c.customer_number ?? ''}</span>
                   <span>{c.customer_name}</span>
                   <span className="text-right tabular-nums">{c.document_count}</span>
@@ -392,8 +392,8 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
       {pdfUrl && (
         <Card><CardContent className={fullWidth ? 'p-2' : 'pt-6'}>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-lg font-medium">Report</h2>
-            <div className="flex items-center gap-4 text-sm">
+            <h2 className="text-title font-medium">Report</h2>
+            <div className="flex items-center gap-4 text-nav">
               <span className="text-muted-foreground">{pdfName}</span>
               <a className="inline-flex items-center gap-1 underline" href={pdfUrl} download={pdfName}><Download className="h-3.5 w-3.5" />Download</a>
               <a className="underline" href={pdfUrl} target="_blank" rel="noreferrer">Open in new tab</a>

@@ -29,11 +29,11 @@ function Panel({ title, sub, href, linkLabel, className, children }: { title: st
     <section className={`min-w-0 overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm ${className ?? ''}`}>
       <div className="flex min-h-[40px] items-center justify-between gap-3 border-b border-border px-4 py-1.5">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-          <h2 className="text-sm font-semibold">{title}</h2>
-          {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
+          <h2 className="text-nav font-semibold">{title}</h2>
+          {sub && <span className="text-data leading-4 text-muted-foreground">{sub}</span>}
         </div>
         {href && (
-          <Link href={href} className="inline-flex shrink-0 items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link href={href} className="inline-flex shrink-0 items-center gap-1 rounded text-data leading-4 font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {linkLabel} <ArrowRight className="h-3 w-3" />
           </Link>
         )}
@@ -42,8 +42,8 @@ function Panel({ title, sub, href, linkLabel, className, children }: { title: st
     </section>
   );
 }
-const TH = 'h-8 whitespace-nowrap bg-muted/50 px-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
-const TD = 'px-4 py-1.5';
+const TH = 'h-8 whitespace-nowrap bg-muted/50 px-4 text-note font-semibold uppercase tracking-wider text-muted-foreground';
+const TD = 'whitespace-nowrap px-4';
 /** Order stage (from om_orders_today_get): label and status colour. */
 const STAGE: Record<string, { label: string; cls: string; dot: string }> = {
   INVOICED: { label: 'Invoiced', cls: 'bg-success-soft text-success', dot: 'bg-success' },
@@ -51,7 +51,7 @@ const STAGE: Record<string, { label: string; cls: string; dot: string }> = {
   IN_PRODUCTION: { label: 'In production', cls: 'bg-warning-soft text-warning', dot: 'bg-warning' },
   OPEN: { label: 'Open', cls: 'bg-muted text-muted-foreground', dot: 'bg-muted-foreground' },
 };
-const EMPTY = 'px-4 py-3 text-sm text-muted-foreground';
+const EMPTY = 'px-4 py-3 text-nav text-muted-foreground';
 
 /** Money with the sign in front of the $ ("-$5,768.69"). */
 const money = (v: number | null | undefined) => { const n = Number(v ?? 0); return `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; };
@@ -68,9 +68,9 @@ const loadAr = cache(async (tenantId: number): Promise<ArDashboard | null> => {
 function FigureCell({ f }: { f: Figure }) {
   return (
     <div className="min-w-0 border-b border-r border-border px-4 py-3 text-center">
-      <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" title={f.label}>{f.label}</p>
+      <p className="truncate text-note font-semibold uppercase tracking-wider text-muted-foreground" title={f.label}>{f.label}</p>
       <p className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight">{f.value}</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">
+      <p className="mt-0.5 text-data leading-4 text-muted-foreground">
         {f.change !== undefined && (
           <span className={`mr-1.5 font-semibold tabular-nums ${f.change >= 0 ? 'text-success' : 'text-destructive'}`}>
             {f.change >= 0 ? '▲' : '▼'} {Math.abs(f.change)}%
@@ -87,7 +87,7 @@ function Pending({ label, rows = 0 }: { label?: string; rows?: number }) {
   if (label) {
     return (
       <div className="min-w-0 border-b border-r border-border px-4 py-3 text-center" aria-busy="true">
-        <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+        <p className="truncate text-note font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
         <p className="mx-auto mt-1.5 h-6 w-28 animate-pulse rounded bg-muted" />
         <p className="mx-auto mt-1.5 h-3 w-36 animate-pulse rounded bg-muted" />
       </div>
@@ -119,20 +119,20 @@ async function ArAging({ tenantId }: { tenantId: number }) {
   const max = Math.max(1, ...buckets.map((b) => b.amount));
   return (
     <div className="px-4 pb-3 pt-2">
-      <div className="mb-2 flex items-baseline justify-between text-xs text-muted-foreground">
+      <div className="mb-2 flex items-baseline justify-between text-data leading-4 text-muted-foreground">
         <span>Days past due</span>
         <span>Total AR <span className="font-semibold tabular-nums text-foreground">{money(ar.totals.total)}</span></span>
       </div>
       <div className="grid h-[200px] grid-cols-4 items-end gap-3 border-b border-border">
         {buckets.map((b) => (
           <div key={b.label} className="flex h-full flex-col items-center justify-end gap-1" title={`${b.label}: ${money(b.amount)}`}>
-            <span className="text-[11px] font-medium tabular-nums">{money(Math.round(b.amount))}</span>
+            <span className="text-note font-medium tabular-nums">{money(Math.round(b.amount))}</span>
             <div className={`w-full max-w-[88px] rounded-t ${b.color}`} style={{ height: `${(Math.max(b.amount, 0) / max) * 80}%` }} />
           </div>
         ))}
       </div>
       <div className="grid grid-cols-4 gap-3 pt-1">
-        {buckets.map((b) => <span key={b.label} className="text-center text-[11px] text-muted-foreground">{b.label}</span>)}
+        {buckets.map((b) => <span key={b.label} className="text-center text-note text-muted-foreground">{b.label}</span>)}
       </div>
     </div>
   );
@@ -176,23 +176,23 @@ export default async function TenantDashboardPage() {
     <div className="space-y-3 py-3">
       <HealthChecksSidebar />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-lg font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">{dateLabel}</p>
+        <h1 className="text-title font-semibold tracking-tight">Dashboard</h1>
+        <p className="text-nav text-muted-foreground">{dateLabel}</p>
       </div>
 
       {todos.length > 0 && (
         <Panel title="To-Do's" sub={todos.length === 1 ? '1 item needs attention' : `${todos.length} items need attention`} className="border-warning/50">
-          <p className="px-4 pt-2 text-xs text-muted-foreground">Pricing books not in effect yet. Approve and activate them on the customer&apos;s Pricing tab.</p>
+          <p className="px-4 pt-2 text-data leading-4 text-muted-foreground">Pricing books not in effect yet. Approve and activate them on the customer&apos;s Pricing tab.</p>
           <ul className="divide-y divide-border">
             {todos.map((t, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm">
+              <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-nav">
                 <span className="font-medium">{t.pricebook_name}</span>
                 <span className="text-muted-foreground">{t.assignment_type} for {t.customer_name}</span>
                 <span className="text-muted-foreground">
                   {t.days_until_start > 0 ? `starts in ${t.days_until_start} day${t.days_until_start === 1 ? '' : 's'}` : t.days_until_start === 0 ? 'starts today' : `started ${-t.days_until_start} day${t.days_until_start === -1 ? '' : 's'} ago`}
                   {' '}({t.effective_start_date})
                 </span>
-                <span className="ml-auto rounded bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">{t.is_active ? t.status : `${t.status}, inactive`}</span>
+                <span className="ml-auto rounded bg-warning-soft px-2 py-0.5 text-data leading-4 font-medium text-warning">{t.is_active ? t.status : `${t.status}, inactive`}</span>
               </li>
             ))}
           </ul>
@@ -236,7 +236,7 @@ export default async function TenantDashboardPage() {
             <p className={EMPTY}>No orders are scheduled for production today.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-data">
                 <thead className="text-left">
                   <tr><th className={TH}>Order</th><th className={TH}>Customer</th><th className={TH}>Production</th><th className={`${TH} text-right`}>Lines</th><th className={`${TH} text-right`}>Qty</th><th className={`${TH} text-right`}>Amount</th><th className={TH}>Status</th></tr>
                 </thead>
@@ -251,7 +251,7 @@ export default async function TenantDashboardPage() {
                       <td className={`${TD} text-right`}>{money(o.amount)}</td>
                       <td className={TD}>
                         {STAGE[o.status ?? ''] && (
-                          <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${STAGE[o.status!].cls}`}>
+                          <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-note leading-4 font-medium ${STAGE[o.status!].cls}`}>
                             <span className={`h-1.5 w-1.5 rounded-full ${STAGE[o.status!].dot}`} />{STAGE[o.status!].label}
                           </span>
                         )}
@@ -263,7 +263,7 @@ export default async function TenantDashboardPage() {
             </div>
           )}
           {todays && showOrders && todays.order_count > todays.orders.length && (
-            <p className="border-t border-border px-4 py-1.5 text-xs text-muted-foreground">and {todays.order_count - todays.orders.length} more</p>
+            <p className="border-t border-border px-4 py-1.5 text-data leading-4 text-muted-foreground">and {todays.order_count - todays.orders.length} more</p>
           )}
         </Panel>
 
@@ -275,7 +275,7 @@ export default async function TenantDashboardPage() {
           ) : (
             <ul className="space-y-2 px-4 py-3">
               {m.top_items.map((item) => (
-                <li key={item.item_description} className="flex items-center gap-3 text-sm">
+                <li key={item.item_description} className="flex items-center gap-3 text-nav">
                   <span className="w-2/5 shrink-0 truncate" title={item.item_description}>{item.item_description}</span>
                   <span className="h-2 min-w-0 flex-1 rounded-sm bg-muted"><span className="block h-2 rounded-sm bg-primary" style={{ width: `${item.pct}%` }} /></span>
                   <span className="w-14 shrink-0 text-right tabular-nums">{Number(item.quantity).toLocaleString('en-US')}</span>

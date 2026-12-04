@@ -101,7 +101,7 @@ export async function call<T>(url: string, init?: RequestInit): Promise<T> {
 export const post = <T,>(url: string, body: unknown) =>
   call<T>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
-export const IN = 'h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-export const LAB = 'bps-label mb-1 block text-xs font-semibold text-muted-foreground';
-export const TH = 'h-8 whitespace-nowrap bg-muted/50 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
-export const TD = 'whitespace-nowrap px-2 py-1.5';
+export const IN = 'h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-data focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
+export const LAB = 'bps-label mb-1 block text-data leading-4 font-semibold text-muted-foreground';
+export const TH = 'h-8 whitespace-nowrap bg-muted/50 px-2 text-note font-semibold uppercase tracking-wider text-muted-foreground';
+export const TD = 'whitespace-nowrap px-2';

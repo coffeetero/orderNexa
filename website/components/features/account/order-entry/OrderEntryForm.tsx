@@ -45,6 +45,7 @@ import type {
 } from '@/lib/types';
 import { OrderPickSheet } from './OrderPickSheet';
 import { CallUpPanel, type CallUpOrder, type CallUpRow } from './CallUpPanel';
+import { AccountsWithOrdersPanel, type AccountWithOrders } from '@/components/bps/AccountsWithOrdersPanel';
 import { ImportsWaitingPanel } from './ImportsWaitingPanel';
 import { CopyOrderSheet, type CopyPick } from './CopyOrderSheet';
 import { CustomerCommandPopup, type CustomerCommand } from './CustomerCommands';
@@ -1177,6 +1178,18 @@ export function OrderEntryForm({
     [confirmLeave, customers, handleCustomerChange, loadOrderById, setField, startNewOrderWithEvent],
   );
 
+  // Orders For <Production Date> (side panel, owner request 2026-12-04): opens the account, with its orders for the day.
+  const handleAccountOpen = useCallback(
+    (account: AccountWithOrders) => {
+      const open = () => {
+        const customer = customers.find((c) => c.customer_id === account.customer_id) ?? null;
+        if (customer) handleCustomerChange(customer);
+      };
+      if (confirmLeave(open)) open();
+    },
+    [confirmLeave, customers, handleCustomerChange],
+  );
+
   const handleOrderPickNew = useCallback(() => {
     setOrderPickOpen(false);
     setField('order_id', undefined);
@@ -1439,9 +1452,16 @@ export function OrderEntryForm({
 
   return (
     <div className="flex h-full bg-background overflow-hidden">
-      {/* Imports waiting approval, then the day's Call Up List, in the docked sidebar */}
+      {/* Orders For the Production Date, imports waiting approval, then the day's Call Up List, in the docked sidebar */}
       {sidebarSlot && tenantId && createPortal(
         <>
+          <AccountsWithOrdersPanel
+            tenantId={tenantId}
+            date={draft.production_date}
+            selectedId={draft.customer_id}
+            refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
+            onOpen={handleAccountOpen}
+          />
           <ImportsWaitingPanel
             tenantId={tenantId}
             refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
@@ -1461,7 +1481,7 @@ export function OrderEntryForm({
         {/* ── Title bar ─────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between px-3 py-2 border-b border-border/60 bg-card shrink-0">
           <div>
-            <h2 className="text-base font-semibold text-foreground">
+            <h2 className="text-title font-semibold text-foreground">
               {mode === 'edit'
                 ? 'Edit Order'
                 : `Enter Orders - ${draft.customer_name || ''}`}
@@ -1472,7 +1492,7 @@ export function OrderEntryForm({
             <Button
               variant="outline"
               size="sm"
-              className="h-7 text-sm"
+              className="h-7 text-nav"
               onClick={handleClear}
               disabled={isSaving}
             >
@@ -1480,7 +1500,7 @@ export function OrderEntryForm({
             </Button>
             <Button
               size="sm"
-              className="h-7 text-sm gap-1"
+              className="h-7 text-nav gap-1"
               onClick={() => void handleSave()}
               disabled={isSaving || !canSave}
             >
@@ -1539,7 +1559,7 @@ export function OrderEntryForm({
         </div>
 
         {draft.order_id && (importStatus === 'IMPORTED' || importStatus === 'ISSUES') && (
-          <p role="status" className="mt-1 rounded bg-warning-soft px-2 py-1 text-sm font-medium text-foreground">
+          <p role="status" className="mt-1 rounded bg-warning-soft px-2 py-1 text-nav font-medium text-foreground">
             Imported order — waiting for approval in Orders › Import Orders. Uploading that file again replaces this order and any changes made here.
           </p>
         )}
@@ -1589,7 +1609,7 @@ export function OrderEntryForm({
             }
           />
           {itemsError && (
-            <p className="px-3 pb-1 text-sm text-destructive">
+            <p className="px-3 pb-1 text-nav text-destructive">
               Item search error: {itemsError}
             </p>
           )}
@@ -1623,7 +1643,7 @@ export function OrderEntryForm({
             <Button
               variant="destructive"
               size="sm"
-              className="h-7 text-sm gap-1"
+              className="h-7 text-nav gap-1"
               onClick={handleDelete}
               disabled={isSaving}
             >
@@ -1662,7 +1682,7 @@ export function OrderEntryForm({
           <AlertDialogHeader>
             <AlertDialogTitle>Prep options not in the pricing book</AlertDialogTitle>
             <AlertDialogDescription asChild>
-              <div className="space-y-2 text-sm text-muted-foreground">
+              <div className="space-y-2 text-nav text-muted-foreground">
                 <p>These lines have prep options that are not in the customer&apos;s pricing books and no typed fee:</p>
                 <ul className="list-disc space-y-0.5 pl-5 text-foreground">
                   {(prepSaveCheck ?? []).map((c) => <li key={c.tempId}>{c.name}: {c.labels}</li>)}

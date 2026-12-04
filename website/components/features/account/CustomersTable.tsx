@@ -26,12 +26,12 @@ export function CustomersTable({ customers }: CustomersTableProps) {
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40 border-b border-border/60">
-            <TableHead className="text-xs font-semibold text-muted-foreground">Account</TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground">Customer</TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground">City</TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground">Route</TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground">Status</TableHead>
-            <TableHead className="text-right text-xs font-semibold text-muted-foreground">Balance</TableHead>
+            <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Account</TableHead>
+            <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Customer</TableHead>
+            <TableHead className="text-data leading-4 font-semibold text-muted-foreground">City</TableHead>
+            <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Route</TableHead>
+            <TableHead className="text-data leading-4 font-semibold text-muted-foreground">Status</TableHead>
+            <TableHead className="text-right text-data leading-4 font-semibold text-muted-foreground">Balance</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -43,24 +43,24 @@ export function CustomersTable({ customers }: CustomersTableProps) {
                 className="border-b border-border/40 hover:bg-muted/20 transition-colors cursor-pointer"
               >
                 <TableCell>
-                  <span className="font-mono text-xs text-muted-foreground">{customer.accountNumber}</span>
+                  <span className="font-mono text-data leading-4 text-muted-foreground">{customer.accountNumber}</span>
                 </TableCell>
                 <TableCell>
                   <div>
-                    <p className="text-sm font-medium text-foreground">{customer.name}</p>
-                    <p className="text-xs text-muted-foreground">{customer.email}</p>
+                    <p className="text-nav font-medium text-foreground">{customer.name}</p>
+                    <p className="text-data leading-4 text-muted-foreground">{customer.email}</p>
                   </div>
                 </TableCell>
                 <TableCell>
-                  <span className="text-xs text-muted-foreground">{customer.city}</span>
+                  <span className="text-data leading-4 text-muted-foreground">{customer.city}</span>
                 </TableCell>
                 <TableCell>
-                  <span className="text-xs text-muted-foreground">{customer.deliveryRoute ?? '—'}</span>
+                  <span className="text-data leading-4 text-muted-foreground">{customer.deliveryRoute ?? '—'}</span>
                 </TableCell>
                 <TableCell>
                   <Badge
                     variant="outline"
-                    className={cn('text-xs font-medium border', status.className)}
+                    className={cn('text-data leading-4 font-medium border', status.className)}
                   >
                     {status.label}
                   </Badge>
@@ -68,7 +68,7 @@ export function CustomersTable({ customers }: CustomersTableProps) {
                 <TableCell className="text-right">
                   <span
                     className={cn(
-                      'text-sm font-semibold tabular-nums',
+                      'text-nav font-semibold tabular-nums',
                       customer.balance > 0 ? 'text-foreground' : 'text-muted-foreground'
                     )}
                   >

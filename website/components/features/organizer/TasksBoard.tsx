@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { CalendarClock, ChevronDown, ChevronRight, List, MoreHorizontal, Plus, Star, UserRound, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { useNav } from '@/components/layout/nav-context';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 import {
   DUE_GROUP_LABEL, dropTarget, findTask, groupByDue, keyMove,
   type MoveTarget, type SortMode, type TaskItem, type TaskPage, type TaskRail, type TaskView,
@@ -50,6 +53,7 @@ function useWide(): boolean {
 }
 
 export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: boolean }) {
+  const { sidebarSlot } = useNav(); // docked sidebar: the views and lists live there
   const [rail, setRail] = useState<TaskRail | null>(null);
   const [sel, setSel] = useState<Sel | null>(null);
   const [page, setPage] = useState<TaskPage | null>(null);
@@ -277,14 +281,14 @@ export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: b
 
   const navBtn = (key: string, label: string, Icon: typeof List, count: number, overdue: number, onClick: () => void) => (
     <button key={key} type="button" onClick={onClick} aria-current={selKey(sel) === key ? 'page' : undefined}
-      className={cn('flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+      className={cn('flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-nav hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         selKey(sel) === key && 'bg-accent font-medium text-accent-foreground')}>
       <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {overdue > 0 && (
         <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" title={`${overdue} overdue`}><span className="sr-only">{overdue} overdue</span></span>
       )}
-      {count > 0 && <span className="text-xs tabular-nums text-muted-foreground">{count}</span>}
+      {count > 0 && <span className="text-data leading-4 tabular-nums text-muted-foreground">{count}</span>}
     </button>
   );
 
@@ -294,15 +298,15 @@ export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: b
       onAddSubtask={(t) => addSubtask(selected.task_id, t)} />
   ) : null;
 
-  return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] gap-3 p-2 sm:p-3">
-      {/* Views and lists */}
-      <nav aria-label="Task views and lists" className="hidden w-52 shrink-0 flex-col overflow-y-auto rounded-lg border bg-card p-2 md:flex">
-        <h1 className="px-2 pb-2 pt-1 text-lg font-semibold">Tasks</h1>
+  // Views and lists: in the docked sidebar when there is one (owner request 2026-12-04), else beside the tasks
+  const railPane = (
+      <nav aria-label="Task views and lists" className={cn('flex-col overflow-y-auto',
+        sidebarSlot ? cn('flex flex-1 px-1 pb-2', SIDEBAR_DIVIDER) : 'hidden w-52 shrink-0 rounded-lg border bg-card p-2 md:flex')}>
+        <h1 className={cn('px-2 pb-2 pt-1 text-title font-semibold', sidebarSlot && 'sr-only')}>Tasks</h1>
         {rail && VIEWS.map((v) => navBtn(v.view, v.label, v.icon,
           v.view === 'UPCOMING' ? rail.views.due_now : v.view === 'STARRED' ? rail.views.starred : rail.views.assigned,
           v.view === 'UPCOMING' ? rail.views.overdue : 0, () => choose({ view: v.view })))}
-        <div className="mt-3 flex items-center justify-between px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="mt-3 flex items-center justify-between px-2 pb-1 text-data leading-4 font-semibold uppercase tracking-wide text-muted-foreground">
           My lists
           {canEdit && (
             <button type="button" aria-label="New list" title="New list" className="rounded p-0.5 hover:bg-muted hover:text-foreground"
@@ -310,24 +314,29 @@ export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: b
           )}
         </div>
         {mine.map((l) => navBtn(`L${l.list_id}`, l.list_name, List, l.open_count, l.overdue_count, () => choose({ view: 'LIST', listId: l.list_id })))}
-        {shared.length > 0 && <div className="mt-3 px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Company lists</div>}
+        {shared.length > 0 && <div className="mt-3 px-2 pb-1 text-data leading-4 font-semibold uppercase tracking-wide text-muted-foreground">Company lists</div>}
         {shared.map((l) => navBtn(`L${l.list_id}`, l.list_name, Users, l.open_count, l.overdue_count, () => choose({ view: 'LIST', listId: l.list_id })))}
       </nav>
+  );
+
+  return (
+    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] gap-3 p-2 sm:p-3">
+      {sidebarSlot ? createPortal(railPane, sidebarSlot) : railPane}
 
       {/* Task list */}
       <section aria-label={title ?? 'Tasks'} className="flex min-w-0 flex-1 flex-col rounded-lg border bg-card">
         <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-1.5">
           <div className="min-w-0 md:hidden">
             <label htmlFor="tasks-pick" className="sr-only">View or list</label>
-            <select id="tasks-pick" className="h-9 max-w-[11rem] rounded-md border border-input bg-background px-2 text-sm font-semibold" value={selKey(sel)}
+            <select id="tasks-pick" className="h-9 max-w-[11rem] rounded-md border border-input bg-background px-2 text-data font-semibold" value={selKey(sel)}
               onChange={(e) => { const v = e.target.value; choose(v.startsWith('L') ? { view: 'LIST', listId: Number(v.slice(1)) } : { view: v as 'UPCOMING' }); }}>
               {VIEWS.map((v) => <option key={v.view} value={v.view}>{v.label}</option>)}
               {rail?.lists.map((l) => <option key={l.list_id} value={`L${l.list_id}`}>{l.list_name}{l.is_shared ? ' (shared)' : ''}</option>)}
             </select>
           </div>
           <div className="hidden min-w-0 items-baseline gap-2 md:flex">
-            <h2 className="truncate text-sm font-semibold">{title ?? 'Tasks'}</h2>
-            <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
+            <h2 className="truncate text-nav font-semibold">{title ?? 'Tasks'}</h2>
+            <span className="truncate text-data leading-4 text-muted-foreground">{subtitle}</span>
           </div>
           <span className="flex-1" />
           {page?.view === 'LIST' && list && (
@@ -377,14 +386,14 @@ export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: b
         )}
 
         <div role="listbox" aria-label="Tasks" className="flex-1 overflow-y-auto">
-          {page === null ? <p className="p-3 text-sm text-muted-foreground">Loading…</p>
+          {page === null ? <p className="p-3 text-nav text-muted-foreground">Loading…</p>
             : rows.length === 0 && completed.length === 0 ? (
-              <p className="p-3 text-sm text-muted-foreground">
+              <p className="p-3 text-nav text-muted-foreground">
                 {page.view === 'LIST' ? 'No tasks yet. Type one above and press Enter.' : VIEWS.find((v) => v.view === page.view)?.empty}
               </p>
             ) : grouped ? groupByDue(tasks).map((g) => (
               <Fragment key={g.group}>
-                <div className={cn('sticky top-0 z-10 border-b bg-muted/80 px-3 py-0.5 text-xs font-semibold backdrop-blur', g.group === 'OVERDUE' ? 'text-destructive' : 'text-muted-foreground')}>
+                <div className={cn('sticky top-0 z-10 border-b bg-muted/80 px-3 py-0.5 text-data leading-4 font-semibold backdrop-blur', g.group === 'OVERDUE' ? 'text-destructive' : 'text-muted-foreground')}>
                   {DUE_GROUP_LABEL[g.group]}
                 </div>
                 {g.items.flatMap((t) => [t, ...(page.view === 'LIST' ? t.subtasks.filter((s) => !s.is_completed) : [])]).map(renderRow)}
@@ -394,7 +403,7 @@ export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: b
             <>
               <button type="button" aria-expanded={doneOpen}
                 onClick={() => { setDoneOpen(!doneOpen); store.set(DONE_KEY, doneOpen ? '0' : '1'); }}
-                className="flex w-full items-center gap-1.5 border-b px-3 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                className="flex w-full items-center gap-1.5 border-b px-3 py-2 text-left text-nav font-medium text-muted-foreground hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                 {doneOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}Completed ({completed.length})
               </button>
               {doneOpen && completed.map(renderRow)}
@@ -402,7 +411,7 @@ export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: b
           )}
         </div>
         {canReorder && rows.length > 1 && (
-          <div className="hidden truncate border-t px-3 py-1 text-xs text-muted-foreground lg:block"
+          <div className="hidden truncate border-t px-3 py-1 text-data leading-4 text-muted-foreground lg:block"
             title="Drag or Alt+Up/Down to move · Alt+Right/Left to indent or outdent · Space done · S star · Delete removes (with Undo)">
             Drag or Alt+↑↓ to move · Alt+→← indent · Space done · S star · Del delete
           </div>
@@ -412,7 +421,7 @@ export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: b
       {/* Details */}
       {wide && (
         <aside aria-label="Task details" className="hidden w-[22rem] shrink-0 rounded-lg border bg-card xl:block">
-          {detail ?? <p className="p-4 text-sm text-muted-foreground">Select a task to see its details.</p>}
+          {detail ?? <p className="p-4 text-nav text-muted-foreground">Select a task to see its details.</p>}
         </aside>
       )}
       {!wide && (
@@ -436,12 +445,12 @@ export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: b
             if (ok) setListDialog(null);
           }}>
             <div>
-              <label htmlFor="task-list-name" className="mb-1 block text-xs font-medium text-muted-foreground">Name *</label>
+              <label htmlFor="task-list-name" className="mb-1 block text-data leading-4 font-medium text-muted-foreground">Name *</label>
               <Input id="task-list-name" autoFocus maxLength={80} value={listDialog?.name ?? ''}
                 onChange={(e) => setListDialog((d) => d && { ...d, name: e.target.value })} />
             </div>
             {listDialog?.mode === 'new' && (
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex items-center gap-2 text-nav">
                 <input type="checkbox" id="task-list-shared" className="h-4 w-4 accent-primary" checked={listDialog.shared}
                   onChange={(e) => setListDialog((d) => d && { ...d, shared: e.target.checked })} />
                 Share with the company (every staff member with Tasks can see and edit it)

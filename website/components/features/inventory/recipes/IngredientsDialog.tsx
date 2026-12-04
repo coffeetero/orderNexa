@@ -88,41 +88,41 @@ export function IngredientsCatalog({ tenantId, canEdit, canDelete, startNew, onS
 
   return (
       <div className="space-y-3">
-        {showHelp && <p className="text-sm text-muted-foreground">{HELP}</p>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {showHelp && <p className="text-nav text-muted-foreground">{HELP}</p>}
+        {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
 
         {form ? (
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
-              <div><Label htmlFor="ing-name" className="text-xs">Name *</Label>
+              <div><Label htmlFor="ing-name" className="text-data leading-4">Name *</Label>
                 <Input id="ing-name" autoFocus value={form.ingredient_name} disabled={!canEdit} onChange={(e) => setForm({ ...form, ingredient_name: e.target.value })} /></div>
-              <div><Label htmlFor="ing-role" className="text-xs">Counts as</Label>
+              <div><Label htmlFor="ing-role" className="text-data leading-4">Counts as</Label>
                 <select id="ing-role" className={selectCls} value={form.ingredient_role} disabled={!canEdit} onChange={(e) => setForm({ ...form, ingredient_role: e.target.value as Role })}>
                   {ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
                 </select></div>
               <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
-                <div><Label htmlFor="ing-cost" className="text-xs">Price</Label>
+                <div><Label htmlFor="ing-cost" className="text-data leading-4">Price</Label>
                   <Input id="ing-cost" type="number" min={0} step="any" className="text-right" placeholder="No price" value={form.cost_amount} disabled={!canEdit}
                     onChange={(e) => setForm({ ...form, cost_amount: e.target.value })} /></div>
-                <div><Label htmlFor="ing-per" className="text-xs">Per</Label>
+                <div><Label htmlFor="ing-per" className="text-data leading-4">Per</Label>
                   <select id="ing-per" className={selectCls} value={form.cost_unit} disabled={!canEdit} onChange={(e) => setForm({ ...form, cost_unit: e.target.value as 'kg' | 'lb' })}>
                     <option value="lb">lb</option><option value="kg">kg</option>
                   </select></div>
               </div>
-              <label className="flex items-end gap-2 pb-2 text-sm"><Checkbox checked={form.is_active} disabled={!canEdit} onCheckedChange={(v) => setForm({ ...form, is_active: v === true })} />Active</label>
+              <label className="flex items-end gap-2 pb-2 text-nav"><Checkbox checked={form.is_active} disabled={!canEdit} onCheckedChange={(v) => setForm({ ...form, is_active: v === true })} />Active</label>
             </div>
             <div>
-              <span className="text-xs font-medium">Contains</span>
+              <span className="text-data leading-4 font-medium">Contains</span>
               <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {ALLERGENS.map(([k, label]) => (
-                  <label key={k} className="flex items-center gap-2 text-sm">
+                  <label key={k} className="flex items-center gap-2 text-nav">
                     <Checkbox checked={form.allergens.includes(k)} disabled={!canEdit}
                       onCheckedChange={(v) => setForm({ ...form, allergens: v === true ? [...form.allergens, k] : form.allergens.filter((a) => a !== k) })} />{label}
                   </label>
                 ))}
               </div>
             </div>
-            <div><Label htmlFor="ing-notes" className="text-xs">Notes (supplier, brand)</Label>
+            <div><Label htmlFor="ing-notes" className="text-data leading-4">Notes (supplier, brand)</Label>
               <Input id="ing-notes" value={form.notes} disabled={!canEdit} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {canDelete && form.ingredient_id && (
@@ -142,7 +142,7 @@ export function IngredientsCatalog({ tenantId, canEdit, canDelete, startNew, onS
               {canEdit && <Button className="shrink-0 gap-1" onClick={() => setForm(blank(q.trim()))}><Plus className="h-4 w-4" />New</Button>}
             </div>
             <div className={cn('overflow-auto rounded-md border', tableClassName)}>
-              <table className="w-full text-sm">
+              <table className="w-full text-data">
                 <thead className="sticky top-0"><tr>
                   <th className={thCls}>Ingredient</th><th className={thCls}>Counts as</th><th className={cn(thCls, 'text-right')}>Price</th>
                   <th className={thCls}>Allergens</th><th className={cn(thCls, 'text-right')}>Recipes</th>
@@ -153,7 +153,7 @@ export function IngredientsCatalog({ tenantId, canEdit, canDelete, startNew, onS
                       <td className={tdCls}><button type="button" className="text-left font-medium">{r.ingredient_name}</button>{!r.is_active && <Pill dot="bg-border" className="ml-2">Inactive</Pill>}</td>
                       <td className={tdCls}>{ROLES.find((x) => x.key === r.ingredient_role)?.label}</td>
                       <td className={cn(tdCls, 'text-right')}>{r.cost_amount === null ? <span className="text-warning">No price</span> : `${fmtMoney(r.cost_amount)} / ${r.cost_unit}`}</td>
-                      <td className={cn(tdCls, 'whitespace-normal text-xs')}>{r.allergens.map(allergenLabel).join(', ')}</td>
+                      <td className={cn(tdCls, 'whitespace-normal text-data leading-4')}>{r.allergens.map(allergenLabel).join(', ')}</td>
                       <td className={cn(tdCls, 'text-right')}>{r.recipe_count}</td>
                     </tr>
                   ))}

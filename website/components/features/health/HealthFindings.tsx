@@ -104,19 +104,19 @@ export function HealthFindings({ tenantId, initialCheck = null, canRun = false }
       <Card><CardContent className="space-y-3 pt-6">
         <div className="flex flex-wrap items-center gap-4">
           <div className="mr-auto">
-            <h2 className="text-lg font-medium">{checkFilter ? <>{checkName} ({shown.length})</> : <>All findings ({shown.length})</>}</h2>
-            {remediation && <p className="text-xs text-muted-foreground"><span className="font-semibold">What to do:</span> {remediation}</p>}
+            <h2 className="text-title font-medium">{checkFilter ? <>{checkName} ({shown.length})</> : <>All findings ({shown.length})</>}</h2>
+            {remediation && <p className="text-data leading-4 text-muted-foreground"><span className="font-semibold">What to do:</span> {remediation}</p>}
           </div>
           {actionable.length > 0 && (
             <Button size="sm" variant="outline" disabled={pickedHere.length === 0 || busy !== null} onClick={() => setConfirming(true)}>
               {busy === 'inactivate' ? `${verb === 'Disable' ? 'Disabling' : 'Inactivating'}…` : `${verb}${pickedHere.length ? ` (${pickedHere.length})` : ''}`}
             </Button>
           )}
-          <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={showFixed} onCheckedChange={(v) => setShowFixed(v === true)} />Show fixed (30 days)</label>
+          <label className="flex items-center gap-1.5 text-nav"><Checkbox checked={showFixed} onCheckedChange={(v) => setShowFixed(v === true)} />Show fixed (30 days)</label>
         </div>
         <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs">
+          <table className="w-full text-data">
+            <thead className="bg-muted/50 text-left text-data leading-4">
               <tr>
                 {actionable.length > 0 && (
                   <th className="w-10 px-3 py-2">
@@ -135,11 +135,11 @@ export function HealthFindings({ tenantId, initialCheck = null, canRun = false }
                       {f.can_inactivate && <Checkbox aria-label={`Select ${f.findings}`} checked={picked.has(f.log_id)} onCheckedChange={(v) => toggle(f.log_id, v === true)} />}
                     </td>
                   )}
-                  <td className="px-3 py-1.5">{f.record_name ?? f.findings}</td>
-                  <td className="whitespace-nowrap px-3 py-1.5 text-xs text-muted-foreground">{fmt(f.found_at)}</td>
-                  <td className="px-3 py-1.5 text-right">
-                    {f.fixed_at ? <span className="text-xs text-muted-foreground">Fixed {fmt(f.fixed_at)}{f.fixed_by_name ? ` by ${f.fixed_by_name}` : ''}</span> : (
-                      f.link_path && <Link href={f.link_path} className="text-sm text-primary underline-offset-2 hover:underline">Open</Link>
+                  <td className="px-3">{f.record_name ?? f.findings}</td>
+                  <td className="whitespace-nowrap px-3 text-data leading-4 text-muted-foreground">{fmt(f.found_at)}</td>
+                  <td className="px-3 text-right">
+                    {f.fixed_at ? <span className="text-data leading-4 text-muted-foreground">Fixed {fmt(f.fixed_at)}{f.fixed_by_name ? ` by ${f.fixed_by_name}` : ''}</span> : (
+                      f.link_path && <Link href={f.link_path} className="text-data leading-4 text-primary underline-offset-2 hover:underline">Open</Link>
                     )}
                   </td>
                 </tr>

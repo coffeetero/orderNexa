@@ -20,8 +20,8 @@ export function EnvBadge() {
     <span
       className={
         env === 'LOCAL'
-          ? 'rounded-full border border-info/40 bg-info-soft px-2 text-[11px] font-bold leading-5 tracking-wide text-info'
-          : 'rounded-full border border-warning/40 bg-warning-soft px-2 text-[11px] font-bold leading-5 tracking-wide text-warning'
+          ? 'rounded-full border border-info/40 bg-info-soft px-2 text-note font-bold leading-5 tracking-wide text-info'
+          : 'rounded-full border border-warning/40 bg-warning-soft px-2 text-note font-bold leading-5 tracking-wide text-warning'
       }
       title={env === 'LOCAL' ? 'Local copy on this computer: changes stay here' : 'UAT test site: not the real system'}
     >

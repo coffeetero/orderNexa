@@ -135,7 +135,7 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
 
   const field = (k: keyof Form, label: string, props: React.ComponentProps<typeof Input> = {}) => (
     <div className="space-y-1">
-      <Label htmlFor={`cf-${k}`} className="text-xs text-muted-foreground">{label}</Label>
+      <Label htmlFor={`cf-${k}`} className="text-data leading-4 text-muted-foreground">{label}</Label>
       <Input id={`cf-${k}`} value={f[k] as string} onChange={(e) => set(k, e.target.value as never)} {...props} />
     </div>
   );
@@ -143,13 +143,13 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
   return (
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{contact ? 'Edit contact' : 'New contact'}</h2>
+        <h2 className="text-title font-semibold">{contact ? 'Edit contact' : 'New contact'}</h2>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>
           <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
         </div>
       </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-nav text-destructive">{error}</p>}
 
       <div className="flex items-center gap-4">
         <Avatar name={[f.first_name, f.last_name].filter(Boolean).join(' ') || f.company_name || '?'} photo={f.photo_data} size="lg" />
@@ -157,7 +157,7 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && pickPhoto(e.target.files[0])} />
           <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>{f.photo_data ? 'Change photo' : 'Add photo'}</Button>
           {f.photo_data && <Button type="button" variant="ghost" size="sm" onClick={() => set('photo_data', null)}>Remove photo</Button>}
-          <label className="flex items-center gap-1.5 text-sm">
+          <label className="flex items-center gap-1.5 text-nav">
             <input type="checkbox" checked={f.is_favorite} onChange={(e) => set('is_favorite', e.target.checked)} className="h-4 w-4" />
             <Star className="h-4 w-4 text-amber-500" /> Favourite
           </label>
@@ -175,11 +175,11 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
         {field('job_title', 'Job title')}
         {field('department', 'Department')}
       </div>
-      {!showMore && <button type="button" className="text-xs text-primary hover:underline" onClick={() => setShowMore(true)}>Prefix, middle name, suffix, nickname</button>}
+      {!showMore && <button type="button" className="text-data leading-4 text-primary hover:underline" onClick={() => setShowMore(true)}>Prefix, middle name, suffix, nickname</button>}
 
       <div className="space-y-2">
-        <Label className="text-xs text-muted-foreground">Belongs to</Label>
-        <div className="flex flex-wrap items-center gap-3 text-sm">
+        <Label className="text-data leading-4 text-muted-foreground">Belongs to</Label>
+        <div className="flex flex-wrap items-center gap-3 text-nav">
           <label className="flex items-center gap-1.5"><input type="radio" checked={owner === 'COMPANY'} onChange={() => { setOwner('COMPANY'); setF((x) => ({ ...x, customer_id: null, customer_label: '' })); }} /> Our company</label>
           <label className="flex items-center gap-1.5"><input type="radio" checked={owner === 'CUSTOMER'} onChange={() => setOwner('CUSTOMER')} /> A customer</label>
           {owner === 'CUSTOMER' && (
@@ -201,7 +201,7 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
         const rows = f.points.filter((p) => kindOf(p.type) === k.kind);
         return (
           <section key={k.kind} className="space-y-2">
-            <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{k.title}</h3>
+            <h3 className="text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">{k.title}</h3>
             <datalist id={`cf-labels-${k.kind}`}>{k.labels.map((l) => <option key={l} value={l} />)}</datalist>
             {rows.map((p) => (
               <div key={p.key} className="flex items-start gap-2">
@@ -223,7 +223,7 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
                   title="Remove" aria-label="Remove" className="mt-2 text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>
               </div>
             ))}
-            <button type="button" className="flex items-center gap-1 text-sm text-primary hover:underline" onClick={() => addPoint(k.kind)}>
+            <button type="button" className="flex items-center gap-1 text-nav text-primary hover:underline" onClick={() => addPoint(k.kind)}>
               <Plus className="h-3.5 w-3.5" />{k.add}
             </button>
           </section>
@@ -231,7 +231,7 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
       })}
 
       <section className="space-y-2">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Dates</h3>
+        <h3 className="text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">Dates</h3>
         <datalist id="cf-date-labels">{DATE_LABELS.map((l) => <option key={l} value={l} />)}</datalist>
         {f.dates.map((d, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -239,19 +239,19 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
               onChange={(e) => set('dates', f.dates.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
             <Input value={d.date} placeholder="1980-05-12 or --05-12" aria-label="Date" className="w-48"
               onChange={(e) => set('dates', f.dates.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))} />
-            <span className="text-xs text-muted-foreground">--MM-DD = no year</span>
+            <span className="text-data leading-4 text-muted-foreground">--MM-DD = no year</span>
             <button type="button" onClick={() => set('dates', f.dates.filter((_, j) => j !== i))} title="Remove" aria-label="Remove"
               className="text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>
           </div>
         ))}
-        <button type="button" className="flex items-center gap-1 text-sm text-primary hover:underline"
+        <button type="button" className="flex items-center gap-1 text-nav text-primary hover:underline"
           onClick={() => set('dates', [...f.dates, { label: f.dates.some((d) => d.label === 'birthday') ? 'anniversary' : 'birthday', date: '' }])}>
           <Plus className="h-3.5 w-3.5" />Add date
         </button>
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Related people</h3>
+        <h3 className="text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">Related people</h3>
         <datalist id="cf-related-labels">{RELATED_LABELS.map((l) => <option key={l} value={l} />)}</datalist>
         {f.related.map((r, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -263,27 +263,27 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
               className="text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>
           </div>
         ))}
-        <button type="button" className="flex items-center gap-1 text-sm text-primary hover:underline"
+        <button type="button" className="flex items-center gap-1 text-nav text-primary hover:underline"
           onClick={() => set('related', [...f.related, { label: 'spouse', name: '' }])}>
           <Plus className="h-3.5 w-3.5" />Add related person
         </button>
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tags</h3>
+        <h3 className="text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">Tags</h3>
         <div className="flex flex-wrap items-center gap-1.5">
           {tags.map((t) => (
             <TagChip key={t.tag_id} tag={t} active={f.tag_ids.includes(t.tag_id)}
               onClick={() => set('tag_ids', f.tag_ids.includes(t.tag_id) ? f.tag_ids.filter((x) => x !== t.tag_id) : [...f.tag_ids, t.tag_id])} />
           ))}
-          <Input value={newTag} onChange={(e) => setNewTag(e.target.value)} placeholder="New tag" className="h-7 w-32 text-xs"
+          <Input value={newTag} onChange={(e) => setNewTag(e.target.value)} placeholder="New tag" className="h-7 w-32 text-data leading-4"
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createTag(); } }} />
           {newTag.trim() && <Button type="button" size="sm" variant="outline" className="h-7" onClick={createTag}>Add tag</Button>}
         </div>
       </section>
 
       <div className="space-y-1">
-        <Label htmlFor="cf-notes" className="text-xs text-muted-foreground">Notes</Label>
+        <Label htmlFor="cf-notes" className="text-data leading-4 text-muted-foreground">Notes</Label>
         <Textarea id="cf-notes" value={f.notes} rows={3} onChange={(e) => set('notes', e.target.value)} />
       </div>
     </form>

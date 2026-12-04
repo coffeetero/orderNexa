@@ -94,7 +94,7 @@ function Dual({ l }: { l: NutritionLabelData }) {
         <span>Serving size</span><span style={{ textAlign: 'right' }}>{l.serving_size_text ?? ''}</span>
       </div>
       <Bar h={10} />
-      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <table data-rows-free style={{ width: '100%', borderCollapse: 'collapse' }}>
         <colgroup><col /><col style={{ width: 52 }} /><col style={{ width: 36 }} /><col style={{ width: 52 }} /><col style={{ width: 36 }} /></colgroup>
         <tbody>
           <tr style={{ fontSize: 11, fontWeight: 800 }}>

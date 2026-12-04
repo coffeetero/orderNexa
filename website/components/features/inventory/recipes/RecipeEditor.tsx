@@ -143,38 +143,38 @@ export function RecipeEditor({ tenantId, detail, copyOf, options, canEdit, canDe
     <div className="space-y-3">
       <Panel title={detail ? `Edit ${detail.recipe.recipe_name}` : 'New recipe'} sub={detail ? `Version ${detail.recipe.version_no} · saving makes version ${detail.recipe.version_no + 1}` : undefined}>
         <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="sm:col-span-2"><Label htmlFor="rc-name" className="text-xs">Recipe name *</Label>
+          <div className="sm:col-span-2"><Label htmlFor="rc-name" className="text-data leading-4">Recipe name *</Label>
             <Input id="rc-name" autoFocus value={f.recipe_name} onChange={(e) => setForm({ ...f, recipe_name: e.target.value })} /></div>
-          <div><Label htmlFor="rc-type" className="text-xs">Type</Label>
+          <div><Label htmlFor="rc-type" className="text-data leading-4">Type</Label>
             <select id="rc-type" className={selectCls} value={f.recipe_type} onChange={(e) => setForm({ ...f, recipe_type: e.target.value as RecipeType })}>
               {RECIPE_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
             </select></div>
-          <div><Label htmlFor="rc-code" className="text-xs">Dough code (as on items)</Label>
+          <div><Label htmlFor="rc-code" className="text-data leading-4">Dough code (as on items)</Label>
             <Input id="rc-code" value={f.dough_code} placeholder="e.g. CIAPATA" onChange={(e) => setForm({ ...f, dough_code: e.target.value.toUpperCase() })} /></div>
-          <div className="sm:col-span-2"><Label htmlFor="rc-item" className="text-xs">Finished item (optional)</Label>
+          <div className="sm:col-span-2"><Label htmlFor="rc-item" className="text-data leading-4">Finished item (optional)</Label>
             <select id="rc-item" className={selectCls} value={f.item_id} onChange={(e) => setForm({ ...f, item_id: e.target.value })}>
               <option value="">None</option>
               {options.items.map((i) => <option key={i.item_id} value={i.item_id}>{i.item_number} {i.item_name}</option>)}
             </select></div>
           <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-2">
-            <div><Label htmlFor="rc-piece" className="text-xs">Weight per piece</Label>
+            <div><Label htmlFor="rc-piece" className="text-data leading-4">Weight per piece</Label>
               <Input id="rc-piece" type="number" min={0} step="any" className="text-right" value={f.piece_weight} onChange={(e) => setForm({ ...f, piece_weight: e.target.value })} /></div>
-            <div><Label htmlFor="rc-punit" className="text-xs">Unit</Label>
+            <div><Label htmlFor="rc-punit" className="text-data leading-4">Unit</Label>
               <select id="rc-punit" className={selectCls} value={f.piece_unit} onChange={(e) => setForm({ ...f, piece_unit: e.target.value as Unit })}>
                 {UNITS.map((u) => <option key={u}>{u}</option>)}
               </select></div>
           </div>
-          <div><Label htmlFor="rc-loss" className="text-xs">Dough loss %</Label>
+          <div><Label htmlFor="rc-loss" className="text-data leading-4">Dough loss %</Label>
             <Input id="rc-loss" type="number" min={0} max={49} step="any" className="text-right" value={f.loss_pct} onChange={(e) => setForm({ ...f, loss_pct: e.target.value })} /></div>
-          <div><Label htmlFor="rc-ddt" className="text-xs">Desired dough temp °F</Label>
+          <div><Label htmlFor="rc-ddt" className="text-data leading-4">Desired dough temp °F</Label>
             <Input id="rc-ddt" type="number" step="any" className="text-right" value={f.ddt_f} onChange={(e) => setForm({ ...f, ddt_f: e.target.value })} /></div>
-          <div><Label htmlFor="rc-fric" className="text-xs">Mixer friction °F</Label>
+          <div><Label htmlFor="rc-fric" className="text-data leading-4">Mixer friction °F</Label>
             <Input id="rc-fric" type="number" step="any" className="text-right" value={f.friction_f} onChange={(e) => setForm({ ...f, friction_f: e.target.value })} /></div>
-          <div><Label htmlFor="rc-unit" className="text-xs">Show in</Label>
+          <div><Label htmlFor="rc-unit" className="text-data leading-4">Show in</Label>
             <select id="rc-unit" className={selectCls} value={f.display_unit} onChange={(e) => setForm({ ...f, display_unit: e.target.value as Unit })}>
               {UNITS.map((u) => <option key={u}>{u}</option>)}
             </select></div>
-          <label className="flex items-end gap-2 pb-2 text-sm"><Checkbox checked={f.is_active} onCheckedChange={(v) => setForm({ ...f, is_active: v === true })} />Active (untick to archive)</label>
+          <label className="flex items-end gap-2 pb-2 text-nav"><Checkbox checked={f.is_active} onCheckedChange={(v) => setForm({ ...f, is_active: v === true })} />Active (untick to archive)</label>
         </div>
       </Panel>
 
@@ -182,7 +182,7 @@ export function RecipeEditor({ tenantId, detail, copyOf, options, canEdit, canDe
         <Panel title="Formula" sub="quantities for one base batch; mark flours and liquids under Ingredients"
           action={<Button size="sm" variant="outline" className="h-7" onClick={() => setNewIng({ lineKey: -1, name: '' })}>New ingredient</Button>}>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-data">
               <thead><tr>
                 <th className={cn(thCls, 'min-w-[12rem]')}>Ingredient or recipe</th><th className={cn(thCls, 'text-right')}>Quantity</th>
                 <th className={thCls}>Unit</th><th className={cn(thCls, 'text-right')}>Baker&apos;s %</th><th className={thCls}>Note</th><th className={thCls}><span className="sr-only">Actions</span></th>
@@ -217,7 +217,7 @@ export function RecipeEditor({ tenantId, detail, copyOf, options, canEdit, canDe
                           {UNITS.map((u) => <option key={u}>{u}</option>)}
                         </select>
                       </td>
-                      <td className={cn(tdCls, 'py-1 text-right tabular-nums')}>{c ? fmtPct(c.bakers_pct, 2) : ''}</td>
+                      <td className={cn(tdCls, ' text-right tabular-nums')}>{c ? fmtPct(c.bakers_pct, 2) : ''}</td>
                       <td className={cn(tdCls, 'py-1')}>
                         <Input aria-label={`Line ${i + 1} note`} className="h-8 min-w-[6rem]" value={l.note} onChange={(e) => setLine(l.key, { note: e.target.value })} />
                       </td>
@@ -244,9 +244,9 @@ export function RecipeEditor({ tenantId, detail, copyOf, options, canEdit, canDe
         </Panel>
 
         <Panel title="Live figures" sub="one base batch">
-          {previewError && <p role="alert" className="px-3 pt-2 text-sm text-destructive">{previewError}</p>}
+          {previewError && <p role="alert" className="px-3 pt-2 text-nav text-destructive">{previewError}</p>}
           {calc && <SummaryList calc={calc} />}
-          {calc && calc.issues.filter((m) => !m.includes('no price')).map((m) => <p key={m} className="px-3 pb-2 text-xs text-warning">{m}</p>)}
+          {calc && calc.issues.filter((m) => !m.includes('no price')).map((m) => <p key={m} className="px-3 pb-2 text-data leading-4 text-warning">{m}</p>)}
         </Panel>
       </div>
 
@@ -254,7 +254,7 @@ export function RecipeEditor({ tenantId, detail, copyOf, options, canEdit, canDe
         <div className="divide-y">
           {f.steps.map((st, i) => (
             <div key={st.key} className="grid gap-2 px-3 py-2 sm:grid-cols-[1.5rem_8rem_minmax(0,1fr)_6rem_6rem_auto] sm:items-start">
-              <span className="pt-2 text-sm font-semibold text-muted-foreground">{i + 1}</span>
+              <span className="pt-2 text-nav font-semibold text-muted-foreground">{i + 1}</span>
               <select aria-label={`Step ${i + 1} type`} className={selectCls} value={st.step_type} onChange={(e) => setStep(st.key, { step_type: e.target.value })}>
                 {STEP_TYPES.map((t) => <option key={t} value={t}>{t.charAt(0) + t.slice(1).toLowerCase()}</option>)}
               </select>
@@ -278,9 +278,9 @@ export function RecipeEditor({ tenantId, detail, copyOf, options, canEdit, canDe
       </Panel>
 
       <div className="sticky bottom-0 z-10 flex flex-wrap items-end gap-2 rounded-lg border bg-card p-3 shadow-sm">
-        <div className="min-w-[16rem] flex-1"><Label htmlFor="rc-note" className="text-xs">What changed? (kept with the version)</Label>
+        <div className="min-w-[16rem] flex-1"><Label htmlFor="rc-note" className="text-data leading-4">What changed? (kept with the version)</Label>
           <Input id="rc-note" value={note} placeholder={detail ? 'e.g. Salt 2.0% to 2.2%' : 'Created'} onChange={(e) => setNote(e.target.value)} /></div>
-        {error && <p role="alert" className="basis-full text-sm text-destructive sm:order-first">{error}</p>}
+        {error && <p role="alert" className="basis-full text-nav text-destructive sm:order-first">{error}</p>}
         <Button variant="outline" onClick={cancel} disabled={busy}>Cancel</Button>
         <Button onClick={() => void save()} disabled={busy || !f.recipe_name.trim() || json.lines.length === 0}>Save recipe</Button>
       </div>

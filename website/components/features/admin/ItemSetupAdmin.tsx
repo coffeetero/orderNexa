@@ -196,10 +196,10 @@ export function ItemSetupAdmin({ tenantId, section }: { tenantId: number; sectio
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Item Setup</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Categories, units of measure and boxes used by Item Management, Order Entry and the production and packing reports.</p>
+          <p className="mt-1 max-w-3xl text-nav text-muted-foreground">Categories, units of measure and boxes used by Item Management, Order Entry and the production and packing reports.</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {isDirty && <span className="text-sm text-muted-foreground">{changes} unsaved change{changes === 1 ? '' : 's'}</span>}
+          {isDirty && <span className="text-nav text-muted-foreground">{changes} unsaved change{changes === 1 ? '' : 's'}</span>}
           <Button size="sm" variant="outline" disabled={!isDirty || saving} onClick={cancel}>Cancel</Button>
           <Button size="sm" disabled={!isDirty || saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</Button>
         </div>
@@ -208,20 +208,20 @@ export function ItemSetupAdmin({ tenantId, section }: { tenantId: number; sectio
 
       <Card className="min-w-0 gap-0 py-0">
         <div className="space-y-1 border-b p-3">
-          <h2 className="text-base font-semibold">{meta.title}</h2>
-          <p className="text-sm text-muted-foreground">{meta.about}</p>
+          <h2 className="text-title font-semibold">{meta.title}</h2>
+          <p className="text-nav text-muted-foreground">{meta.about}</p>
         </div>
-        {loaded && ro && <p className="border-b bg-muted px-3 py-2 text-sm text-muted-foreground">You can view these. Changing them needs Application Settings or Item Management access.</p>}
+        {loaded && ro && <p className="border-b bg-muted px-3 py-2 text-nav text-muted-foreground">You can view these. Changing them needs Application Settings or Item Management access.</p>}
         <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
           <Input type="search" placeholder={meta.search} aria-label={meta.search} className="h-8 w-56" value={q} onChange={(e) => setQ(e.target.value)} />
-          {needSetting > 0 && <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-warning">{needSetting} in use need setting</span>}
-          <label className="flex items-center gap-1.5 text-sm text-muted-foreground"><Checkbox checked={showOff} onCheckedChange={(v) => setShowOff(v === true)} />Show inactive</label>
+          {needSetting > 0 && <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-note leading-4 font-semibold text-warning">{needSetting} in use need setting</span>}
+          <label className="flex items-center gap-1.5 text-nav text-muted-foreground"><Checkbox checked={showOff} onCheckedChange={(v) => setShowOff(v === true)} />Show inactive</label>
           <span className="flex-1" />
           <Button size="sm" variant="outline" disabled={ro} onClick={add}>+ {meta.add}</Button>
         </div>
         <div className="max-h-[65vh] overflow-auto">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
+          <table className="w-full min-w-[760px] text-data">
+            <thead className="sticky top-0 z-10 bg-muted text-note uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className={cn(th, 'w-10')}><span className="sr-only">Order</span></th>
                 {section !== 'boxes' && <th className={cn(th, 'w-36')}>Code</th>}
@@ -259,9 +259,9 @@ export function ItemSetupAdmin({ tenantId, section }: { tenantId: number; sectio
                     {section !== 'boxes' && (
                       <td className="px-2 py-0.5">
                         {r.id === null
-                          ? <Input aria-label="Code" placeholder="NEW CODE" className="h-7 font-mono text-xs uppercase" value={r.code} autoFocus
+                          ? <Input aria-label="Code" placeholder="NEW CODE" className="h-7 font-mono text-data leading-4 uppercase" value={r.code} autoFocus
                               onChange={(e) => patch(i, { code: e.target.value.toUpperCase() })} />
-                          : <span className="font-mono text-xs text-muted-foreground">{r.code}</span>}
+                          : <span className="font-mono text-data leading-4 text-muted-foreground">{r.code}</span>}
                       </td>
                     )}
                     <td className="px-2 py-0.5">
@@ -278,7 +278,7 @@ export function ItemSetupAdmin({ tenantId, section }: { tenantId: number; sectio
                       <>
                         <td className="px-2 py-0.5">
                           <select aria-label="Base" disabled={ro || r.fixed} title={r.fixed ? 'Weight unit: fixed' : undefined} value={r.base ?? ''}
-                            className={cn('h-7 w-full rounded-md border border-transparent bg-transparent px-1.5 text-sm hover:border-input focus:bg-background', need && 'font-semibold text-warning')}
+                            className={cn('h-7 w-full rounded-md border border-transparent bg-transparent px-1.5 text-data hover:border-input focus:bg-background', need && 'font-semibold text-warning')}
                             onChange={(e) => { const base = (e.target.value || null) as Base; patch(i, { base, qty: base === 'NONE' || base === null ? '' : r.qty }); }}>
                             {r.base === null && <option value="">Needs setting</option>}
                             {BASES.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}

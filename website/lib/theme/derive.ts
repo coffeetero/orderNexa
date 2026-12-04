@@ -32,7 +32,7 @@ export const THEME_TOKENS = [
   '--accent', '--accent-hover', '--accent-active', '--accent-fg', '--accent-soft', '--accent-soft-fg', '--accent-border',
   '--positive', '--positive-soft', '--positive-border', '--negative', '--negative-soft', '--negative-border', '--warning', '--warning-soft', '--warning-border',
   '--danger', '--danger-hover', '--danger-fg', '--danger-soft', '--danger-border', '--info', '--info-soft', '--info-border',
-  '--focus', '--scrim', '--shadow-1', '--shadow-2', '--shadow-3',
+  '--focus', '--scrim', '--shadow-1', '--shadow-2', '--shadow-3', '--section', '--section-fg',
 ] as const;
 export type ThemeToken = (typeof THEME_TOKENS)[number];
 export type TokenMap = Record<ThemeToken, string>;
@@ -82,6 +82,10 @@ export function deriveSeeds(seeds: ThemeSeeds, dark: boolean, strength: ThemeStr
   const accent = fix('--accent', seeds.accent ?? fallback.accent!, surfaces, AA_TEXT);
   const accentSoft = mix(s1, accent, strength.highlight / 100);
   const accentFg = fix('--accent-fg', onColor(accent, W, dark ? mix(accent, B, 0.85) : '#111111'), [accent], AA_TEXT);
+  const accentSoftFg = fix('--accent-soft-fg', shiftLightness(accent, dark ? 0.1 : -0.06), [accentSoft], AA_TEXT);
+  // Sidebar section header band and its text: their own seeds, else the highlight and its text.
+  const section = seeds.section ?? accentSoft;
+  const sectionFg = fix('--section-fg', seeds['section-text'] ?? accentSoftFg, [section], AA_TEXT);
 
   const role = (token: '--positive' | '--negative' | '--warning' | '--info', seed: string, money?: MoneyKind) => {
     let c = seed.toLowerCase();
@@ -98,6 +102,7 @@ export function deriveSeeds(seeds: ThemeSeeds, dark: boolean, strength: ThemeStr
 
   const shadowInk = mix(t0, B, 0.3);
   const tokens: TokenMap = {
+    '--section': section, '--section-fg': sectionFg,
     '--bg': s0, '--surface': s2, '--surface-2': sunken, '--surface-3': surface3,
     '--surface-hover': mix(s2, text, dark ? 0.06 : 0.04), '--surface-selected': mix(s2, accent, dark ? 0.22 : 0.12), '--hover': mix(s1, text, strength.hover / 100),
     '--panel-body': s0, '--panel-left': s1, '--panel-raised': s2,
@@ -106,7 +111,7 @@ export function deriveSeeds(seeds: ThemeSeeds, dark: boolean, strength: ThemeStr
     '--text': text, '--text-2': text2, '--text-3': text3, '--text-disabled': mix(text, s2, 0.5), '--text-inverse': dark ? s0 : s2,
     '--accent': accent, '--accent-hover': shiftLightness(accent, dark ? 0.06 : -0.06), '--accent-active': shiftLightness(accent, dark ? 0.12 : -0.11),
     '--accent-fg': accentFg, '--accent-soft': accentSoft,
-    '--accent-soft-fg': fix('--accent-soft-fg', shiftLightness(accent, dark ? 0.1 : -0.06), [accentSoft], AA_TEXT), '--accent-border': mix(s2, accent, dark ? 0.45 : 0.4),
+    '--accent-soft-fg': accentSoftFg, '--accent-border': mix(s2, accent, dark ? 0.45 : 0.4),
     '--positive': pos.color, '--positive-soft': pos.soft, '--positive-border': pos.border,
     '--negative': neg.color, '--negative-soft': neg.soft, '--negative-border': neg.border,
     '--warning': warn.color, '--warning-soft': warn.soft, '--warning-border': warn.border,
@@ -126,14 +131,15 @@ export function fixesMessage(fixes: Fix[]): string | null {
   const n = new Set(fixes.map((f) => f.token)).size;
   return n ? `Adjusted ${n} colour${n === 1 ? '' : 's'} for readability` : null;
 }
-/** All 11 seeds of a variant (for the colour editor): missing ones filled with what the derivation would use. */
-export function completeSeeds(seeds: ThemeSeeds, dark: boolean): Required<ThemeSeeds> {
+/** All seeds of a variant (for the colour editor): missing ones filled with what the derivation would use (with the theme's strength). */
+export function completeSeeds(seeds: ThemeSeeds, dark: boolean, strength?: ThemeStrength): Required<ThemeSeeds> {
   const fb = BAKERY_THEME.inputs[dark ? 'dark' : 'light']!;
-  const t = deriveSeeds(seeds, dark).tokens;
+  const t = deriveSeeds(seeds, dark, strength).tokens;
   return {
     accent: seeds.accent ?? fb.accent!, danger: seeds.danger ?? fb.danger!, success: seeds.success ?? fb.success!, warning: seeds.warning ?? fb.warning!, pro: seeds.pro ?? fb.pro!,
     'surface-0': seeds['surface-0'], 'surface-1': seeds['surface-1'] ?? t['--panel-left'], 'surface-2': seeds['surface-2'] ?? t['--panel-raised'],
     'text-primary': seeds['text-primary'], 'text-secondary': seeds['text-secondary'] ?? mix(seeds['text-primary'], seeds['surface-0'], 0.25), 'text-muted': seeds['text-muted'] ?? mix(seeds['text-primary'], seeds['surface-0'], 0.4),
+    section: seeds.section ?? t['--section'], 'section-text': seeds['section-text'] ?? t['--section-fg'],
   };
 }
 /** The worst text contrast of a token map (for tests and the editor). */
