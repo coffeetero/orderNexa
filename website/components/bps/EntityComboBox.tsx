@@ -931,6 +931,7 @@ export function EntityComboBox<T>({
         )}
       >
         <div
+          data-focus-box
           className={cn(
             listCollapsed
               ? 'relative flex flex-col overflow-visible rounded-md border border-input bg-background'

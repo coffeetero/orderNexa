@@ -19,6 +19,12 @@ interface OrderPickSheetProps {
   loading?: boolean;
   onNewOrder: () => void;
   onSelect: (row: OrderHeaderListRow) => void;
+  /** YYYY-MM-DD, shown as MM/DD/YYYY above the search box. */
+  productionDate: string;
+  productionTime: string;
+  /** Orders found by number on any date (Customer box /o, /i, /po): no date band, each row shows its own date. */
+  showRowDates?: boolean;
+  codeLabel?: (code: string) => string;
 }
 
 export function OrderPickSheet({
@@ -27,6 +33,10 @@ export function OrderPickSheet({
   candidates,
   loading = false,
   onSelect,
+  productionDate,
+  productionTime,
+  showRowDates = false,
+  codeLabel = (code) => code,
 }: OrderPickSheetProps) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [customerSearch, setCustomerSearch] = useState('');
@@ -133,8 +143,13 @@ export function OrderPickSheet({
     [optionCount, selectActiveChoice],
   );
 
+  const [y, m, d] = productionDate.split('-');
   const panelContent = (
     <>
+      {!showRowDates && <div className="mx-4 mb-2 flex flex-wrap gap-x-4 whitespace-nowrap rounded bg-warning-soft px-2 py-1 text-[12pt] font-semibold text-foreground lg:mx-3">
+        <span>Production Date {productionDate ? `${m}/${d}/${y}` : ''}</span>
+        <span>Production Time {productionTime}</span>
+      </div>}
       <div className="px-4 pb-3 lg:px-3">
         <Input
           ref={searchInputRef}
@@ -154,6 +169,7 @@ export function OrderPickSheet({
         />
       </div>
 
+      <p className="px-4 pb-1 text-sm text-muted-foreground lg:px-3">Select an existing order.</p>
       <div className="min-h-0 flex-1 overflow-auto px-4 pb-4 lg:px-3 lg:pb-3">
         <div
           ref={containerRef}
@@ -174,6 +190,14 @@ export function OrderPickSheet({
               No matching existing orders.
             </div>
           )}
+          {!loading && rowsWithOption.length > 0 && (
+            <div className="grid grid-cols-[minmax(0,1fr)_5rem_5rem_5.5rem] items-end gap-2 bg-muted/50 py-1 pl-6 pr-3 text-[10pt] font-semibold text-muted-foreground">
+              <span>Dept/Event</span>
+              <span className="text-center">Invc No.</span>
+              <span className="text-center">Order No.</span>
+              <span className="text-right">Amount</span>
+            </div>
+          )}
           {!loading && groupedRows.map((group) => (
             <div key={group.customerName}>
               <div className="bg-background px-3 py-1 text-sm font-semibold uppercase tracking-normal text-foreground">
@@ -189,24 +213,21 @@ export function OrderPickSheet({
                     role="option"
                     aria-selected={active}
                     className={cn(
-                      'w-full py-0.5 pl-6 pr-3 text-left text-sm transition-colors',
+                      'w-full py-px pl-6 pr-3 text-left text-sm transition-colors',
                       active ? 'bg-primary text-primary-foreground' : 'hover:bg-accent/80',
                       'focus:outline-none',
                     )}
                     tabIndex={-1}
                     onClick={() => onSelect(row)}
                   >
-                    <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-2">
+                    <div className="grid grid-cols-[minmax(0,1fr)_5rem_5rem_5.5rem] items-center gap-2 [&>span]:leading-4">
                       <span className="truncate text-xs font-medium">
-                        {row.order_number || `Order #${row.order_id}`}
-                        {row.department_event ? ` · ${row.department_event}` : ''}
-                        {(row.invoice_number || row.po_number) && (
-                          <span className="opacity-75">
-                            {row.invoice_number ? ` · ${row.invoice_number}` : ''}
-                            {row.po_number ? ` · PO ${row.po_number}` : ''}
-                          </span>
-                        )}
+                        {showRowDates && row.production_date ? `${row.production_date.slice(5, 7)}/${row.production_date.slice(8, 10)} ${codeLabel(row.production_code ?? '')} · ` : ''}
+                        {row.department_event || ''}
+                        {row.po_number && <span className="opacity-75"> · PO {row.po_number}</span>}
                       </span>
+                      <span className="text-center text-xs tabular-nums">{row.invoice_number || ''}</span>
+                      <span className="text-center text-xs tabular-nums">{row.order_number || `#${row.order_id}`}</span>
                       <span className="text-right text-sm font-semibold tabular-nums">
                         $
                         {Number(row.amount ?? 0).toLocaleString(undefined, {
@@ -229,11 +250,11 @@ export function OrderPickSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="flex w-[min(420px,100vw)] max-w-none flex-col gap-0 overflow-hidden p-0"
+        className="flex w-[min(480px,100vw)] max-w-none sm:max-w-none flex-col gap-0 overflow-hidden p-0"
       >
         <SheetHeader className="space-y-1 px-4 pb-3 pt-5 pr-10">
           <SheetTitle className="text-base">Existing Orders</SheetTitle>
-          <SheetDescription>
+          <SheetDescription className="sr-only">
             Select an existing order.
           </SheetDescription>
         </SheetHeader>

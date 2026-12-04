@@ -63,6 +63,8 @@ function addDays(dateValue: string, days: number): string {
  *   ?tenant_id=<n>&customer_id=<n>&production_date=<YYYY-MM-DD>&department_events_only=true
  *   → returns distinct Department/Event suggestions from production_date - 14 through production_date.
  *
+ * &account_family=true with customer_id lists the whole account family (account, departments, sites).
+ *
  * Optional legacy list filters (otherwise omitted): production_date_from, production_date_to.
  *
  * Uses om_orders_get RPC.
@@ -96,6 +98,7 @@ export async function GET(request: Request) {
       p_return_headers_only,
       p_return_actives_only: true,
       p_department_events_only: false,
+      p_account_family: false,
     });
 
     if (error) {
@@ -137,6 +140,7 @@ export async function GET(request: Request) {
     p_return_headers_only: true,
     p_return_actives_only: true,
     p_department_events_only: departmentEventsOnly,
+    p_account_family: parseBoolean(url.searchParams.get('account_family')),
   });
 
   if (error) {
