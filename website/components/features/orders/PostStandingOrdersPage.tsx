@@ -22,6 +22,8 @@ const DEFAULT_CODES = [
   { value: 'SPECIAL1', label: 'Special 1' },
   { value: 'SPECIAL2', label: 'Special 2' },
 ];
+/** Customer | Items | status | select */
+const GRID_COLUMNS = '1fr 64px 220px 36px';
 const LABEL_CLASS = 'text-xs font-semibold text-muted-foreground tracking-wide text-center';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -36,6 +38,8 @@ interface Candidate {
   status:          string;
   already_posted:  boolean;
   order_number?:   string | null;
+  /** standing order lines with a quantity above 0 for that date and time */
+  item_count?:     number;
   is_context_only?: boolean; // parent injected for display only — not postable
   // set after posting
   result?:       string;
@@ -388,9 +392,10 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
 
         {/* Column headers, once for all groups */}
         {!isLoading && grouped.length > 0 && (
-          <div className="grid items-center border-b border-border/60 bg-muted/20 px-3 py-1.5 text-xs font-semibold text-muted-foreground"
-            style={{ gridTemplateColumns: '1fr 220px 36px' }}>
+          <div className="grid items-center border-b border-border/60 bg-muted/20 px-3 py-1.5 text-[10pt] font-semibold text-muted-foreground"
+            style={{ gridTemplateColumns: GRID_COLUMNS }}>
             <span>Customer</span>
+            <span className="pr-3 text-right">Items</span>
             <span />
             <span className="flex items-center justify-center">
               <Checkbox
@@ -406,7 +411,7 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
         {!isLoading && grouped.map(({ date, code, rows }) => (
           <div key={`${date}|${code}`}>
             {/* Group header */}
-            <div className="bg-success-soft px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-success border-b border-success/40">
+            <div className="bg-success-soft px-4 py-1.5 text-[10pt] font-semibold uppercase tracking-wider text-success border-b border-success/40">
               {dates.length > 1 ? `${dayLabel(date, 'short')} · ` : ''}{availableCodes.find(c => c.value === code)?.label ?? code}
             </div>
 
@@ -422,7 +427,7 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
                     row.already_posted && !isChecked ? 'opacity-50' : 'hover:bg-muted/20',
                     isChecked ? 'bg-primary/5' : '',
                   )}
-                  style={{ gridTemplateColumns: '1fr 220px 36px' }}
+                  style={{ gridTemplateColumns: GRID_COLUMNS }}
                 >
                   {(() => {
                     const h     = hierarchyRef.current.get(row.customer_id);
@@ -433,13 +438,16 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
                       ? `${row.customer_number} - ${row.customer_name}`
                       : row.customer_name;
                     return (
-                      <span className={cn('truncate text-sm', nameClass)}
+                      <span className={cn('truncate text-[10pt]', nameClass)}
                         style={{ paddingLeft: level * 12 }}>
                         {label}
                       </span>
                     );
                   })()}
-                  <span className={cn('truncate text-xs', row.result ? RESULT_CLASS[row.result] ?? 'text-muted-foreground' : 'text-muted-foreground/60')}
+                  <span className="pr-3 text-right text-[10pt] tabular-nums">
+                    {row.is_context_only ? '' : row.item_count ?? ''}
+                  </span>
+                  <span className={cn('truncate text-[10pt]', row.result ? RESULT_CLASS[row.result] ?? 'text-muted-foreground' : 'text-muted-foreground/60')}
                     title={row.message ?? undefined}>
                     {row.is_context_only ? '' : row.result
                       ? `${RESULT_LABEL[row.result] ?? row.result}${row.result === 'ADDED' && row.lines_added ? ` ${row.lines_added}` : ''}${row.order_number ? ` #${row.order_number}` : ''}${row.message ? ` — ${row.message}` : ''}`
@@ -471,7 +479,7 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
         ))}
 
         {!isLoading && candidates.length > 0 && (
-          <div className="flex items-center justify-between border-t border-border/60 bg-muted/20 px-4 py-2 text-xs text-muted-foreground">
+          <div className="flex items-center justify-between border-t border-border/60 bg-muted/20 px-4 py-2 text-[10pt] text-muted-foreground">
             <span>{candidates.length} standing order{candidates.length !== 1 ? 's' : ''}</span>
             {numAlready > 0 && <span>{numAlready} already posted (check one to add missing items)</span>}
             <span>{numChecked} selected</span>

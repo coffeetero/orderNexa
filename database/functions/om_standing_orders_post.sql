@@ -16,7 +16,7 @@
 --   - Posted before but its order was deleted -> left alone. Status ORDER_DELETED.
 --   Added lines get their prep fee (om_line_prep_fee, the customer's prices on the delivery date); a new order gets
 --   them through om_orders_save.
---   Lines from posting are never samples. Inactive items, inactive customers, customers without the standing order
+--   Lines from posting are never samples. Inactive items, inactive customers (or under an inactive parent or account), customers without the standing order
 --   flag, inactive lines and lines outside their effective dates are left out.
 --   Each slot is posted under a lock and in its own savepoint: one failure (FAILED, with the message) does not stop
 --   the others. Every posted slot is recorded in om_standing_order_postings.
@@ -82,7 +82,7 @@ BEGIN
                AND so.is_active
                AND (so.effective_from IS NULL OR so.effective_from <= v_date)
                AND (so.effective_to IS NULL OR so.effective_to >= v_date)
-               AND c.is_active AND c.is_standing_order
+               AND c.is_standing_order AND bps.fnd_customer_tree_active(p_tenant_id, c.customer_id)  -- it and its parents active
                AND (p_customer_ids IS NULL OR so.customer_id = ANY (p_customer_ids))
              ORDER BY so.production_code, c.customer_number, so.customer_id
         LOOP

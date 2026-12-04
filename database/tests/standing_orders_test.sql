@@ -1,7 +1,8 @@
 -- ============================================================
 -- SQL tests for posting standing orders (om_standing_orders_post, om_post_standing_orders_list): one order per
 -- department, re-posting only adds missing items and never changes existing lines, a renamed department/event is still
--- found, date ranges, orders posted to AR and deleted orders are left alone, staff only.
+-- found, date ranges, orders posted to AR and deleted orders are left alone, customers under an inactive account or
+-- parent are left out, staff only.
 -- One transaction, ROLLED BACK; local DB only:
 --   docker exec -i supabase_db_bps-local psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < database/tests/standing_orders_test.sql
 -- Assumes the Alpine Bakery seed (tenant 200000000002, staff user 200000174045, active items).
@@ -265,6 +266,44 @@ BEGIN
             AND om_prep_key(l->'prep_options') = om_prep_key(om_prep_options_normalize(200000000002, '["BG"]'))));
   INSERT INTO _t VALUES ('suggest: nothing for a day with no orders',
     (om_standing_order_suggest(200000000002, sg, 'WED', 'MORNING', '2031-05-05')->>'orders')::int = 0);
+END $$;
+
+-- An inactive account or parent hides its sites and departments from the posting list, and posting skips them
+RESET ROLE;
+DO $$
+DECLARE i1 bigint := (SELECT v FROM _id WHERE k = 'i1'); xa bigint; xd bigint; xs bigint; ya bigint; ys bigint; yd bigint;
+BEGIN
+  INSERT INTO fnd_customers (tenant_id, customer_name, customer_type, is_standing_order, is_active) VALUES (200000000002, 'ZZ OFF ACCOUNT', 'ACCOUNT', TRUE, FALSE) RETURNING customer_id INTO xa;
+  INSERT INTO fnd_customers (tenant_id, customer_name, customer_type, customer_parent_id, is_standing_order) VALUES (200000000002, 'Zz Off Dept', 'DEPARTMENT', xa, TRUE) RETURNING customer_id INTO xd;
+  INSERT INTO fnd_customers (tenant_id, customer_name, customer_type, customer_parent_id, is_standing_order) VALUES (200000000002, 'Zz Site Under Off Account', 'ACCOUNT', xa, TRUE) RETURNING customer_id INTO xs;
+  INSERT INTO fnd_customers (tenant_id, customer_name, customer_type, is_standing_order) VALUES (200000000002, 'ZZ ON ACCOUNT', 'ACCOUNT', TRUE) RETURNING customer_id INTO ya;
+  INSERT INTO fnd_customers (tenant_id, customer_name, customer_type, customer_parent_id, is_standing_order, is_active) VALUES (200000000002, 'Zz Off Site', 'ACCOUNT', ya, TRUE, FALSE) RETURNING customer_id INTO ys;
+  INSERT INTO fnd_customers (tenant_id, customer_name, customer_type, customer_parent_id, is_standing_order) VALUES (200000000002, 'Zz Dept Under Off Site', 'DEPARTMENT', ys, TRUE) RETURNING customer_id INTO yd;
+  INSERT INTO om_standing_orders (tenant_id, customer_id, production_dow, production_code, item_id, quantity) VALUES
+    (200000000002, xd, 'MON', 'MORNING', i1, 1), (200000000002, xs, 'MON', 'MORNING', i1, 1), (200000000002, yd, 'MON', 'MORNING', i1, 1), (200000000002, ya, 'MON', 'MORNING', i1, 1);
+  INSERT INTO _id VALUES ('xd', xd), ('xs', xs), ('ya', ya), ('yd', yd);
+END $$;
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE xd bigint := (SELECT v FROM _id WHERE k = 'xd'); xs bigint := (SELECT v FROM _id WHERE k = 'xs'); ya bigint := (SELECT v FROM _id WHERE k = 'ya'); yd bigint := (SELECT v FROM _id WHERE k = 'yd');
+        l jsonb := om_post_standing_orders_list(200000000002, '2031-05-12', '2031-05-12', ARRAY['MORNING']); r jsonb;
+BEGIN
+  INSERT INTO _t VALUES ('inactive account: its direct department is not listed',
+    NOT EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE (x->>'customer_id')::bigint = xd));
+  INSERT INTO _t VALUES ('inactive account: its direct site is not listed',
+    NOT EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE (x->>'customer_id')::bigint = xs));
+  INSERT INTO _t VALUES ('inactive site: its department is not listed, the active account is',
+    NOT EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE (x->>'customer_id')::bigint = yd)
+    AND EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE (x->>'customer_id')::bigint = ya));
+  r := om_standing_orders_post(200000000002, '2031-05-12', '2031-05-12', ARRAY['MORNING'], ARRAY[xd, xs, yd, ya]);
+  INSERT INTO _t VALUES ('Manage sidebar: lists the active account, not customers under an inactive account or site',
+    EXISTS (SELECT 1 FROM jsonb_array_elements(om_standing_order_customers_get(200000000002, 'MON', 'MORNING')) x WHERE (x->>'customer_id')::bigint = ya)
+    AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(om_standing_order_customers_get(200000000002, 'MON', 'MORNING')) x
+                     WHERE (x->>'customer_id')::bigint IN (xd, xs, yd)));
+  INSERT INTO _t VALUES ('Manage sidebar: nothing for another day',
+    NOT EXISTS (SELECT 1 FROM jsonb_array_elements(om_standing_order_customers_get(200000000002, 'TUE', 'MORNING')) x WHERE (x->>'customer_id')::bigint = ya));
+  INSERT INTO _t VALUES ('posting skips customers under an inactive account or parent',
+    jsonb_array_length(r->'results') = 1 AND (r->'results'->0->>'customer_id')::bigint = ya);
 END $$;
 
 -- A customer-side user (restricted tenant) cannot post

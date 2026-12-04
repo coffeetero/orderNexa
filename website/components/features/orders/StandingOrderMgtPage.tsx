@@ -1,15 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Copy, History, RotateCcw, Trash2, Wheat } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EntityComboBox } from '@/components/bps/EntityComboBox';
 import { cn } from '@/lib/utils';
-import { useNavGuard } from '@/components/layout/nav-context';
+import { useNav, useNavGuard } from '@/components/layout/nav-context';
+import { SIDEBAR_DIVIDER, SIDEBAR_HEADER, SIDEBAR_ROW } from '@/lib/sidebar-styles';
 import { PrepOptionsDropdown } from '@/components/features/account/order-entry/OrderLineGrid';
 import { CopyOrderSheet, type CopyPick } from '@/components/features/account/order-entry/CopyOrderSheet';
 import type { OrderEntryItem, OrderEntryLine, OrderHeaderListRow, PrepOption } from '@/lib/types';
@@ -158,6 +164,41 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
     });
   }, []);
 
+  // Sidebar: customers with a standing order for the chosen day and time (active account and parents only)
+  const { sidebarSlot, confirmLeave } = useNav();
+  const [soCustomerIds, setSoCustomerIds] = useState<Map<number, number> | null>(null); // customer → total quantity
+  const [soListKey, setSoListKey] = useState(0); // bumped after a save so a new or emptied standing order shows
+  useEffect(() => {
+    if (!tenantId || !selectedDow || !selectedCode) return;
+    let stale = false;
+    fetch(`/api/standing-orders/customers?tenant_id=${tenantId}&production_dow=${selectedDow}&production_code=${selectedCode}`)
+      .then(r => r.json())
+      .then((j: { data?: { customer_id: number; total_qty: number }[] }) => {
+        if (!stale) setSoCustomerIds(new Map((j.data ?? []).map(r => [Number(r.customer_id), Number(r.total_qty) || 0])));
+      })
+      .catch(() => { if (!stale) setSoCustomerIds(new Map()); });
+    return () => { stale = true; };
+  }, [tenantId, selectedDow, selectedCode, soListKey]);
+
+  // Listed customers in tree order, with their parents as headings (from the active customer list)
+  const soRows = useMemo(() => {
+    if (!soCustomerIds) return [];
+    const byId = new Map(customers.map(c => [c.customer_id, c]));
+    const rows = new Map<number, { customer: Customer; heading: boolean }>();
+    for (const id of soCustomerIds.keys()) {
+      const c = byId.get(id);
+      if (!c) continue;
+      rows.set(id, { customer: c, heading: false });
+      for (let p = byId.get(c.customer_parent_id ?? -1); p && !rows.has(p.customer_id); p = byId.get(p.customer_parent_id ?? -1)) {
+        rows.set(p.customer_id, { customer: p, heading: true });
+      }
+    }
+    const level = (c: Customer) => { let n = 0; for (let p = byId.get(c.customer_parent_id ?? -1); p; p = byId.get(p.customer_parent_id ?? -1)) n++; return n; };
+    return [...rows.values()]
+      .sort((a, b) => a.customer.sort_path.localeCompare(b.customer.sort_path))
+      .map(r => ({ ...r, level: level(r.customer) }));
+  }, [soCustomerIds, customers]);
+
   // Load production codes on mount
   useEffect(() => {
     if (!tenantId) return;
@@ -292,10 +333,33 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
       const callJson = await callRes.json() as { error?: string };
       if (!callRes.ok || callJson.error) { toast.error(callJson.error ?? 'Could not save the call setting.'); return false; }
       toast.success('Standing order saved.');
+      setSoListKey(k => k + 1);
       await load(selectedCustomer.customer_id, selectedDow, selectedCode);
       return true;
     } finally { setIsSaving(false); }
   };
+  // Delete: removes every line of the standing order for this time on each selected Save To day (after a confirmation)
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const deleteDays = DOW_OPTIONS.filter(o => targetDows.has(o.value)).map(o => o.label);
+  const deleteStandingOrder = async () => {
+    if (!selectedCustomer || !tenantId) return;
+    setIsSaving(true);
+    try {
+      const res  = await fetch('/api/standing-orders', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tenant_id: tenantId, customer_id: selectedCustomer.customer_id,
+          production_dows: Array.from(targetDows), production_code: selectedCode, lines: [],
+        }),
+      });
+      const json = await res.json() as { error?: string };
+      if (!res.ok || json.error) { toast.error(json.error ?? 'Could not delete.'); return; }
+      toast.success(`Standing order deleted for ${deleteDays.join(', ')}.`);
+      setSoListKey(k => k + 1);
+      await load(selectedCustomer.customer_id, selectedDow, selectedCode);
+    } finally { setIsSaving(false); setDeleteOpen(false); }
+  };
+
   // Leaving with unsaved changes asks Cancel / Leave without saving / Save
   useNavGuard(Boolean(selectedCustomer) && isDirty, save);
 
@@ -448,7 +512,6 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
               onAfterSelect={() => focusItemSearch()}
               getId={c => c.customer_id}
               getLabel={c => c.customer_number ? `${c.customer_number} - ${c.customer_name}` : c.customer_name}
-              getInputLabel={c => c.customer_name}
               getSearchText={c => `${c.customer_number ?? ''} ${c.customer_name}`}
               getParentId={c => c.customer_parent_id}
               getSortKey={c => c.sort_path}
@@ -654,8 +717,12 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
                 </button>
               );
             })}
+            <Button size="sm" variant="outline" onClick={() => setDeleteOpen(true)}
+              className="ml-1 text-destructive hover:text-destructive"
+              disabled={isSaving || !selectedCustomer || (savedLines.length === 0 && targetDows.size === 1)}>
+              Delete
+            </Button>
             <Button size="sm" onClick={save}
-              className="ml-1"
               disabled={isSaving || !isDirty || !selectedCustomer}>
               {isSaving ? 'Saving…' : 'Save'}
             </Button>
@@ -672,7 +739,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
           </div>
         ) : (
           <>
-            <div className="grid border-b border-border/60 bg-muted/40 px-3 py-2 text-xs font-semibold text-muted-foreground"
+            <div className="grid border-b border-border/60 bg-muted/40 px-3 py-2 text-[10pt] font-semibold text-muted-foreground"
               style={{ gridTemplateColumns: GRID_COLS }}>
               <span>Item No</span>
               <span>Item Description</span>
@@ -696,11 +763,13 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
               <div key={line.tempId}
                 className={cn('grid items-center border-b border-border/40 px-3 py-1.5 hover:bg-muted/20 transition-colors', line.mark && 'bg-info/10')}
                 style={{ gridTemplateColumns: GRID_COLS }}>
-                <span className="font-mono text-xs text-muted-foreground">{line.item_number}</span>
-                <span className="truncate pr-2 text-sm">
+                <span className="font-mono text-[10pt] text-muted-foreground">{line.item_number}</span>
+                <span className="truncate pr-2 text-[10pt]">
                   {line.item_name}
                   {line.mark && <span className="ml-1.5 rounded-full border border-info/40 px-1.5 text-[10px] font-semibold text-info">{line.mark}</span>}
                 </span>
+                {/* the shared dropdown (also on Enter Orders) stays 12px there; 10pt in this grid */}
+                <div className="[&_button]:!text-[10pt]">
                 <PrepOptionsDropdown
                   idBase={`so-prep-${line.tempId}`}
                   allowedOptions={allowedFor(line.item_id)}
@@ -708,6 +777,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
                   onChange={(prep) => changeLinePrep(line.tempId, line.item_id, prep)}
                   canTypeFee={false}
                 />
+                </div>
                 <input
                   type="number" min={0}
                   value={line.quantity === 0 ? '' : line.quantity}
@@ -716,7 +786,7 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
                   onFocus={e => e.target.select()}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); focusItemSearch(); } }}
                   className={cn(
-                    'w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-sm tabular-nums font-medium',
+                    'w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-right text-[10pt] tabular-nums font-medium',
                     'focus:border-primary focus:bg-background focus:outline-none hover:border-border',
                     '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
                   )}
@@ -748,6 +818,67 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
         loadLines={loadCopyLines}
         onCopy={handleCopy}
       />
+
+      <AlertDialog open={deleteOpen} onOpenChange={(open) => { if (!isSaving) setDeleteOpen(open); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete standing order</AlertDialogTitle>
+            <AlertDialogDescription>
+              All lines of {selectedCustomer?.customer_name}&apos;s {codeOptions.find(o => o.value === selectedCode)?.label ?? selectedCode} standing
+              order will be deleted for {deleteDays.join(', ')}. This cannot be undone. Orders already posted are not changed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isSaving}>Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={isSaving}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => { e.preventDefault(); void deleteStandingOrder(); }}>
+              {isSaving ? 'Deleting…' : 'Delete standing order'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {sidebarSlot && createPortal(
+        <section aria-label="Customers with a standing order" className={SIDEBAR_DIVIDER}>
+          <h2 className={cn('px-1', SIDEBAR_HEADER)}>
+            {DOW_OPTIONS.find(o => o.value === selectedDow)?.label ?? selectedDow} {codeOptions.find(o => o.value === selectedCode)?.label ?? selectedCode}
+          </h2>
+          <div className="mt-1">
+            {soCustomerIds && soRows.length === 0 && (
+              <p className="px-1 text-[10pt] text-muted-foreground">No standing orders for this day and time.</p>
+            )}
+            {soRows.map(({ customer: c, heading, level }, i) => {
+              const gap = level === 0 && i > 0 && 'mt-[6px]'; // a little space before each account (owner request 2026-12-03)
+              const label = c.customer_number ? `${c.customer_number} - ${c.customer_name}` : c.customer_name;
+              const isOpen = selectedCustomer?.customer_id === c.customer_id;
+              return heading ? (
+                <div key={c.customer_id} title={label}
+                  className={cn('flex items-center truncate pr-1 leading-none text-muted-foreground', SIDEBAR_ROW, gap)}
+                  style={{ paddingLeft: 4 + level * 12 }}>
+                  <span className="truncate">{label}</span>
+                </div>
+              ) : (
+                <button key={c.customer_id} type="button" title={label}
+                  onClick={() => {
+                    // unsaved changes ask Cancel / Leave without saving / Save first, as leaving the page does
+                    if (isOpen) return;
+                    const open = () => setSelectedCustomer(c);
+                    if (confirmLeave(open)) open();
+                  }}
+                  aria-current={isOpen ? 'true' : undefined}
+                  className={cn('flex w-full items-center gap-2 pr-1 text-left leading-none hover:bg-muted hover:text-primary', SIDEBAR_ROW, gap,
+                    isOpen ? 'bg-muted font-semibold text-primary' : (c.customer_type ?? '').toUpperCase() === 'DEPARTMENT' ? 'text-foreground/70' : 'text-foreground')}
+                  style={{ paddingLeft: 4 + level * 12 }}>
+                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  <span className="shrink-0 tabular-nums">{soCustomerIds?.get(c.customer_id) ?? 0}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>,
+        sidebarSlot,
+      )}
     </div>
   );
 }

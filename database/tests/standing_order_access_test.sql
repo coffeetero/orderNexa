@@ -67,6 +67,19 @@ BEGIN
   RETURN true;
 EXCEPTION WHEN insufficient_privilege THEN RETURN false;
 END $f$;
+-- Saves p_qty (NULL = no lines, the Delete button) on the PM standing order for the given days; true when accepted.
+CREATE FUNCTION pg_temp.save_days(p_customer bigint, p_days text[], p_qty numeric) RETURNS boolean LANGUAGE plpgsql AS $f$
+BEGIN
+  PERFORM bps.om_standing_orders_save(200000000002, p_customer, p_days, 'LUNCH',
+    CASE WHEN p_qty IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(jsonb_build_object('item_id', (SELECT v FROM _id WHERE k = 'i1'), 'quantity', p_qty)) END);
+  RETURN true;
+EXCEPTION WHEN insufficient_privilege THEN RETURN false;
+END $f$;
+-- The days and times that still have lines, whoever asks.
+CREATE FUNCTION pg_temp.days_with_lines(p_customer bigint) RETURNS text LANGUAGE sql SECURITY DEFINER AS $f$
+  SELECT string_agg(DISTINCT production_dow || ' ' || production_code, ',' ORDER BY production_dow || ' ' || production_code)
+    FROM bps.om_standing_orders WHERE customer_id = p_customer;
+$f$;
 -- Which of the two test customers the posting list shows ('refused' when not allowed).
 CREATE FUNCTION pg_temp.listed() RETURNS text LANGUAGE plpgsql AS $f$
 BEGIN
@@ -156,6 +169,10 @@ BEGIN
   INSERT INTO _t VALUES ('manage write: saves', pg_temp.save(a, 8));
   INSERT INTO _t VALUES ('...replacing the line, not adding a second one (no delete right needed)', pg_temp.stored(a) = '8');
   INSERT INTO _t VALUES ('...cannot list for posting', pg_temp.listed() = 'refused');
+
+  -- Delete (an empty save) for Mon and Tue leaves the other days alone
+  INSERT INTO _t VALUES ('manage write: deleting Mon and Tue PM', pg_temp.save_days(a, ARRAY['MON','TUE','WED'], 5) AND pg_temp.save_days(a, ARRAY['MON','TUE'], NULL));
+  INSERT INTO _t VALUES ('...leaves Wednesday PM and Monday AM', pg_temp.days_with_lines(a) = 'MON MORNING,WED LUNCH');
 
   PERFORM pg_temp.act_as((SELECT v FROM _id WHERE k='scoped'));
   INSERT INTO _t VALUES ('group user: reads and saves their customer', pg_temp.seen(a) = 1 AND pg_temp.save(a, 4));
