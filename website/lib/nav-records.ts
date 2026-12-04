@@ -52,9 +52,8 @@ export const PAGE_SIDEBAR: Record<string, { width?: number; inDrawer?: boolean; 
 
 /** Pages that choose their own recent lists (keyed by menu href). They win over the module's lists. */
 export const PAGE_RECENTS: Record<string, { type: RecordType; title: string }[]> = {
-  '/orders': [
-    { type: 'customer', title: 'Recent customers' },
-  ], // the Call Up List sits below, in place of Recent orders (decided 2026-11-27)
+  '/orders': [], // Accounts w/Orders replaces Recent customers (owner request 2026-12-04); the Call Up List sits below
+  '/customers': [], // Accounts w/Orders replaces Recent customers (owner request 2026-12-04)
   '/orders/standing': [], // no recent lists on Post Standing Orders (owner request 2026-12-03)
   '/orders/standing-mgmt': [], // the day's standing order customers sit in the sidebar instead (owner request 2026-12-03)
   '/orders/import': [], // no recent lists on Import Orders (owner request 2026-12-01)

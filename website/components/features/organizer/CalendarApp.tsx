@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Check, ChevronLeft, ChevronRight, Keyboard, Layers, Lock, Pencil, Plus, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,8 @@ import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { useNav } from '@/components/layout/nav-context';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 import {
   COLOR_CLASS, fromMinutes, toMinutes, type CalendarRow, type CalendarsData, type CalendarView, type CalItem, type EventDetail, type ViewData,
 } from '@/lib/organizer/calendar';
@@ -36,6 +39,7 @@ function writePref(key: string, value: unknown) {
 }
 
 export function CalendarApp({ tenantId }: { tenantId: number }) {
+  const { sidebarSlot } = useNav(); // docked sidebar: the calendar rail lives there
   const prefKey = `bps.calendar.${tenantId}`;
   const [cals, setCals] = useState<CalendarsData | null>(null);
   const [hidden, setHidden] = useState<number[]>([]);
@@ -212,12 +216,10 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
     );
   };
 
-  return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] gap-3 p-2 sm:p-3">
-      <h1 className="sr-only">Calendar</h1>
+  const rail = (
+    <aside aria-label="Calendars" className={cn('flex-col gap-4 overflow-y-auto',
+      sidebarSlot ? cn('flex flex-1 px-2 pb-2', SIDEBAR_DIVIDER) : 'hidden w-60 shrink-0 rounded-lg border bg-card p-3 lg:flex')}>
 
-      {/* Left rail */}
-      <aside className="hidden w-60 shrink-0 flex-col gap-4 overflow-y-auto rounded-lg border bg-card p-3 lg:flex">
         {cals?.can_edit && (
           <Button onClick={() => create(null, null)} className="w-full"><Plus className="mr-1 h-4 w-4" />Create event</Button>
         )}
@@ -256,7 +258,15 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
           <Keyboard className="h-3.5 w-3.5" />Keyboard shortcuts <kbd className="rounded border px-1 font-sans">?</kbd>
         </button>
         {cals && <p className="text-data leading-4 text-muted-foreground">Times in {cals.time_zone.replace('_', ' ')}</p>}
-      </aside>
+    </aside>
+  );
+
+  return (
+    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] gap-3 p-2 sm:p-3">
+      <h1 className="sr-only">Calendar</h1>
+
+      {/* Left rail: in the docked sidebar when there is one (owner request 2026-12-04), else beside the calendar */}
+      {sidebarSlot ? createPortal(rail, sidebarSlot) : rail}
 
       {/* Main */}
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
@@ -270,11 +280,11 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
           </div>
           <h2 className="mr-2 min-w-[10rem] flex-1 truncate text-title font-semibold" aria-live="polite">{data?.title ?? 'Calendar'}</h2>
           {cals?.can_edit && (
-            <Button size="sm" className="lg:hidden" onClick={() => create(null, null)} aria-label="Create event"><Plus className="h-4 w-4" /></Button>
+            <Button size="sm" className={cn(sidebarSlot ? 'hidden' : 'lg:hidden')} onClick={() => create(null, null)} aria-label="Create event"><Plus className="h-4 w-4" /></Button>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="outline" className="lg:hidden" aria-label="Calendars"><Layers className="h-4 w-4" /></Button>
+              <Button size="sm" variant="outline" className={cn(sidebarSlot ? 'hidden' : 'lg:hidden')} aria-label="Calendars"><Layers className="h-4 w-4" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Show calendars</DropdownMenuLabel>

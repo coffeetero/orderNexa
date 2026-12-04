@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, CornerUpLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EntityComboBox } from '@/components/bps/EntityComboBox';
@@ -24,7 +25,8 @@ import { CustomerContactRecords } from '@/components/features/account/CustomerCo
 import { CustomerNotesTab, CustomerNotesTabHandle } from '@/components/features/account/CustomerNotesTab';
 import { CustomerPricebooksTab, CustomerPricebooksTabHandle } from '@/components/features/account/CustomerPricebooksTab';
 import { SaveChangesDialog } from '@/components/features/account/SaveChangesDialog';
-import { useCurrentRecord, useNavGuard } from '@/components/layout/nav-context';
+import { useCurrentRecord, useNav, useNavGuard } from '@/components/layout/nav-context';
+import { AccountsWithOrdersPanel, type AccountWithOrders } from '@/components/bps/AccountsWithOrdersPanel';
 import { useDeepLinkId } from '@/lib/use-deep-link';
 
 type TenantOption = {
@@ -621,6 +623,17 @@ export function CustomerManagementPage({
     else setStatusMessage('That customer is not available.');
   });
 
+  // Accounts w/Orders in the docked sidebar (owner request 2026-12-04): clicking an account opens it, like a ?customer= link.
+  const { sidebarSlot, confirmLeave } = useNav();
+  const openAccount = (account: AccountWithOrders) => {
+    const open = () => {
+      const row = customers.find((c) => c.customer_id === account.customer_id);
+      if (row) { setSelectedCustomerId(null); setLinkOpens((n) => n + 1); setLinkRow(row); }
+      else setStatusMessage('That customer is not available.');
+    };
+    if (confirmLeave(open)) open();
+  };
+
   const handleTabChange = (newTab: string) => {
     if (currentTabIsDirty) {
       setPendingTab(newTab);
@@ -679,6 +692,10 @@ export function CustomerManagementPage({
 
   return (
     <div className="space-y-6">
+      {sidebarSlot && tenantId !== null && createPortal(
+        <AccountsWithOrdersPanel tenantId={tenantId} selectedId={selectedCustomerId} onOpen={openAccount} />,
+        sidebarSlot,
+      )}
       <div className={`grid gap-6 ${tenantSelectHidden ? 'lg:grid-cols-1' : 'lg:grid-cols-[300px_1fr]'}`}>
         {!tenantSelectHidden ? (
           <Card className="border-border/60 lg:h-[calc(100vh-12rem)]">

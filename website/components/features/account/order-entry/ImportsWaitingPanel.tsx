@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { GuardedLink } from '@/components/layout/GuardedLink';
 import { cn } from '@/lib/utils';
+import { SIDEBAR_BAND, SIDEBAR_SECTION_GAP } from '@/lib/sidebar-styles';
 
 interface WaitingImport {
   order_import_id: number;
@@ -59,9 +60,9 @@ export function ImportsWaitingPanel({
   }, [tenantId, refreshKey]);
 
   return (
-    <section className="shrink-0 border-t-2 border-border pb-[22px] pt-[5px]" aria-label="Imports Waiting Approval">
-      <div className="px-2">
-        <h2 className="flex items-baseline justify-between text-data font-bold uppercase tracking-wider text-muted-foreground">
+    <section className={cn('shrink-0', SIDEBAR_SECTION_GAP)} aria-label="Imports Waiting Approval">
+      <div>
+        <h2 className={SIDEBAR_BAND}>
           <span>Imports Waiting Approval</span>
           {rows && rows.length > 0 && <span className="tabular-nums normal-case tracking-normal">{rows.length}</span>}
         </h2>

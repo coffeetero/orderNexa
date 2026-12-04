@@ -45,6 +45,7 @@ import type {
 } from '@/lib/types';
 import { OrderPickSheet } from './OrderPickSheet';
 import { CallUpPanel, type CallUpOrder, type CallUpRow } from './CallUpPanel';
+import { AccountsWithOrdersPanel, type AccountWithOrders } from '@/components/bps/AccountsWithOrdersPanel';
 import { ImportsWaitingPanel } from './ImportsWaitingPanel';
 import { CopyOrderSheet, type CopyPick } from './CopyOrderSheet';
 import { CustomerCommandPopup, type CustomerCommand } from './CustomerCommands';
@@ -1177,6 +1178,18 @@ export function OrderEntryForm({
     [confirmLeave, customers, handleCustomerChange, loadOrderById, setField, startNewOrderWithEvent],
   );
 
+  // Orders For <Production Date> (side panel, owner request 2026-12-04): opens the account, with its orders for the day.
+  const handleAccountOpen = useCallback(
+    (account: AccountWithOrders) => {
+      const open = () => {
+        const customer = customers.find((c) => c.customer_id === account.customer_id) ?? null;
+        if (customer) handleCustomerChange(customer);
+      };
+      if (confirmLeave(open)) open();
+    },
+    [confirmLeave, customers, handleCustomerChange],
+  );
+
   const handleOrderPickNew = useCallback(() => {
     setOrderPickOpen(false);
     setField('order_id', undefined);
@@ -1439,9 +1452,16 @@ export function OrderEntryForm({
 
   return (
     <div className="flex h-full bg-background overflow-hidden">
-      {/* Imports waiting approval, then the day's Call Up List, in the docked sidebar */}
+      {/* Orders For the Production Date, imports waiting approval, then the day's Call Up List, in the docked sidebar */}
       {sidebarSlot && tenantId && createPortal(
         <>
+          <AccountsWithOrdersPanel
+            tenantId={tenantId}
+            date={draft.production_date}
+            selectedId={draft.customer_id}
+            refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
+            onOpen={handleAccountOpen}
+          />
           <ImportsWaitingPanel
             tenantId={tenantId}
             refreshKey={`${draft.order_id ?? ''}|${isSaving}`}

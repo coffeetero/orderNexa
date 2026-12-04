@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { CalendarClock, ChevronDown, ChevronRight, List, MoreHorizontal, Plus, Star, UserRound, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { useNav } from '@/components/layout/nav-context';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 import {
   DUE_GROUP_LABEL, dropTarget, findTask, groupByDue, keyMove,
   type MoveTarget, type SortMode, type TaskItem, type TaskPage, type TaskRail, type TaskView,
@@ -50,6 +53,7 @@ function useWide(): boolean {
 }
 
 export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: boolean }) {
+  const { sidebarSlot } = useNav(); // docked sidebar: the views and lists live there
   const [rail, setRail] = useState<TaskRail | null>(null);
   const [sel, setSel] = useState<Sel | null>(null);
   const [page, setPage] = useState<TaskPage | null>(null);
@@ -294,11 +298,11 @@ export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: b
       onAddSubtask={(t) => addSubtask(selected.task_id, t)} />
   ) : null;
 
-  return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] gap-3 p-2 sm:p-3">
-      {/* Views and lists */}
-      <nav aria-label="Task views and lists" className="hidden w-52 shrink-0 flex-col overflow-y-auto rounded-lg border bg-card p-2 md:flex">
-        <h1 className="px-2 pb-2 pt-1 text-title font-semibold">Tasks</h1>
+  // Views and lists: in the docked sidebar when there is one (owner request 2026-12-04), else beside the tasks
+  const railPane = (
+      <nav aria-label="Task views and lists" className={cn('flex-col overflow-y-auto',
+        sidebarSlot ? cn('flex flex-1 px-1 pb-2', SIDEBAR_DIVIDER) : 'hidden w-52 shrink-0 rounded-lg border bg-card p-2 md:flex')}>
+        <h1 className={cn('px-2 pb-2 pt-1 text-title font-semibold', sidebarSlot && 'sr-only')}>Tasks</h1>
         {rail && VIEWS.map((v) => navBtn(v.view, v.label, v.icon,
           v.view === 'UPCOMING' ? rail.views.due_now : v.view === 'STARRED' ? rail.views.starred : rail.views.assigned,
           v.view === 'UPCOMING' ? rail.views.overdue : 0, () => choose({ view: v.view })))}
@@ -313,6 +317,11 @@ export function TasksBoard({ tenantId, canEdit }: { tenantId: number; canEdit: b
         {shared.length > 0 && <div className="mt-3 px-2 pb-1 text-data leading-4 font-semibold uppercase tracking-wide text-muted-foreground">Company lists</div>}
         {shared.map((l) => navBtn(`L${l.list_id}`, l.list_name, Users, l.open_count, l.overdue_count, () => choose({ view: 'LIST', listId: l.list_id })))}
       </nav>
+  );
+
+  return (
+    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] gap-3 p-2 sm:p-3">
+      {sidebarSlot ? createPortal(railPane, sidebarSlot) : railPane}
 
       {/* Task list */}
       <section aria-label={title ?? 'Tasks'} className="flex min-w-0 flex-1 flex-col rounded-lg border bg-card">

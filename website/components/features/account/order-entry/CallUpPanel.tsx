@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Phone } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
+import { SIDEBAR_BAND, SIDEBAR_SECTION_GAP } from '@/lib/sidebar-styles';
 
 export interface CallUpOrder {
   order_id: number;
@@ -98,13 +99,13 @@ export function CallUpPanel({
     .sort((a, b) => Number(Boolean(a.called_at)) - Number(Boolean(b.called_at)));
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col border-t-2 border-border pt-[5px]" aria-label="Call Up List">
-      <div className="px-2">
-        <h2 className="flex items-baseline justify-between text-data font-bold uppercase tracking-wider text-muted-foreground">
+    <section className={cn('flex min-h-0 flex-1 flex-col', SIDEBAR_SECTION_GAP)} aria-label="Call Up List">
+      <div>
+        <h2 className={SIDEBAR_BAND}>
           <span>Call Up List</span>
           {rows && all.length > 0 && <span className="tabular-nums normal-case tracking-normal">{done} of {all.length} called</span>}
         </h2>
-        <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-data text-muted-foreground select-none">
+        <label className="mt-1.5 flex cursor-pointer items-center gap-2 px-2 text-data text-muted-foreground select-none">
           <Checkbox checked={hideCalled} onCheckedChange={(v) => toggleHide(v === true)} />
           hide already called
         </label>

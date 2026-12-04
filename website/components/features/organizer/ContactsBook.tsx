@@ -1,13 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, Download, Plus, Search, Star, Tags, Upload, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useNavGuard } from '@/components/layout/nav-context';
+import { useNav, useNavGuard } from '@/components/layout/nav-context';
+import { SIDEBAR_DIVIDER } from '@/lib/sidebar-styles';
 import { useDeepLinkId } from '@/lib/use-deep-link';
 import { cn } from '@/lib/utils';
 import { toContactsCsv, toVCards, type ContactDetail, type ContactTag } from '@/lib/organizer/contacts';
@@ -29,6 +31,7 @@ const letterOf = (r: ContactRow) => {
 };
 
 export function ContactsBook({ tenantId, canEdit, canDelete }: { tenantId: number; canEdit: boolean; canDelete: boolean }) {
+  const { sidebarSlot } = useNav(); // docked sidebar: the contact list lives there
   const [rows, setRows] = useState<ContactRow[] | null>(null);
   const [tags, setTags] = useState<ContactTag[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
@@ -113,13 +116,13 @@ export function ContactsBook({ tenantId, canEdit, canDelete }: { tenantId: numbe
 
   const showDetailPane = mode !== 'view' || selectedId !== null;
 
-  return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] gap-3 p-2 sm:p-3">
-      {/* List pane */}
-      <aside className={cn('flex w-full flex-col rounded-lg border bg-card lg:w-[24rem] lg:shrink-0', showDetailPane && 'hidden lg:flex')}>
-        <div className="space-y-2 border-b p-3">
+  // List pane: in the docked sidebar when there is one (owner request 2026-12-04), else beside the detail
+  const listPane = (
+      <aside aria-label="Contact list" className={cn('flex min-h-0 flex-col',
+        sidebarSlot ? cn('flex-1', SIDEBAR_DIVIDER) : cn('w-full rounded-lg border bg-card lg:w-[24rem] lg:shrink-0', showDetailPane && 'hidden lg:flex'))}>
+        <div className={cn('space-y-2', sidebarSlot ? 'px-2 pb-2' : 'border-b p-3')}>
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-title font-semibold">Contacts</h1>
+            <h1 className={cn('text-title font-semibold', sidebarSlot && 'sr-only')}>Contacts</h1>
             <div className="flex gap-1">
               {canEdit && (
                 <Button size="sm" onClick={() => { setMode('new'); setDetail(null); setSelectedId(null); setNotice(null); }}>
@@ -193,9 +196,14 @@ export function ContactsBook({ tenantId, canEdit, canDelete }: { tenantId: numbe
         </div>
         <div className="border-t px-3 py-1.5 text-data leading-4 text-muted-foreground">{shown.length} of {rows?.length ?? 0} contacts</div>
       </aside>
+  );
+
+  return (
+    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] gap-3 p-2 sm:p-3">
+      {sidebarSlot ? createPortal(listPane, sidebarSlot) : listPane}
 
       {/* Detail pane */}
-      <main className={cn('flex-1 overflow-y-auto rounded-lg border bg-card p-4 sm:p-6', !showDetailPane && 'hidden lg:block')}>
+      <main className={cn('flex-1 overflow-y-auto rounded-lg border bg-card p-4 sm:p-6', !showDetailPane && !sidebarSlot && 'hidden lg:block')}>
         <button type="button" className="mb-3 flex items-center gap-1 text-nav text-primary lg:hidden"
           onClick={() => { if (mode !== 'view' && !window.confirm('Leave without saving your changes?')) return; setMode('view'); setSelectedId(null); setDetail(null); }}>
           <ArrowLeft className="h-4 w-4" /> Contacts
