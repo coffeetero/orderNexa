@@ -225,19 +225,19 @@ export function PrepOptionsDropdown({
       <PopoverContent align="start" className="w-56 p-2">
         <div className="space-y-1">
           {allowedOptions.length === 0 ? (
-            <div className="px-1.5 py-1 text-xs text-muted-foreground">
+            <div className="px-1.5 py-1 text-[10pt] text-muted-foreground">
               No prep options
             </div>
           ) : (
             ordered.map((option) => (
               <Fragment key={option.value}>
               {notPriced.length > 0 && option === notPriced[0] && (
-                <div className="mt-1 border-t border-border px-1.5 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-warning">
+                <div className="mt-1 border-t border-border px-1.5 pb-0.5 pt-1.5 text-[8pt] font-semibold uppercase tracking-wide text-warning">
                   Not in pricing book · staff only
                 </div>
               )}
               <div
-                className={cn('flex items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-muted/50', !prepApplies(option) && 'text-muted-foreground')}
+                className={cn('flex items-center gap-2 rounded px-1.5 py-1 text-[10pt] hover:bg-muted/50', !prepApplies(option) && 'text-muted-foreground')}
               >
                 <Checkbox
                   id={`${idBase}-${option.value}`}
@@ -251,7 +251,7 @@ export function PrepOptionsDropdown({
                   {option.label}
                 </label>
                 {option.fee !== undefined && (
-                  <span className={cn('shrink-0 text-[11px] tabular-nums', option.fee === 0 && prepApplies(option) ? 'font-semibold text-success' : 'text-muted-foreground')}>
+                  <span className={cn('shrink-0 text-[10pt] tabular-nums', option.fee === 0 && prepApplies(option) ? 'font-semibold text-success' : 'text-muted-foreground')}>
                     {option.fee === null && prepApplies(option) && !canTypeFee ? 'no fee' : prepFeeText(option, itemUnit)}
                   </span>
                 )}

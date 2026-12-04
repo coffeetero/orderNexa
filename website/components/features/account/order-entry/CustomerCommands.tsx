@@ -204,7 +204,7 @@ export function CustomerCommandPopup({
     <div
       role="listbox"
       aria-label="Commands"
-      className="absolute left-0 top-full z-[60] mt-1 w-max min-w-full max-w-[480px] overflow-hidden rounded-md border border-input bg-popover py-1 text-[13px] shadow-md"
+      className="absolute left-0 top-full z-[60] mt-1 w-max min-w-full max-w-[480px] overflow-hidden rounded-md border border-input bg-popover py-1 text-[10pt] shadow-md"
       onMouseDown={(e) => e.preventDefault()}
     >
       {text !== '' && !parsed && (

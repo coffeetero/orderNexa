@@ -1472,7 +1472,7 @@ export function OrderEntryForm({
             <Button
               variant="outline"
               size="sm"
-              className="h-7 text-xs"
+              className="h-7 text-sm"
               onClick={handleClear}
               disabled={isSaving}
             >
@@ -1480,7 +1480,7 @@ export function OrderEntryForm({
             </Button>
             <Button
               size="sm"
-              className="h-7 text-xs gap-1"
+              className="h-7 text-sm gap-1"
               onClick={() => void handleSave()}
               disabled={isSaving || !canSave}
             >
@@ -1539,7 +1539,7 @@ export function OrderEntryForm({
         </div>
 
         {draft.order_id && (importStatus === 'IMPORTED' || importStatus === 'ISSUES') && (
-          <p role="status" className="mt-1 rounded bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+          <p role="status" className="mt-1 rounded bg-warning-soft px-2 py-1 text-sm font-medium text-foreground">
             Imported order — waiting for approval in Orders › Import Orders. Uploading that file again replaces this order and any changes made here.
           </p>
         )}
@@ -1589,7 +1589,7 @@ export function OrderEntryForm({
             }
           />
           {itemsError && (
-            <p className="px-3 pb-1 text-xs text-destructive">
+            <p className="px-3 pb-1 text-sm text-destructive">
               Item search error: {itemsError}
             </p>
           )}
@@ -1623,7 +1623,7 @@ export function OrderEntryForm({
             <Button
               variant="destructive"
               size="sm"
-              className="h-7 text-xs gap-1"
+              className="h-7 text-sm gap-1"
               onClick={handleDelete}
               disabled={isSaving}
             >

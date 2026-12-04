@@ -42,7 +42,7 @@ export interface DepartmentEventOption {
 
 /** Centred label for the read-only Invoice No. / Order Number boxes (same row height as the other labels). */
 const HEADER_LABEL =
-  'text-xs font-semibold text-muted-foreground tracking-wide leading-none h-4 shrink-0 flex items-end pb-px';
+  'text-[10pt] font-semibold text-muted-foreground tracking-wide leading-none h-4 shrink-0 flex items-end pb-px';
 
 interface OrderHeaderRowProps {
   draft: OrderEntryDraft;
@@ -185,7 +185,7 @@ export function OrderHeaderRow({
         <div className="flex flex-wrap items-end gap-2">
         {/* Customer */}
         <div className="relative flex flex-col gap-1 flex-[1.2_1_173px] min-w-[130px]">
-          <Label htmlFor="customer-select" className="text-xs font-semibold text-muted-foreground tracking-wide">
+          <Label htmlFor="customer-select" className="text-[10pt] font-semibold text-muted-foreground tracking-wide">
             Customer
           </Label>
           <EntityComboBox<CustomerOption>
@@ -229,7 +229,7 @@ export function OrderHeaderRow({
 
         {/* Department/Event */}
         <div className="flex flex-col gap-1 flex-[0.9_1_0%] min-w-[99px]">
-          <Label htmlFor="department-event" className="text-xs font-semibold text-muted-foreground tracking-wide">
+          <Label htmlFor="department-event" className="text-[10pt] font-semibold text-muted-foreground tracking-wide">
             Dept/Event
           </Label>
           <EntityComboBox<DepartmentEventOption>
@@ -268,7 +268,7 @@ export function OrderHeaderRow({
 
         {/* Production Date */}
         <div className="flex flex-col gap-1 w-[122px] shrink-0">
-          <Label htmlFor="production-date" className="text-xs font-semibold text-muted-foreground tracking-wide">
+          <Label htmlFor="production-date" className="text-[10pt] font-semibold text-muted-foreground tracking-wide">
             Production Date
           </Label>
           <input
@@ -276,7 +276,7 @@ export function OrderHeaderRow({
             ref={productionDateInputRef}
             type="date"
             className={cn(
-              'h-9 w-full rounded-md border border-input px-2 text-sm',
+              'h-9 w-full rounded-md border border-input px-2 text-[10pt]',
               isTomorrow ? 'bg-background text-foreground' : 'bg-destructive/25 font-semibold text-destructive',
               'focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary',
             )}
@@ -294,7 +294,7 @@ export function OrderHeaderRow({
 
         {/* Production Time */}
         <div className="flex flex-col gap-1 w-28 shrink-0">
-          <Label className="text-xs font-semibold text-muted-foreground tracking-wide">
+          <Label className="text-[10pt] font-semibold text-muted-foreground tracking-wide">
             Production Time
           </Label>
           <Select
@@ -304,7 +304,7 @@ export function OrderHeaderRow({
           >
             <SelectTrigger
               ref={productionCodeTriggerRef}
-              className="h-9 text-sm"
+              className="h-9 text-[10pt]"
               onKeyDown={(event) => {
                 if (event.key !== 'Enter' || productionCodeOpen) return;
                 event.preventDefault();
@@ -354,7 +354,7 @@ export function OrderHeaderRow({
           </span>
           <div
             className={cn(
-              'flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-3 text-center text-sm text-foreground',
+              'flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-3 text-center text-[10pt] text-foreground',
               !invoiceIssued && 'text-muted-foreground',
             )}
             aria-label="Invoice number"
@@ -372,7 +372,7 @@ export function OrderHeaderRow({
           <div
             id="order-number-display"
             className={cn(
-              'flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-3 text-center text-sm text-foreground',
+              'flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-3 text-center text-[10pt] text-foreground',
               !orderNumber && 'text-muted-foreground',
             )}
             aria-label="Order number"

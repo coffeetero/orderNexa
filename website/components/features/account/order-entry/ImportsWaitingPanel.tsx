@@ -66,8 +66,8 @@ export function ImportsWaitingPanel({
           {rows && rows.length > 0 && <span className="tabular-nums normal-case tracking-normal">{rows.length}</span>}
         </h2>
       </div>
-      {rows === null && !failed && <p className="px-2 pt-1 text-xs text-muted-foreground">Loading…</p>}
-      {rows !== null && rows.length === 0 && <p className="px-2 pt-1 text-xs text-muted-foreground">None waiting</p>}
+      {rows === null && !failed && <p className="px-2 pt-1 text-[10pt] text-muted-foreground">Loading…</p>}
+      {rows !== null && rows.length === 0 && <p className="px-2 pt-1 text-[10pt] text-muted-foreground">None waiting</p>}
       {rows !== null && rows.length > 0 && (
         <>
           <ul className="mt-1.5 max-h-[232px] space-y-0.5 overflow-y-auto px-1">
@@ -79,15 +79,15 @@ export function ImportsWaitingPanel({
                   title={`${r.customer_number ? `${r.customer_number} · ` : ''}${r.customer_name}`}
                 >
                   <div className="flex items-center gap-1.5">
-                    <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground group-hover:underline">{r.customer_name}</span>
-                    <span className={cn('shrink-0 rounded-full px-1.5 text-[10.5px] font-semibold leading-4',
+                    <span className="min-w-0 flex-1 truncate text-[10pt] font-medium text-foreground group-hover:underline">{r.customer_name}</span>
+                    <span className={cn('shrink-0 rounded-full px-1.5 text-[8pt] font-semibold leading-4',
                       r.error_count > 0
                         ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100'
                         : 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-100')}>
                       {r.error_count > 0 ? `${r.error_count} error${r.error_count === 1 ? '' : 's'}` : 'Ready'}
                     </span>
                   </div>
-                  <div className="truncate text-[11px] tabular-nums text-muted-foreground">
+                  <div className="truncate text-[8pt] tabular-nums text-muted-foreground">
                     <span className={cn(r.is_past && 'font-semibold text-destructive')}>{dayLabel(r.production_date)} {codeLabel(r.production_code)}</span>
                     {' · '}{r.order_count} order{r.order_count === 1 ? '' : 's'}
                     {' · '}{r.source === 'EMAIL' ? 'emailed' : 'uploaded'} {receivedLabel(r.received_at)}
@@ -96,12 +96,12 @@ export function ImportsWaitingPanel({
               </li>
             ))}
           </ul>
-          <GuardedLink href="/orders/import" className="block px-2.5 pt-1 text-[11.5px] font-semibold text-primary hover:underline">
+          <GuardedLink href="/orders/import" className="block px-2.5 pt-1 text-[10pt] font-semibold text-primary hover:underline">
             Open Import Orders
           </GuardedLink>
         </>
       )}
-      {failed && <p className="px-2 pt-1 text-xs text-muted-foreground">Couldn&apos;t refresh the waiting imports.</p>}
+      {failed && <p className="px-2 pt-1 text-[10pt] text-muted-foreground">Couldn&apos;t refresh the waiting imports.</p>}
     </section>
   );
 }
