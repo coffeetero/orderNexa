@@ -183,7 +183,7 @@ export function LookupCodesAdmin({ tenantId }: { tenantId: number }) {
                             <Input aria-label={`Name of ${r.value || 'new code'}`} className="h-7 border-transparent bg-transparent shadow-none hover:border-input focus:bg-background"
                               value={r.label} disabled={ro} onChange={(e) => patch(i, { label: e.target.value })} />
                           </td>
-                          <td className="px-2 py-0.5 text-right tabular-nums">{r.used ? unit(r.used) : detail.kind === 'USED' ? <span className="text-muted-foreground">—</span> : null}</td>
+                          <td className="px-2 text-right tabular-nums">{r.used ? unit(r.used) : detail.kind === 'USED' ? <span className="text-muted-foreground">—</span> : null}</td>
                           <td className="px-2 py-0.5 text-center">
                             <Checkbox aria-label="Default" checked={r.is_default} disabled={ro} onCheckedChange={(v) => setDefault(i, v === true)} />
                           </td>

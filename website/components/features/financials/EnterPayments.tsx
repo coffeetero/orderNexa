@@ -29,7 +29,7 @@ const localToday = () => new Date().toLocaleDateString('en-CA');
 const IN = 'h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-data focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const LAB = 'bps-label mb-1 block text-note font-semibold uppercase tracking-wider text-muted-foreground';
 const TH = 'h-8 whitespace-nowrap bg-muted/50 px-2.5 text-left text-note font-semibold uppercase tracking-wider text-muted-foreground';
-const TD = 'whitespace-nowrap px-2.5 py-1.5';
+const TD = 'whitespace-nowrap px-2.5';
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);

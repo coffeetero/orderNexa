@@ -170,7 +170,7 @@ export function ExportOrders({ tenantId }: { tenantId: number }) {
                     <tr key={i} className="border-t">
                       {[r.cus_no, r.customer_name, r.department_event, r.production_date, r.production_time, r.po_number,
                         r.item_number, r.item_desc, r.qty, r.prep_options, r.notes].map((v, j) => (
-                        <td key={j} className={`px-2 py-1 ${COL_ALIGN[j]}${j === 8 ? ' tabular-nums' : ''}`}>{v}</td>
+                        <td key={j} className={`px-2 ${COL_ALIGN[j]}${j === 8 ? ' tabular-nums' : ''}`}>{v}</td>
                       ))}
                     </tr>
                   ))}

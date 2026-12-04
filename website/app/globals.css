@@ -64,6 +64,8 @@
     --fs-data: 10pt;  /* data entry and data: labels, fields, grids, sidebars, lists */
     --fs-nav: 10.5pt; /* navigation and reading: menus, breadcrumb, buttons, messages */
     --fs-title: 12pt; /* page, sheet and dialog titles */
+    /* Grid data rows are 18px from line to line, divider included (guidelines §7). Change it here and every grid follows. */
+    --grid-row: 18px;
   }
 
   .dark {
@@ -139,6 +141,22 @@
   input[type='number']:not([data-spinner])::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
+  }
+  /* Grid data rows (guidelines §7): var(--grid-row) from line to line. A cell's height is a minimum, so rows with an input or two
+     lines grow by themselves. Zero specificity: a cell's own py-* class still wins (drag rows, empty-state rows). Order Entry
+     (protected) and print sheets opt out with data-rows-free on their table. */
+  :where(table:not([data-rows-free]) > tbody > tr > td) {
+    height: var(--grid-row); /* border-box: a row divider counts inside it */
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 1rem;
+  }
+  /* A status pill in a grid cell drops its vertical padding (16px tall) and sits mid-line so it fits the row. Specific enough
+     to beat py-*. */
+  table:not([data-rows-free]) > tbody > tr > td .rounded-full {
+    padding-top: 0;
+    padding-bottom: 0;
+    vertical-align: middle;
   }
 }
 

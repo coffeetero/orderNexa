@@ -411,7 +411,7 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
         {!isLoading && grouped.map(({ date, code, rows }) => (
           <div key={`${date}|${code}`}>
             {/* Group header */}
-            <div className="bg-success-soft px-4 py-1.5 text-data font-semibold uppercase tracking-wider text-success border-b border-success/40">
+            <div className="bg-success-soft px-4 pt-1.5 pb-px leading-4 text-data font-semibold uppercase tracking-wider text-success border-b border-success/40">
               {dates.length > 1 ? `${dayLabel(date, 'short')} · ` : ''}{availableCodes.find(c => c.value === code)?.label ?? code}
             </div>
 
@@ -423,7 +423,7 @@ export function PostStandingOrdersPage({ initialTenantId, defaultDate }: PostSta
               return (
                 <div key={key}
                   className={cn(
-                    'grid items-center border-b border-border/40 px-3 py-1.5 transition-colors',
+                    'grid h-row items-center border-b border-border/40 px-3 leading-4 transition-colors',
                     row.already_posted && !isChecked ? 'opacity-50' : 'hover:bg-muted/20',
                     isChecked ? 'bg-primary/5' : '',
                   )}

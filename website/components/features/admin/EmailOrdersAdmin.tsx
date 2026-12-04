@@ -89,7 +89,7 @@ export function EmailOrdersAdmin({ tenantId }: { tenantId: number }) {
                 {rows.map((r, i) => (
                   <tr key={r.inbox_address_id ?? `new-${i}`} className="border-t">
                     <td className="px-2 py-1"><Input aria-label="Forwarding address" type="email" value={r.email_address} placeholder="orders@yourbakery.com" onChange={(e) => set(i, e.target.value)} /></td>
-                    <td className="whitespace-nowrap px-2 py-1 text-muted-foreground">{seen(r.last_email_at)}</td>
+                    <td className="whitespace-nowrap px-2 text-muted-foreground">{seen(r.last_email_at)}</td>
                     <td className="px-1 py-1 text-right">
                       <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${r.email_address || 'address'}`} disabled={busy}
                         onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>

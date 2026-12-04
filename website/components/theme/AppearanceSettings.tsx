@@ -550,13 +550,13 @@ function EnterOrdersSample({ onPick, rules }: {
             <tbody>
               {lines.map(([no, desc, unit, qty, prep, price, ext, t], i) => (
                 <tr key={no} {...tag(i === 1 ? 'highlight' : 'hover', 'text-primary')} {...rule('grid-row')} className={cn('border-t border-border hover:bg-hover', i === 1 && 'bg-accent text-accent-foreground')}>
-                  <td {...rule('cell-center')} className="px-2 py-1 text-center">{no}</td>
-                  <td {...rule('cell-text')} className="px-2 py-1 text-left"><span className="flex items-center gap-1.5">{desc}{t}</span></td>
-                  <td {...rule('cell-center')} className="px-2 py-1 text-center">{unit}</td>
-                  <td {...rule('cell-amount quantity')} className="px-2 py-1 text-right tabular-nums">{qty}</td>
-                  <td {...rule('cell-text')} className="px-2 py-1 text-left">{prep}</td>
-                  <td {...rule('cell-amount money')} className="px-2 py-1 text-right tabular-nums">{price}</td>
-                  <td {...rule('cell-amount money')} className="px-2 py-1 text-right tabular-nums">{ext}</td>
+                  <td {...rule('cell-center')} className="px-2 text-center">{no}</td>
+                  <td {...rule('cell-text')} className="px-2 text-left"><span className="flex items-center gap-1.5">{desc}{t}</span></td>
+                  <td {...rule('cell-center')} className="px-2 text-center">{unit}</td>
+                  <td {...rule('cell-amount quantity')} className="px-2 text-right tabular-nums">{qty}</td>
+                  <td {...rule('cell-text')} className="px-2 text-left">{prep}</td>
+                  <td {...rule('cell-amount money')} className="px-2 text-right tabular-nums">{price}</td>
+                  <td {...rule('cell-amount money')} className="px-2 text-right tabular-nums">{ext}</td>
                 </tr>
               ))}
             </tbody>

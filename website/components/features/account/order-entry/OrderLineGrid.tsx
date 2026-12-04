@@ -294,7 +294,7 @@ export function OrderLineGrid({
 
   return (
     <div className="flex-1 overflow-auto rounded-lg border border-border/60">
-      <table className="w-full border-collapse text-data">
+      <table data-rows-free className="w-full border-collapse text-data">
         <thead>
           <tr className="bg-muted/50 border-b border-border/60">
             <th className="px-2 py-1.5 text-left font-semibold text-muted-foreground whitespace-nowrap w-20">Item No.</th>

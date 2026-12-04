@@ -252,11 +252,11 @@ export function AgendaView({ data, onOpen, emptyText }: { data: ViewData; onOpen
             const c = COLOR_CLASS[e.color] ?? COLOR_CLASS.gray;
             return (
               <tr key={e.key} className={cn('cursor-pointer hover:bg-muted/40', i === g.items.length - 1 && 'border-b')} onClick={() => onOpen(e)}>
-                <td className="w-36 whitespace-nowrap px-4 py-1.5 align-top font-medium max-sm:w-24 max-sm:px-2 max-sm:text-data">
+                <td className="w-36 whitespace-nowrap px-4 align-top font-medium max-sm:w-24 max-sm:px-2 max-sm:text-data">
                   {i === 0 && <>{g.label}{g.today && <span className="ml-1.5 text-data leading-4 font-normal text-primary">Today</span>}</>}
                 </td>
-                <td className="w-48 whitespace-nowrap px-2 py-1.5 align-top text-muted-foreground max-sm:hidden">{e.time_label}</td>
-                <td className="max-w-0 px-2 py-1.5 align-top">
+                <td className="w-48 whitespace-nowrap px-2 align-top text-muted-foreground max-sm:hidden">{e.time_label}</td>
+                <td className="max-w-0 px-2 align-top">
                   <span className="flex min-w-0 items-center gap-2">
                     {e.kind === 'EVENT'
                       ? <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', c.dot)} />

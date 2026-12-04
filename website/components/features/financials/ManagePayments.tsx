@@ -91,8 +91,8 @@ function Allocation({ items, cashCents, invAmt, setInvAmt, credAmt, setCredAmt, 
             <tbody>
               {items.credits.map((c) => (
                 <tr key={c.ar_transaction_id} className="border-b last:border-0">
-                  <td className="px-3 py-1">{c.document_number} <span className="text-data leading-4 text-muted-foreground">{c.transaction_date} · {c.customer_name}</span></td>
-                  <td className="px-2 py-1 text-right tabular-nums text-muted-foreground">available {money(c.available)}</td>
+                  <td className="px-3">{c.document_number} <span className="text-data leading-4 text-muted-foreground">{c.transaction_date} · {c.customer_name}</span></td>
+                  <td className="px-2 text-right tabular-nums text-muted-foreground">available {money(c.available)}</td>
                   <td className="w-32 px-2 py-1">
                     <Input type="number" min={0} step="0.01" className="h-8 text-right tabular-nums" aria-label={`Use of credit ${c.document_number}`}
                       value={credAmt[c.ar_transaction_id] ?? ''} onChange={(e) => setCredAmt({ ...credAmt, [c.ar_transaction_id]: e.target.value })} />
@@ -132,11 +132,11 @@ function Allocation({ items, cashCents, invAmt, setInvAmt, credAmt, setCredAmt, 
                 return (
                   <tr key={inv.ar_transaction_id} className="border-t">
                     <td className="px-2 py-1"><Checkbox checked={toCents(v) > 0} onCheckedChange={(on) => toggleInvoice(inv, on === true)} aria-label={`Pay invoice ${inv.document_number}`} /></td>
-                    <td className="px-2 py-1 font-medium">{inv.document_number}</td>
-                    <td className="whitespace-nowrap px-2 py-1 tabular-nums">{inv.transaction_date}</td>
-                    <td className="px-2 py-1 text-muted-foreground">{inv.customer_name}</td>
-                    <td className="px-2 py-1 text-right tabular-nums">{money(inv.amount)}</td>
-                    <td className="px-2 py-1 text-right tabular-nums">{money(inv.open)}</td>
+                    <td className="px-2 font-medium">{inv.document_number}</td>
+                    <td className="whitespace-nowrap px-2 tabular-nums">{inv.transaction_date}</td>
+                    <td className="px-2 text-muted-foreground">{inv.customer_name}</td>
+                    <td className="px-2 text-right tabular-nums">{money(inv.amount)}</td>
+                    <td className="px-2 text-right tabular-nums">{money(inv.open)}</td>
                     <td className="px-2 py-1">
                       <Input type="number" min={0} step="0.01" aria-label={`Apply to invoice ${inv.document_number}`} aria-invalid={over}
                         className={`h-8 text-right tabular-nums ${over ? 'border-destructive' : ''}`}
@@ -374,15 +374,15 @@ function PaymentPanel({ tenantId, payment, onChanged }: { tenantId: number; paym
                 <td className="px-2 py-1">
                   {!a.reversed_at && <Checkbox checked={picked.has(`a${a.ar_payment_application_id}`)} onCheckedChange={(on) => toggle(`a${a.ar_payment_application_id}`, on === true)} aria-label={`Select ${a.document_number}`} />}
                 </td>
-                <td className="px-2 py-1">
+                <td className="px-2">
                   <span className={a.reversed_at ? 'line-through' : 'font-medium'}>{a.document_number}</span>
                   {a.transaction_type === 'CM' && <span className="ml-1 text-data leading-4">(credit)</span>}
                   <span className="ml-2 text-data leading-4 text-muted-foreground">{a.customer_name}</span>
                   {a.reversed_at && <div className="text-data leading-4">Unapplied {day(a.reversed_at)}{a.reversed_by_name ? ` by ${a.reversed_by_name}` : ''}: {a.reversal_reason}</div>}
                 </td>
-                <td className="whitespace-nowrap px-2 py-1 tabular-nums">{a.transaction_date}</td>
-                <td className={`px-2 py-1 text-right tabular-nums ${a.reversed_at ? 'line-through' : ''}`}>{money(a.applied_amount)}</td>
-                <td className="px-2 py-1 text-right tabular-nums">{money(a.open)}</td>
+                <td className="whitespace-nowrap px-2 tabular-nums">{a.transaction_date}</td>
+                <td className={`px-2 text-right tabular-nums ${a.reversed_at ? 'line-through' : ''}`}>{money(a.applied_amount)}</td>
+                <td className="px-2 text-right tabular-nums">{money(a.open)}</td>
               </tr>
             ))}
             {payment.credit_applications.map((c) => (
@@ -390,12 +390,12 @@ function PaymentPanel({ tenantId, payment, onChanged }: { tenantId: number; paym
                 <td className="px-2 py-1">
                   {!c.reversed_at && <Checkbox checked={picked.has(`c${c.ar_credit_application_id}`)} onCheckedChange={(on) => toggle(`c${c.ar_credit_application_id}`, on === true)} aria-label={`Select credit ${c.credit_document_number}`} />}
                 </td>
-                <td className="px-2 py-1" colSpan={2}>
+                <td className="px-2" colSpan={2}>
                   <span className={c.reversed_at ? 'line-through' : 'font-medium'}>{c.document_number}</span>
                   <span className="ml-2 text-data leading-4 text-muted-foreground">credit {c.credit_document_number}</span>
                   {c.reversed_at && <div className="text-data leading-4">Unapplied {day(c.reversed_at)}{c.reversed_by_name ? ` by ${c.reversed_by_name}` : ''}: {c.reversal_reason}</div>}
                 </td>
-                <td className={`px-2 py-1 text-right tabular-nums ${c.reversed_at ? 'line-through' : ''}`}>{money(c.applied_amount)}</td>
+                <td className={`px-2 text-right tabular-nums ${c.reversed_at ? 'line-through' : ''}`}>{money(c.applied_amount)}</td>
                 <td />
               </tr>
             ))}
@@ -554,15 +554,15 @@ export function ManagePayments({ tenantId, initialPaymentId }: { tenantId: numbe
                     {rows.map((r) => (
                       <tr key={r.ar_payment_id} onClick={() => void open(r.ar_payment_id)}
                         className={`cursor-pointer border-t hover:bg-muted/60 ${detail?.ar_payment_id === r.ar_payment_id ? 'bg-muted' : ''}`}>
-                        <td className="whitespace-nowrap px-2 py-1 tabular-nums">{r.payment_date}</td>
-                        <td className="whitespace-nowrap px-2 py-1">
+                        <td className="whitespace-nowrap px-2 tabular-nums">{r.payment_date}</td>
+                        <td className="whitespace-nowrap px-2">
                           <button type="button" className="font-medium hover:underline" onClick={(e) => { e.stopPropagation(); void open(r.ar_payment_id); }}>{r.payment_number ?? r.ar_payment_id}</button>
                         </td>
-                        <td className="max-w-[14rem] truncate px-2 py-1" title={r.customer_name}>{r.customer_name}</td>
-                        <td className="whitespace-nowrap px-2 py-1">{methodLabel(r.payment_method)}{r.reference_number ? <span className="text-muted-foreground"> {r.reference_number}</span> : null}</td>
-                        <td className={`px-2 py-1 text-right tabular-nums ${r.status === 'VOID' ? 'line-through text-muted-foreground' : ''}`}>{money(r.amount)}</td>
-                        <td className="px-2 py-1 text-right tabular-nums">{r.status === 'VOID' ? '' : money(r.unapplied)}</td>
-                        <td className="px-2 py-1"><Badge s={r.status} /></td>
+                        <td className="max-w-[14rem] truncate px-2" title={r.customer_name}>{r.customer_name}</td>
+                        <td className="whitespace-nowrap px-2">{methodLabel(r.payment_method)}{r.reference_number ? <span className="text-muted-foreground"> {r.reference_number}</span> : null}</td>
+                        <td className={`px-2 text-right tabular-nums ${r.status === 'VOID' ? 'line-through text-muted-foreground' : ''}`}>{money(r.amount)}</td>
+                        <td className="px-2 text-right tabular-nums">{r.status === 'VOID' ? '' : money(r.unapplied)}</td>
+                        <td className="px-2"><Badge s={r.status} /></td>
                       </tr>
                     ))}
                   </tbody>

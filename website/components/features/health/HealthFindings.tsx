@@ -135,11 +135,11 @@ export function HealthFindings({ tenantId, initialCheck = null, canRun = false }
                       {f.can_inactivate && <Checkbox aria-label={`Select ${f.findings}`} checked={picked.has(f.log_id)} onCheckedChange={(v) => toggle(f.log_id, v === true)} />}
                     </td>
                   )}
-                  <td className="px-3 py-1.5">{f.record_name ?? f.findings}</td>
-                  <td className="whitespace-nowrap px-3 py-1.5 text-data leading-4 text-muted-foreground">{fmt(f.found_at)}</td>
-                  <td className="px-3 py-1.5 text-right">
+                  <td className="px-3">{f.record_name ?? f.findings}</td>
+                  <td className="whitespace-nowrap px-3 text-data leading-4 text-muted-foreground">{fmt(f.found_at)}</td>
+                  <td className="px-3 text-right">
                     {f.fixed_at ? <span className="text-data leading-4 text-muted-foreground">Fixed {fmt(f.fixed_at)}{f.fixed_by_name ? ` by ${f.fixed_by_name}` : ''}</span> : (
-                      f.link_path && <Link href={f.link_path} className="text-nav text-primary underline-offset-2 hover:underline">Open</Link>
+                      f.link_path && <Link href={f.link_path} className="text-data leading-4 text-primary underline-offset-2 hover:underline">Open</Link>
                     )}
                   </td>
                 </tr>

@@ -60,12 +60,12 @@ export function DocumentsList({ tenantId, customerId, types, canCreateInvoices =
           <tbody>
             {(docs ?? []).map((d) => (
               <tr key={d.document_id} className="border-t">
-                <td className="px-3 py-2 font-medium">{d.title}</td>
-                <td className="px-3 py-2">{TYPE_LABEL[d.document_type] ?? d.document_type}</td>
-                <td className="px-3 py-2">{d.as_of_date}</td>
-                <td className="px-3 py-2">{d.created_at.slice(0, 10)}</td>
-                <td className="px-3 py-2">{kb(d.byte_size)}</td>
-                <td className="px-3 py-2 text-right">
+                <td className="px-3 font-medium">{d.title}</td>
+                <td className="px-3">{TYPE_LABEL[d.document_type] ?? d.document_type}</td>
+                <td className="px-3">{d.as_of_date}</td>
+                <td className="px-3">{d.created_at.slice(0, 10)}</td>
+                <td className="px-3">{kb(d.byte_size)}</td>
+                <td className="px-3 text-right">
                   <a className="inline-flex items-center gap-1 text-primary hover:underline" href={`/api/documents/${d.document_id}?tenant_id=${tenantId}`} target="_blank" rel="noreferrer">
                     Open PDF <ExternalLink className="h-3.5 w-3.5" />
                   </a>

@@ -172,13 +172,13 @@ export function ImportCustomers({ tenantId }: { tenantId: number }) {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.row_number} className={`border-t align-top ${r.row_action === 'ERROR' ? 'bg-red-50 dark:bg-red-950/40' : ''}`}>
-                    <td className="px-2 py-1 text-muted-foreground">{r.row_number}</td>
-                    <td className="px-2 py-1">{r.customer_number}</td>
-                    <td className="px-2 py-1">{r.customer_name}</td>
-                    <td className="px-2 py-1">{r.customer_type}</td>
-                    <td className="px-2 py-1">{r.parent_number}</td>
-                    <td className="px-2 py-1"><span className={`rounded px-2 py-0.5 text-data leading-4 font-medium ${ACTION[r.row_action].cls}`}>{ACTION[r.row_action].label}</span></td>
-                    <td className="px-2 py-1">
+                    <td className="px-2 text-muted-foreground">{r.row_number}</td>
+                    <td className="px-2">{r.customer_number}</td>
+                    <td className="px-2">{r.customer_name}</td>
+                    <td className="px-2">{r.customer_type}</td>
+                    <td className="px-2">{r.parent_number}</td>
+                    <td className="px-2"><span className={`rounded px-2 py-0.5 text-data leading-4 font-medium ${ACTION[r.row_action].cls}`}>{ACTION[r.row_action].label}</span></td>
+                    <td className="px-2">
                       {r.changes.map((c) => (
                         <div key={c.field}><span className="font-medium">{columnLabel(c.field)}:</span> <span className="text-muted-foreground">{oneLine(c.from)}</span> → {oneLine(c.to)}</div>
                       ))}

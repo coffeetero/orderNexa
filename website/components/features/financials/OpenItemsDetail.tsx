@@ -24,7 +24,7 @@ const money = (v: number | null | undefined) => {
   return `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 const TH = 'h-8 whitespace-nowrap bg-muted/50 px-3 text-left text-note font-semibold uppercase tracking-wider text-muted-foreground';
-const TD = 'px-3 py-1.5 whitespace-nowrap';
+const TD = 'px-3 whitespace-nowrap';
 const keyOf = (i: OpenItem) => `${i.ar_transaction_id ?? ''}-${i.ar_payment_id ?? ''}`;
 
 /** The open items as an Excel file, the same rows and figures as on screen (no applied-payment detail). */
@@ -168,10 +168,10 @@ export function OpenItemsDetail({ tenantId, accountId, asOf, withAging = false }
                               {i.applied.map((a, n) => (
                                 <Fragment key={n}>
                                   <tr className="border-t border-border/70">
-                                    <td className="whitespace-nowrap py-1 pr-3 font-medium">{a.number}</td>
-                                    <td className="py-1 pr-3">{TYPE_NAME[a.type] ?? a.type} of {money(a.amount)} dated {a.date}</td>
-                                    <td className="py-1 pr-3 text-muted-foreground">applied {a.applied_on}</td>
-                                    <td className="py-1 text-right font-medium tabular-nums">{money(a.applied)}</td>
+                                    <td className="whitespace-nowrap pr-3 font-medium">{a.number}</td>
+                                    <td className="pr-3">{TYPE_NAME[a.type] ?? a.type} of {money(a.amount)} dated {a.date}</td>
+                                    <td className="pr-3 text-muted-foreground">applied {a.applied_on}</td>
+                                    <td className="text-right font-medium tabular-nums">{money(a.applied)}</td>
                                   </tr>
                                   {a.covers.length > 0 && (
                                     <tr>

@@ -387,19 +387,19 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.row_number} className={`border-t ${r.severity === 'ERROR' ? 'bg-red-50 dark:bg-red-950/40' : r.severity === 'WARNING' ? 'bg-amber-50 dark:bg-amber-950/30' : ''}`}>
-                    <td className="px-2 py-1 text-muted-foreground">{r.row_number}</td>
-                    <td className="px-2 py-1">{r.cus_no}</td>
-                    <td className="px-2 py-1">{r.customer_name}</td>
-                    <td className="px-2 py-1">{r.department_event}</td>
-                    {standard && <td className="px-2 py-1">{r.po_number}</td>}
-                    <td className="px-2 py-1">{r.item_number}</td>
-                    <td className="px-2 py-1">{r.item_name ?? r.item_desc}</td>
-                    <td className="px-2 py-1 text-right">{r.qty}</td>
-                    {standard && <><td className="px-2 py-1">{r.prep_labels ?? r.prep_options_text}</td><td className="px-2 py-1">{r.notes}</td></>}
-                    <td className="px-2 py-1 text-right">{r.unit_price != null ? money(r.unit_price) : ''}</td>
-                    <td className="px-2 py-1 text-right">{r.amount != null ? money(r.amount) : ''}</td>
-                    <td className="px-2 py-1">{r.order_number}</td>
-                    <td className={`px-2 py-1 ${r.severity === 'ERROR' ? 'text-destructive' : 'text-amber-700 dark:text-amber-400'}`}>{r.issue}</td>
+                    <td className="px-2 text-muted-foreground">{r.row_number}</td>
+                    <td className="px-2">{r.cus_no}</td>
+                    <td className="px-2">{r.customer_name}</td>
+                    <td className="px-2">{r.department_event}</td>
+                    {standard && <td className="px-2">{r.po_number}</td>}
+                    <td className="px-2">{r.item_number}</td>
+                    <td className="px-2">{r.item_name ?? r.item_desc}</td>
+                    <td className="px-2 text-right">{r.qty}</td>
+                    {standard && <><td className="px-2">{r.prep_labels ?? r.prep_options_text}</td><td className="px-2">{r.notes}</td></>}
+                    <td className="px-2 text-right">{r.unit_price != null ? money(r.unit_price) : ''}</td>
+                    <td className="px-2 text-right">{r.amount != null ? money(r.amount) : ''}</td>
+                    <td className="px-2">{r.order_number}</td>
+                    <td className={`px-2 ${r.severity === 'ERROR' ? 'text-destructive' : 'text-amber-700 dark:text-amber-400'}`}>{r.issue}</td>
                   </tr>
                 ))}
                 {rows.length === 0 && <tr><td colSpan={standard ? 14 : 11} className="px-2 py-3 text-muted-foreground">No rows with issues.</td></tr>}
@@ -422,13 +422,13 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
                   return (
                     <Fragment key={o.order_id}>
                       {newCustomer && (
-                        <tr className="border-t bg-muted/50"><td colSpan={4} className="px-2 py-1.5 font-semibold">{o.customer_name}{o.customer_number ? ` (${o.customer_number})` : ''}</td></tr>
+                        <tr className="border-t bg-muted/50"><td colSpan={4} className="px-2 font-semibold">{o.customer_name}{o.customer_number ? ` (${o.customer_number})` : ''}</td></tr>
                       )}
-                      <tr className="border-t"><td colSpan={4} className="px-2 py-1 pl-4 font-medium">{o.order_number} {o.department_event ?? ''}{o.po_number ? ` · PO ${o.po_number}` : ''}</td></tr>
+                      <tr className="border-t"><td colSpan={4} className="px-2 pl-4 font-medium">{o.order_number} {o.department_event ?? ''}{o.po_number ? ` · PO ${o.po_number}` : ''}</td></tr>
                       {detail.rows.filter((r) => r.order_number === o.order_number).map((r) => (
                         <tr key={r.row_number}>
-                          <td className="px-2 py-0.5 pl-8">{r.item_number}</td><td className="px-2 py-0.5">{r.item_name ?? r.item_desc}</td>
-                          <td className="px-2 py-0.5 text-right">{qty(r.qty)}</td><td className="px-2 py-0.5 text-right">{r.amount != null ? money(r.amount) : ''}</td>
+                          <td className="px-2 pl-8">{r.item_number}</td><td className="px-2">{r.item_name ?? r.item_desc}</td>
+                          <td className="px-2 text-right">{qty(r.qty)}</td><td className="px-2 text-right">{r.amount != null ? money(r.amount) : ''}</td>
                         </tr>
                       ))}
                     </Fragment>

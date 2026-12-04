@@ -114,7 +114,7 @@ export const ItemComponentsTab = forwardRef<ItemComponentsTabHandle, Props>(func
           <tbody>
             {rows.map((r) => (
               <tr key={r.item_id} className="border-t">
-                <td className="px-3 py-1.5">{r.item_number} {r.item_name}{!r.is_active && <span className="ml-2 text-data leading-4 text-warning">Inactive</span>}</td>
+                <td className="px-3">{r.item_number} {r.item_name}{!r.is_active && <span className="ml-2 text-data leading-4 text-warning">Inactive</span>}</td>
                 <td className="px-3 py-1.5">
                   <Input type="number" min={0} step="any" value={r.quantity} disabled={disabled} aria-label={`Quantity of ${r.item_name}`}
                     onChange={(e) => setRows((rs) => rs.map((x) => (x.item_id === r.item_id ? { ...x, quantity: e.target.value } : x)))}

@@ -42,15 +42,15 @@ export function SpecSheetsList({ tenantId, customerId }: { tenantId: number; cus
         <tbody>
           {rows.map((r) => (
             <tr key={r.item_id} className="border-t border-border hover:bg-muted/40">
-              <td className="px-4 py-1.5">
+              <td className="px-4">
                 {r.has_image
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={`/api/items/image?${q}&item_id=${r.item_id}`} alt="" className="h-10 w-10 rounded bg-white object-contain" />
                   : <span className="grid h-10 w-10 place-items-center rounded bg-muted text-muted-foreground"><ImageIcon className="h-4 w-4" /></span>}
               </td>
-              <td className="px-4 py-1.5 tabular-nums">{r.item_number}</td>
-              <td className="px-4 py-1.5">{r.item_name}</td>
-              <td className="px-4 py-1.5 text-center">
+              <td className="px-4 tabular-nums">{r.item_number}</td>
+              <td className="px-4">{r.item_name}</td>
+              <td className="px-4 text-center">
                 <a className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   href={`/api/items/spec-sheet?${q}&item_id=${r.item_id}`} target="_blank" rel="noreferrer">
                   <FileText className="h-4 w-4" />Open PDF

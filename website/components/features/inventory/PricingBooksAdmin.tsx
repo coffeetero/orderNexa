@@ -235,8 +235,8 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
                     <thead className="bg-muted/50 text-left text-data leading-4"><tr><th className="px-3 py-2">Customer</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">From</th><th className="px-3 py-2">To</th><th className="px-3 py-2 text-center">Active</th></tr></thead>
                     <tbody>
                       {assignments.map((a, i) => (
-                        <tr key={i} className="border-t"><td className="px-3 py-1.5">{a.customer_name}</td><td className="px-3 py-1.5">{a.assignment_type}</td><td className="px-3 py-1.5">{a.status}</td>
-                          <td className="px-3 py-1.5">{a.effective_start_date}</td><td className="px-3 py-1.5">{a.effective_end_date ?? 'Open'}</td><td className="px-3 py-1.5 text-center">{a.is_active ? 'Yes' : 'No'}</td></tr>
+                        <tr key={i} className="border-t"><td className="px-3">{a.customer_name}</td><td className="px-3">{a.assignment_type}</td><td className="px-3">{a.status}</td>
+                          <td className="px-3">{a.effective_start_date}</td><td className="px-3">{a.effective_end_date ?? 'Open'}</td><td className="px-3 text-center">{a.is_active ? 'Yes' : 'No'}</td></tr>
                       ))}
                       {assignments.length === 0 && <tr><td colSpan={6} className="px-3 py-4 text-muted-foreground">Not assigned to any customer. Assign it on a customer&apos;s Pricing tab.</td></tr>}
                     </tbody>
@@ -271,10 +271,10 @@ export function PricingBooksAdmin({ tenantId }: { tenantId: number }) {
                     {shown.map((l, idx) => (
                       <Fragment key={l.item_id}>
                         {(idx === 0 || shown[idx - 1].category !== l.category) && (
-                          <tr className="border-t bg-muted/30"><td colSpan={4} className="px-3 py-1 text-data leading-4 font-semibold uppercase tracking-wide text-muted-foreground">{l.category}</td></tr>
+                          <tr className="border-t bg-muted/30"><td colSpan={4} className="px-3 text-data leading-4 font-semibold uppercase tracking-wide text-muted-foreground">{l.category}</td></tr>
                         )}
                         <tr className={cn('border-t', l.removed && 'opacity-40 line-through')}>
-                          <td className="px-3 py-1.5">{l.item_number} {l.item_name}</td>
+                          <td className="px-3">{l.item_number} {l.item_name}</td>
                           <td className="px-3 py-1.5"><Input type="number" min={0} step="0.01" value={l.price} disabled={l.removed} aria-label={`Price for ${l.item_name}`} onChange={(e) => setLine(l.item_id, { price: e.target.value })}
                             className={cn('h-8 text-right', priceBad(l) && 'border-destructive')} /></td>
                           <td className="px-3 py-1.5 text-center"><Checkbox checked={l.is_active} disabled={l.removed} onCheckedChange={(v) => setLine(l.item_id, { is_active: v === true })} aria-label={`${l.item_name} active`} /></td>

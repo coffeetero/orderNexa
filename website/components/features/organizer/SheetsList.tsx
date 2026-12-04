@@ -112,14 +112,14 @@ export function SheetsList({ tenantId }: { tenantId: number }) {
             <tbody>
               {shown.map((r) => (
                 <tr key={r.sheet_id} className="border-b">
-                  <td className="px-2 py-1.5"><Link className="font-medium hover:underline" href={`/organizer/sheets/${r.sheet_id}`}>{r.sheet_name}</Link></td>
-                  <td className="px-2 py-1.5">
+                  <td className="px-2"><Link className="font-medium hover:underline" href={`/organizer/sheets/${r.sheet_id}`}>{r.sheet_name}</Link></td>
+                  <td className="px-2">
                     <span className={`rounded px-2 py-0.5 text-data leading-4 font-medium ${r.visibility === 'SHARED' ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' : 'bg-muted text-muted-foreground'}`}>
                       {r.visibility === 'SHARED' ? 'Shared' : 'Private'}
                     </span>
                   </td>
-                  <td className="px-2 py-1.5">{r.is_owner ? 'You' : r.owner_name}</td>
-                  <td className="px-2 py-1.5 text-muted-foreground">{fmt(r.updated_at)}{r.updated_by_name && !r.is_owner ? ` · ${r.updated_by_name}` : ''}</td>
+                  <td className="px-2">{r.is_owner ? 'You' : r.owner_name}</td>
+                  <td className="px-2 text-muted-foreground">{fmt(r.updated_at)}{r.updated_by_name && !r.is_owner ? ` · ${r.updated_by_name}` : ''}</td>
                   <td className="px-2 py-1.5 text-right">
                     {r.is_owner && (confirmId === r.sheet_id ? (
                       <span className="space-x-2 text-data leading-4">

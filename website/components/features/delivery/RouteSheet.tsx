@@ -66,7 +66,7 @@ export function RouteSheet({ tenantId, routeId, dow, code, initialDate }: { tena
             <span>{r.stops.length} stops</span>
             {r.notes && <span className="muted">{r.notes}</span>}
           </div>
-          <table>
+          <table data-rows-free>
             <thead><tr><th>#</th><th>Cust No.</th><th>Ship-to</th><th>Address</th><th>Window</th><th>Driver notes</th><th className="box">Arrived</th></tr></thead>
             <tbody>
               {r.stops.map((s) => (

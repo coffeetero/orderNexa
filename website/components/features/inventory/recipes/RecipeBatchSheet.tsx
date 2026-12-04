@@ -35,7 +35,7 @@ interface ScaleIn { mode: string; value: number; unit: string; out_unit: string 
 
 function Ingredients({ lines, unit }: { lines: CalcLine[]; unit: Unit }) {
   return (
-    <table>
+    <table data-rows-free>
       <thead><tr><th className="box" /><th>Ingredient</th><th className="r">Amount</th><th className="r">Baker&apos;s %</th></tr></thead>
       <tbody>
         {lines.map((l) => (
@@ -53,7 +53,7 @@ function Ingredients({ lines, unit }: { lines: CalcLine[]; unit: Unit }) {
 function Steps({ steps }: { steps: Step[] }) {
   if (steps.length === 0) return null;
   return (
-    <table>
+    <table data-rows-free>
       <thead><tr><th style={{ width: 22 }}>#</th><th style={{ width: 70 }}>Step</th><th>Instruction</th><th className="r" style={{ width: 70 }}>Time</th><th className="r" style={{ width: 60 }}>°F</th><th style={{ width: 90 }}>Actual</th></tr></thead>
       <tbody>
         {steps.map((s, i) => (

@@ -123,10 +123,10 @@ export function PortalUsers() {
                   {shown.map((u) => (
                     <tr key={u.user_id} onClick={() => { setAdding(null); setMsg(null); setSel(u); }}
                       className={`cursor-pointer border-t border-border hover:bg-muted/40 ${sel?.user_id === u.user_id ? 'bg-accent text-accent-foreground' : ''} ${u.is_active ? '' : 'text-muted-foreground'}`}>
-                      <td className="px-3 py-1.5"><div className="font-medium">{u.user_name ?? '—'}{u.is_me && <span className="ml-1.5 text-data leading-4 font-normal text-muted-foreground">(you)</span>}</div><div className="text-data leading-4 text-muted-foreground">{u.email}</div></td>
-                      <td className="px-3 py-1.5">{roleName(u.role_ids)}</td>
-                      <td className="px-3 py-1.5">{STATUS[u.status]}</td>
-                      <td className="px-3 py-1.5">{u.is_active ? 'Active' : 'Inactive'}</td>
+                      <td className="px-3"><div className="font-medium">{u.user_name ?? '—'}{u.is_me && <span className="ml-1.5 text-data leading-4 font-normal text-muted-foreground">(you)</span>}</div><div className="text-data leading-4 text-muted-foreground">{u.email}</div></td>
+                      <td className="px-3">{roleName(u.role_ids)}</td>
+                      <td className="px-3">{STATUS[u.status]}</td>
+                      <td className="px-3">{u.is_active ? 'Active' : 'Inactive'}</td>
                     </tr>
                   ))}
                   {shown.length === 0 && <tr><td colSpan={4} className="px-3 py-3 text-data text-muted-foreground">No users yet. Add the first one.</td></tr>}

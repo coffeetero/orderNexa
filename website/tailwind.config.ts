@@ -16,6 +16,7 @@ const config: Config = {
       },
       // The four font sizes (guidelines §5); values live in globals.css (--fs-*). text-data and text-note set no line height (they
       // inherit, as text-[10pt] did); text-nav and text-title keep text-sm's and text-base's line heights.
+      height: { row: 'var(--grid-row)' }, // grid data rows, h-row (globals.css --grid-row)
       fontSize: {
         note: 'var(--fs-note)',
         data: 'var(--fs-data)',

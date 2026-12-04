@@ -363,7 +363,7 @@ export function CalendarApp({ tenantId }: { tenantId: number }) {
           <table className="text-data">
             <tbody>
               {SHORTCUTS.map(([k, d]) => (
-                <tr key={k}><td className="w-32 py-1 pr-3"><kbd className="rounded border bg-muted px-1.5 py-0.5 font-sans text-data leading-4 font-semibold">{k}</kbd></td><td className="py-1">{d}</td></tr>
+                <tr key={k}><td className="w-32 pr-3"><kbd className="rounded border bg-muted px-1.5 py-0.5 font-sans text-data leading-4 font-semibold">{k}</kbd></td><td className="">{d}</td></tr>
               ))}
             </tbody>
           </table>

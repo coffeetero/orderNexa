@@ -289,7 +289,7 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
                 const done = g.now.make === 0;
                 return (
                   <Fragment key={key}>
-                    <tr className={cn('border-t font-medium [&>td]:px-3 [&>td]:py-1.5', done && 'text-muted-foreground opacity-60')}>
+                    <tr className={cn('border-t font-medium [&>td]:px-3', done && 'text-muted-foreground opacity-60')}>
                       <td className="text-left">
                         {g.postings.length > 0 ? (
                           <button type="button" aria-expanded={isOpen} onClick={() => setOpen((s) => toggle(s, g.dough_code))}
@@ -325,7 +325,7 @@ export function PostToProduction({ tenantId }: { tenantId: number }) {
                       <td className={cn(c, 'font-semibold', !done && 'text-primary')}>{fmtWeight(g.now.make)}</td>
                     </tr>
                     {isOpen && g.postings.map((p) => (
-                      <tr key={p.posting_id} className="bg-muted/20 text-muted-foreground [&>td]:px-3 [&>td]:py-1"
+                      <tr key={p.posting_id} className="bg-muted/20 text-muted-foreground [&>td]:px-3"
                         title={`Posting ${p.posting_no}${p.posted_by_name ? ` by ${p.posted_by_name}` : ''}`}>
                         <td className="!pl-8 text-left text-data leading-4">{basisNote(p)}</td>
                         <td className={c}>{postedAt(p.posted_at)}</td>

@@ -225,7 +225,7 @@ export function RoutesMaintenance({ tenantId, canEdit, canDelete }: { tenantId: 
                         </td>
                         {DAYS.map((d) => (
                           <td key={d} onClick={() => setDow(d)} title={`${DAY_SHORT[d]}: ${r.counts[d]} stops`}
-                            className={`px-0.5 py-1.5 text-center tabular-nums ${d === dow ? 'bg-muted/50 font-semibold' : ''} ${r.counts[d] ? '' : 'text-muted-foreground'}`}>
+ className={`px-0.5 text-center tabular-nums ${d === dow ? 'bg-muted/50 font-semibold' : ''} ${r.counts[d] ? '' : 'text-muted-foreground'}`}>
                             {r.counts[d] || '·'}
                           </td>
                         ))}

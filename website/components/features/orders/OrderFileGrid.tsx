@@ -34,7 +34,7 @@ export function OrderFileGrid({ file, override }: { file: OrderFile; override?: 
               ? ((r: StandardRow) => [r.cus_no, r.customer_name, r.department_event, override ? override.date : r.production_date,
                   override ? override.time : r.production_time, r.po_number, r.item_number, r.item_desc, r.qty, r.prep_options, r.notes])(row as StandardRow)
               : ((r: ImportRow) => [r.cus_no, r.customer_name, r.department_event, r.item_number, r.item_desc, r.qty])(row as ImportRow);
-            return <tr key={i} className="border-t">{cells.map((v, j) => <td key={j} className={`px-2 py-1 ${align[j]}`}>{v}</td>)}</tr>;
+            return <tr key={i} className="border-t">{cells.map((v, j) => <td key={j} className={`px-2 ${align[j]}`}>{v}</td>)}</tr>;
           })}
         </tbody>
       </table>

@@ -98,11 +98,11 @@ export function ContactImportDialog({ tenantId, open, onOpenChange, onImported }
                     const first = c?.points.find((p) => p.type === 'EMAIL') ?? c?.points.find((p) => p.type !== 'ADDRESS');
                     return (
                       <tr key={r.row} className="border-b">
-                        <td className="px-2 py-1 text-muted-foreground">{r.row}</td>
-                        <td className="px-2 py-1">{c ? nameOf(c) : ''}</td>
-                        <td className="px-2 py-1">{c?.company_name ?? ''}</td>
-                        <td className="px-2 py-1">{first?.value ?? ''}</td>
-                        <td className={`px-2 py-1 ${r.status === 'INVALID' ? 'text-destructive' : r.status === 'DUPLICATE' ? 'text-muted-foreground' : ''}`}>
+                        <td className="px-2 text-muted-foreground">{r.row}</td>
+                        <td className="px-2">{c ? nameOf(c) : ''}</td>
+                        <td className="px-2">{c?.company_name ?? ''}</td>
+                        <td className="px-2">{first?.value ?? ''}</td>
+                        <td className={`px-2 ${r.status === 'INVALID' ? 'text-destructive' : r.status === 'DUPLICATE' ? 'text-muted-foreground' : ''}`}>
                           {STATUS[r.status]}{r.message ? `: ${r.message}` : ''}
                         </td>
                       </tr>

@@ -43,7 +43,7 @@ function Panel({ title, sub, href, linkLabel, className, children }: { title: st
   );
 }
 const TH = 'h-8 whitespace-nowrap bg-muted/50 px-4 text-note font-semibold uppercase tracking-wider text-muted-foreground';
-const TD = 'px-4 py-1.5';
+const TD = 'whitespace-nowrap px-4';
 /** Order stage (from om_orders_today_get): label and status colour. */
 const STAGE: Record<string, { label: string; cls: string; dot: string }> = {
   INVOICED: { label: 'Invoiced', cls: 'bg-success-soft text-success', dot: 'bg-success' },

@@ -143,10 +143,10 @@ function FragmentRows({ module, rows, readOnly, toggle, setRow }: {
 }) {
   return (
     <>
-      <tr className="bg-muted/30"><td colSpan={7} className="px-3 py-1 text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">{module}</td></tr>
+      <tr className="bg-muted/30"><td colSpan={7} className="px-3 text-data leading-4 font-medium uppercase tracking-wide text-muted-foreground">{module}</td></tr>
       {rows.map((a) => (
         <tr key={a.area_key} className="border-t">
-          <td className="px-3 py-1.5">{a.area_name}</td>
+          <td className="px-3">{a.area_name}</td>
           {FLAGS.map((f) => (
             <td key={f.key} className="px-2 py-1.5 text-center">
               <Checkbox aria-label={`${a.area_name} ${f.label}`} checked={a[f.key]} disabled={readOnly} onCheckedChange={(v) => toggle(a.area_key, f.key, v === true)} />

@@ -123,4 +123,4 @@ export function TypePill({ type, active = true }: { type: RecipeType; active?: b
 
 export const selectCls = 'h-9 w-full rounded-md border border-input bg-background px-2 text-data focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 export const thCls = 'h-8 whitespace-nowrap bg-muted/50 px-3 text-left text-data leading-4 font-medium text-muted-foreground';
-export const tdCls = 'whitespace-nowrap border-t px-3 py-1.5';
+export const tdCls = 'whitespace-nowrap border-t px-3';

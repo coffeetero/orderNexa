@@ -217,7 +217,7 @@ export function RecipeEditor({ tenantId, detail, copyOf, options, canEdit, canDe
                           {UNITS.map((u) => <option key={u}>{u}</option>)}
                         </select>
                       </td>
-                      <td className={cn(tdCls, 'py-1 text-right tabular-nums')}>{c ? fmtPct(c.bakers_pct, 2) : ''}</td>
+                      <td className={cn(tdCls, ' text-right tabular-nums')}>{c ? fmtPct(c.bakers_pct, 2) : ''}</td>
                       <td className={cn(tdCls, 'py-1')}>
                         <Input aria-label={`Line ${i + 1} note`} className="h-8 min-w-[6rem]" value={l.note} onChange={(e) => setLine(l.key, { note: e.target.value })} />
                       </td>

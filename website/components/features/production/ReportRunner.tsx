@@ -350,11 +350,11 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
                         setRanges((p) => ({ ...p, [c.customer_id]: { ...r, [part]: v.replace(/[^0-9]/g, '') } }));
                       return (
                         <tr key={c.customer_id} className="border-b hover:bg-muted/40">
-                          <td className="px-2 py-1 tabular-nums text-muted-foreground">{c.customer_number ?? ''}</td>
-                          <td className="px-2 py-1">{c.customer_name}</td>
-                          <td className="px-2 py-1">{c.route_name ?? 'No route'}</td>
-                          <td className="px-2 py-1 text-right tabular-nums">{c.stop_no ?? ''}</td>
-                          <td className="px-2 py-1 text-right tabular-nums">{c.label_count ?? 0}</td>
+                          <td className="px-2 tabular-nums text-muted-foreground">{c.customer_number ?? ''}</td>
+                          <td className="px-2">{c.customer_name}</td>
+                          <td className="px-2">{c.route_name ?? 'No route'}</td>
+                          <td className="px-2 text-right tabular-nums">{c.stop_no ?? ''}</td>
+                          <td className="px-2 text-right tabular-nums">{c.label_count ?? 0}</td>
                           <td className="px-2 py-1"><Input aria-label={`First label for ${c.customer_name}`} inputMode="numeric" className="h-8 text-right tabular-nums" value={r.first} onChange={(e) => setR('first', e.target.value)} /></td>
                           <td className="px-2 py-1"><Input aria-label={`Last label for ${c.customer_name}`} inputMode="numeric" className="h-8 text-right tabular-nums" value={r.last} onChange={(e) => setR('last', e.target.value)} /></td>
                           <td className="px-2 py-1 text-center">
@@ -375,7 +375,7 @@ export function ReportRunner({ tenantId, report: pageReport, title, description,
                   /></span>
               </div>
               {customers.map((c) => (
-                <label key={c.customer_id} className="grid cursor-pointer grid-cols-[7rem_1fr_6rem_2rem] items-center gap-2 border-b py-2 text-nav">
+                <label key={c.customer_id} className="grid cursor-pointer grid-cols-[7rem_1fr_6rem_2rem] items-center gap-2 border-b h-row leading-4 text-nav">
                   <span className="tabular-nums text-muted-foreground">{c.customer_number ?? ''}</span>
                   <span>{c.customer_name}</span>
                   <span className="text-right tabular-nums">{c.document_count}</span>

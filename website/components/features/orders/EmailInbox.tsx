@@ -341,13 +341,13 @@ export function EmailInbox({ tenantId, customers, openImport, onCount, listTarge
                   <tbody>
                     {selected.imports.map((i) => (
                       <tr key={i.order_import_id} className="border-t">
-                        <td className="whitespace-nowrap px-2 py-1">{mdy(i.production_date)} {i.production_code}</td>
-                        <td className="px-2 py-1">{mdy(i.delivery_date)}</td>
-                        <td className="px-2 py-1 text-right">{i.order_count}</td>
-                        <td className="px-2 py-1 text-right">{i.row_count}</td>
-                        <td className="px-2 py-1 text-right">{qty(i.quantity)}</td>
-                        <td className="px-2 py-1 text-right">{money(i.total_amount)}</td>
-                        <td className="px-2 py-1"><Pill s={i.import_status === 'IMPORTED' ? 'READY' : i.import_status} />{i.error_count > 0 && <span className="ml-1 text-data leading-4 text-destructive">{i.error_count} errors</span>}</td>
+                        <td className="whitespace-nowrap px-2">{mdy(i.production_date)} {i.production_code}</td>
+                        <td className="px-2">{mdy(i.delivery_date)}</td>
+                        <td className="px-2 text-right">{i.order_count}</td>
+                        <td className="px-2 text-right">{i.row_count}</td>
+                        <td className="px-2 text-right">{qty(i.quantity)}</td>
+                        <td className="px-2 text-right">{money(i.total_amount)}</td>
+                        <td className="px-2"><Pill s={i.import_status === 'IMPORTED' ? 'READY' : i.import_status} />{i.error_count > 0 && <span className="ml-1 text-data leading-4 text-destructive">{i.error_count} errors</span>}</td>
                         <td className="whitespace-nowrap px-2 py-1">
                           <button type="button" className="font-medium text-primary hover:underline" onClick={() => openImport(i.order_import_id, 'file')}>File rows</button>{' · '}
                           <button type="button" className="font-medium text-primary hover:underline" onClick={() => openImport(i.order_import_id, 'orders')}>Orders</button>
