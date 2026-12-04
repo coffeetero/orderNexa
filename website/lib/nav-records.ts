@@ -45,10 +45,11 @@ export const PAGE_SIDEBAR: Record<string, { width?: number; inDrawer?: boolean; 
   '/financials/aging': { width: 340, inDrawer: true }, // same layout as AR Open Balances
   '/production/process': { inDrawer: true }, // Post Orders to Production dough checklist: slide-out on iPad (owner 2026-12-02)
   '/orders': { inDrawer: true }, // Accounts w/Orders, Call Up List and Imports Waiting slide out below 1280px; without them the toggle vanished (2026-12-04)
+  '/customers': { inDrawer: true }, // Accounts w/Orders slides out below 1280px (2026-12-04)
   '/orders/import': { width: 299, inDrawer: true }, // Email Orders / Upload Orders tabs, 15% wider (owner 2026-12-03); slide-out on iPad
   '/admin/themes': { width: 299, inDrawer: true, ownSidebar: true }, // Themes and its settings only, no Admin settings list (owner 2026-12-03)
-  '/orders/standing-mgmt': { width: 299 }, // standing order customers with their quantity, 15% wider (owner request 2026-12-03)
-  '/inventory/labels': { width: 286 }, // Nutrition Labels item list, 10% wider (owner request 2026-11-30)
+  '/orders/standing-mgmt': { width: 299, inDrawer: true }, // standing order customers with their quantity, 15% wider (owner request 2026-12-03); slide-out below 1280px (2026-12-04)
+  '/inventory/labels': { width: 286, inDrawer: true }, // Nutrition Labels item list, 10% wider (owner request 2026-11-30); slide-out below 1280px (2026-12-04)
 };
 
 /** Pages that choose their own recent lists (keyed by menu href). They win over the module's lists. */
