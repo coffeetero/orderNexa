@@ -99,6 +99,8 @@ export function RouteMap({ tenantId, stops, origin }: { tenantId: number; stops:
     const info = new g.InfoWindow();
     const overlays: GOverlay[] = [];
     const bounds = new g.LatLngBounds();
+    const css = getComputedStyle(document.documentElement);
+    const tok = (name: string) => `hsl(${css.getPropertyValue(name).trim()})`; // theme token as a color Google Maps accepts
     const path: LatLng[] = [];
     if (start) {
       const m = new g.Marker({ position: start, map, title: 'Bakery (start)',
@@ -118,7 +120,7 @@ export function RouteMap({ tenantId, stops, origin }: { tenantId: number; stops:
       });
       overlays.push(m); bounds.extend(at); path.push(at);
     }
-    if (path.length > 1) overlays.push(new g.Polyline({ path, map, strokeColor: '#a3451c', strokeOpacity: 0.8, strokeWeight: 3 }));
+    if (path.length > 1) overlays.push(new g.Polyline({ path, map, strokeColor: tok('--primary'), strokeOpacity: 0.8, strokeWeight: 3 }));
     if (path.length > 1) map.fitBounds(bounds, 48);
     else if (path.length === 1) { map.setCenter(path[0]); map.setZoom(14); }
     return () => { overlays.forEach((o) => o.setMap(null)); };

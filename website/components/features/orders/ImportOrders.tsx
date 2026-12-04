@@ -39,9 +39,9 @@ const money = (v: unknown) => Number(v ?? 0).toLocaleString('en-US', { minimumFr
 const qty = (v: unknown) => Number(v ?? 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
 const isoDay = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString('en-CA');
 const STATUS: Record<Status, { label: string; cls: string }> = {
-  IMPORTED: { label: 'Ready to approve', cls: 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-100' },
-  ISSUES: { label: 'Has issues', cls: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100' },
-  APPROVED: { label: 'Approved', cls: 'bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-100' },
+  IMPORTED: { label: 'Ready to approve', cls: 'bg-info-soft text-info' },
+  ISSUES: { label: 'Has issues', cls: 'bg-warning-soft text-warning' },
+  APPROVED: { label: 'Approved', cls: 'bg-success-soft text-success' },
 };
 const SHORT: Record<Status, string> = { IMPORTED: 'Ready', ISSUES: 'Issues', APPROVED: 'Approved' };
 const mdyIso = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}` : iso);
@@ -335,7 +335,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
               <p className="text-nav">
                 {detail.row_count} rows · {detail.order_count} orders · total {money(detail.total_amount)}
                 {detail.error_count > 0 && <span className="text-destructive"> · {detail.error_count} with errors</span>}
-                {detail.warning_count > 0 && <span className="text-amber-700 dark:text-amber-400"> · {detail.warning_count} warnings</span>}
+                {detail.warning_count > 0 && <span className="text-warning"> · {detail.warning_count} warnings</span>}
               </p>
             </div>
             {detail.import_status !== 'APPROVED' && (
@@ -386,7 +386,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.row_number} className={`border-t ${r.severity === 'ERROR' ? 'bg-red-50 dark:bg-red-950/40' : r.severity === 'WARNING' ? 'bg-amber-50 dark:bg-amber-950/30' : ''}`}>
+                  <tr key={r.row_number} className={`border-t ${r.severity === 'ERROR' ? 'bg-destructive/10' : r.severity === 'WARNING' ? 'bg-warning-soft' : ''}`}>
                     <td className="px-2 text-muted-foreground">{r.row_number}</td>
                     <td className="px-2">{r.cus_no}</td>
                     <td className="px-2">{r.customer_name}</td>
@@ -399,7 +399,7 @@ export function ImportOrders({ tenantId }: { tenantId: number }) {
                     <td className="px-2 text-right">{r.unit_price != null ? money(r.unit_price) : ''}</td>
                     <td className="px-2 text-right">{r.amount != null ? money(r.amount) : ''}</td>
                     <td className="px-2">{r.order_number}</td>
-                    <td className={`px-2 ${r.severity === 'ERROR' ? 'text-destructive' : 'text-amber-700 dark:text-amber-400'}`}>{r.issue}</td>
+                    <td className={`px-2 ${r.severity === 'ERROR' ? 'text-destructive' : 'text-warning'}`}>{r.issue}</td>
                   </tr>
                 ))}
                 {rows.length === 0 && <tr><td colSpan={standard ? 14 : 11} className="px-2 py-3 text-muted-foreground">No rows with issues.</td></tr>}

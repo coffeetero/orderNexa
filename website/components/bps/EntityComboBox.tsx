@@ -26,9 +26,9 @@ function idKey(id: string | number): string {
 export type ItemWeight = 'bold' | 'regular' | 'muted';
 
 const WEIGHT_CLASS: Record<ItemWeight, string> = {
-  bold:    'font-semibold text-foreground dark:text-white',
-  regular: 'text-foreground dark:text-white',
-  muted:   'text-foreground/50 dark:text-white/50',
+  bold:    'font-semibold text-foreground',
+  regular: 'text-foreground',
+  muted:   'text-foreground/50',
 };
 
 export type EntityComboBoxProps<T> = {

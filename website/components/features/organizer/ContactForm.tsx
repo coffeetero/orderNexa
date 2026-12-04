@@ -159,7 +159,7 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
           {f.photo_data && <Button type="button" variant="ghost" size="sm" onClick={() => set('photo_data', null)}>Remove photo</Button>}
           <label className="flex items-center gap-1.5 text-nav">
             <input type="checkbox" checked={f.is_favorite} onChange={(e) => set('is_favorite', e.target.checked)} className="h-4 w-4" />
-            <Star className="h-4 w-4 text-amber-500" /> Favourite
+            <Star className="h-4 w-4 text-warning" /> Favourite
           </label>
         </div>
       </div>
@@ -216,8 +216,8 @@ export function ContactForm({ tenantId, contact, tags, onSaved, onCancel, onTags
                     onChange={(e) => updPoint(p.key, { value: e.target.value })} />
                 )}
                 <button type="button" onClick={() => setPrimary(p.key)} title="Primary" aria-label="Primary"
-                  className={cn('mt-2 text-muted-foreground hover:text-amber-500', p.is_primary && 'text-amber-500')}>
-                  <Star className={cn('h-4 w-4', p.is_primary && 'fill-amber-400')} />
+                  className={cn('mt-2 text-muted-foreground hover:text-warning', p.is_primary && 'text-warning')}>
+                  <Star className={cn('h-4 w-4', p.is_primary && 'fill-warning')} />
                 </button>
                 <button type="button" onClick={() => setF((x) => ({ ...x, points: x.points.filter((q) => q.key !== p.key) }))}
                   title="Remove" aria-label="Remove" className="mt-2 text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>

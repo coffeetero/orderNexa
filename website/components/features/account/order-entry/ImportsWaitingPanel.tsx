@@ -83,8 +83,8 @@ export function ImportsWaitingPanel({
                     <span className="min-w-0 flex-1 truncate text-data font-medium text-foreground group-hover:underline">{r.customer_name}</span>
                     <span className={cn('shrink-0 rounded-full px-1.5 text-note font-semibold leading-4',
                       r.error_count > 0
-                        ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100'
-                        : 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-100')}>
+                        ? 'bg-warning-soft text-warning'
+                        : 'bg-info-soft text-info')}>
                       {r.error_count > 0 ? `${r.error_count} error${r.error_count === 1 ? '' : 's'}` : 'Ready'}
                     </span>
                   </div>

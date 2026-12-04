@@ -114,7 +114,7 @@ export function SheetsList({ tenantId }: { tenantId: number }) {
                 <tr key={r.sheet_id} className="border-b">
                   <td className="px-2"><Link className="font-medium hover:underline" href={`/organizer/sheets/${r.sheet_id}`}>{r.sheet_name}</Link></td>
                   <td className="px-2">
-                    <span className={`rounded px-2 py-0.5 text-data leading-4 font-medium ${r.visibility === 'SHARED' ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' : 'bg-muted text-muted-foreground'}`}>
+                    <span className={`rounded px-2 py-0.5 text-data leading-4 font-medium ${r.visibility === 'SHARED' ? 'bg-info-soft text-info' : 'bg-muted text-muted-foreground'}`}>
                       {r.visibility === 'SHARED' ? 'Shared' : 'Private'}
                     </span>
                   </td>

@@ -160,7 +160,7 @@ export function UsersAdmin({ tenantId, audience: pageAudience }: { tenantId: num
       </PageHead>
       {banner}
       {pageAudience === 'TENANT' && users.filter((u) => u.is_user_admin).length === 1 && (
-        <p className="rounded-md border border-amber-500/40 px-3 py-2 text-nav text-amber-700 dark:text-amber-400">
+        <p className="rounded-md border border-warning/40 px-3 py-2 text-nav text-warning">
           Only {users.find((u) => u.is_user_admin)?.user_name} can manage users. Give a second person that access, so nobody gets locked out.
         </p>
       )}
@@ -194,7 +194,7 @@ export function UsersAdmin({ tenantId, audience: pageAudience }: { tenantId: num
                   <td className="px-3"><div className="font-medium">{u.user_name ?? '—'}</div><div className="text-data leading-4 text-muted-foreground">{u.email}{u.customers.length ? ` · ${u.customers.join(', ')}` : ''}</div></td>
                   <td className="px-3">{u.user_type === 'CUSTOMER_USER' ? 'Customer' : 'Staff'}</td>
                   <td className="px-3">{roles.filter((r) => u.role_ids.includes(r.role_id)).map((r) => r.role_name).join(', ') || <span className="text-muted-foreground">none</span>}</td>
-                  <td className="px-3"><span className={u.status === 'ACTIVE' ? '' : 'text-amber-700 dark:text-amber-400'}>{STATUS_LABEL[u.status]}</span>{u.status === 'INVITED' && <div className="text-data leading-4 text-muted-foreground">{shortDate(u.invited_at)}</div>}</td>
+                  <td className="px-3"><span className={u.status === 'ACTIVE' ? '' : 'text-warning'}>{STATUS_LABEL[u.status]}</span>{u.status === 'INVITED' && <div className="text-data leading-4 text-muted-foreground">{shortDate(u.invited_at)}</div>}</td>
                   {/* a customer's users' activity belongs to that customer (second-level support sees name, email, role, status) */}
                   {pageAudience === 'TENANT' && <td className="px-3">
                     {u.last_active_at ? (

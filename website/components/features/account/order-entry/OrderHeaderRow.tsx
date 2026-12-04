@@ -210,7 +210,7 @@ export function OrderHeaderRow({
             getSortKey={(c) => `${topIdsWithOrders.has(topIdOf(c)) ? '0' : '1'}|${c.sort_path}`}
             getItemLabelClassName={(c) =>
               customerIdsWithOrders?.has(c.customer_id) || (topIdsWithOrders.has(c.customer_id) && !c.customer_parent_id)
-                ? 'text-sky-700 dark:text-sky-300'
+                ? 'text-info'
                 : undefined}
             placeholder="Search number or name… (/ for commands)"
             disabled={isLoadingCustomers}

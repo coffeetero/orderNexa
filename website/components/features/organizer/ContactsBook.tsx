@@ -185,8 +185,8 @@ export function ContactsBook({ tenantId, canEdit, canDelete }: { tenantId: numbe
                             {r.kind === 'CUSTOMER' ? (r.customer_name ?? 'Customer') : (r.company_name || r.job_title || r.email || r.phone || '')}
                           </span>
                         </span>
-                        {r.is_favorite && <Star className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500" />}
-                        {r.kind === 'CUSTOMER' && <span className="shrink-0 rounded bg-sky-100 px-1.5 text-note font-medium text-sky-800 dark:bg-sky-900/40 dark:text-sky-200">Customer</span>}
+                        {r.is_favorite && <Star className="h-3.5 w-3.5 shrink-0 fill-warning text-warning" />}
+                        {r.kind === 'CUSTOMER' && <span className="shrink-0 rounded bg-info-soft px-1.5 text-note font-medium text-info">Customer</span>}
                       </button>
                     </li>
                   ))}

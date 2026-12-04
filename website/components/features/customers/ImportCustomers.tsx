@@ -21,10 +21,10 @@ interface ImportDetail {
 }
 
 const ACTION: Record<Action, { label: string; cls: string }> = {
-  NEW: { label: 'New', cls: 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-100' },
-  CHANGED: { label: 'Changed', cls: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100' },
+  NEW: { label: 'New', cls: 'bg-info-soft text-info' },
+  CHANGED: { label: 'Changed', cls: 'bg-warning-soft text-warning' },
   UNCHANGED: { label: 'Unchanged', cls: 'bg-muted text-muted-foreground' },
-  ERROR: { label: 'Error', cls: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-100' },
+  ERROR: { label: 'Error', cls: 'bg-destructive/10 text-destructive' },
 };
 const oneLine = (v: string | null) => (v ? v.replace(/\s*\n\s*/g, ', ') : '(blank)');
 
@@ -131,7 +131,7 @@ export function ImportCustomers({ tenantId }: { tenantId: number }) {
         <Card><CardContent className="space-y-4 pt-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <h2 className="text-title font-medium">{detail.file_name ?? 'Uploaded file'}{applied && <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-data leading-4 font-medium text-green-900 dark:bg-green-950 dark:text-green-100">Applied</span>}</h2>
+              <h2 className="text-title font-medium">{detail.file_name ?? 'Uploaded file'}{applied && <span className="ml-2 rounded bg-success-soft px-2 py-0.5 text-data leading-4 font-medium text-success">Applied</span>}</h2>
               <p className="text-nav">
                 {detail.row_count} rows · {detail.new_count} new · {detail.changed_count} changed · {detail.unchanged_count} unchanged
                 {detail.error_count > 0 && <span className="text-destructive"> · {detail.error_count} with errors</span>}
@@ -171,7 +171,7 @@ export function ImportCustomers({ tenantId }: { tenantId: number }) {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.row_number} className={`border-t align-top ${r.row_action === 'ERROR' ? 'bg-red-50 dark:bg-red-950/40' : ''}`}>
+                  <tr key={r.row_number} className={`border-t align-top ${r.row_action === 'ERROR' ? 'bg-destructive/10' : ''}`}>
                     <td className="px-2 text-muted-foreground">{r.row_number}</td>
                     <td className="px-2">{r.customer_number}</td>
                     <td className="px-2">{r.customer_name}</td>

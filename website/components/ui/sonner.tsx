@@ -17,9 +17,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
           toast:
             'group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg',
           success:
-            'border-[#8ea58a] bg-[#eef4ea] text-[#2f4630] dark:border-[#8ea58a] dark:bg-[#243326] dark:text-[#dce8d8]',
+            'border-success/40 bg-success-soft text-success',
           error:
-            'border-[#c98264] bg-[#fff1ea] text-[#71351f] dark:border-[#c98264] dark:bg-[#3f251d] dark:text-[#ffd9c8]',
+            'border-destructive/40 bg-destructive/10 text-destructive',
           description: 'group-[.toast]:text-muted-foreground',
           actionButton:
             'group-[.toast]:bg-primary group-[.toast]:text-primary-foreground',
