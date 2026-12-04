@@ -8,7 +8,9 @@
 import { isHex } from './color';
 import { CURATED_THEMES } from './catalog';
 
-export const SEED_KEYS = ['accent', 'danger', 'success', 'warning', 'pro', 'surface-0', 'surface-1', 'surface-2', 'text-primary', 'text-secondary', 'text-muted'] as const;
+/** The 11 Claude Code seeds, then BPS's own optional 'section' / 'section-text' (sidebar section header band and its text; owner request
+ * 2026-12-04; derived from the highlight when missing). */
+export const SEED_KEYS = ['accent', 'danger', 'success', 'warning', 'pro', 'surface-0', 'surface-1', 'surface-2', 'text-primary', 'text-secondary', 'text-muted', 'section', 'section-text'] as const;
 export type SeedKey = (typeof SEED_KEYS)[number];
 /** `surface-0` and `text-primary` are required; the rest are derived when missing. */
 export type ThemeSeeds = Partial<Record<SeedKey, string>> & { 'surface-0': string; 'text-primary': string };
@@ -29,6 +31,7 @@ export const strengthOf = (t: Pick<ThemeDef, 'strength'>, mode: ThemeMode): Them
 export const SEED_LABEL: Record<SeedKey, string> = {
   accent: 'Accent (buttons, links)', danger: 'Danger (errors)', success: 'Success', warning: 'Warning', pro: 'Secondary (info)',
   'surface-0': 'Page background', 'surface-1': 'Sidebar and tables', 'surface-2': 'Cards and panels', 'text-primary': 'Text', 'text-secondary': 'Secondary text', 'text-muted': 'Muted text',
+  section: 'Section header', 'section-text': 'Section header text',
 };
 export const LABEL_MAX = 60;
 export const CUSTOM_LIMIT = 20;

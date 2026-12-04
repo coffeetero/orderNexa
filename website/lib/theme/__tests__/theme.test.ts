@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { applyToDocument, htmlMode, SYSTEM_MODE_SCRIPT, themeCss } from '@/lib/theme/apply';
 import { CURATED_THEMES } from '@/lib/theme/catalog';
 import { contrast, hslTriplet } from '@/lib/theme/color';
-import { textContrast } from '@/lib/theme/derive';
+import { deriveSeeds, textContrast } from '@/lib/theme/derive';
 import {
   APPEARANCE_COOKIE, DEFAULT_MODE, cookieValue, readAppearance, readCookie, readLibrary, resolveAppearance, toLocal,
 } from '@/lib/theme/prefs';
 import {
-  BAKERY_ID, BAKERY_THEME, BUILTIN_THEMES, DEFAULT_THEME, HEARTH_ID, PRESET_THEMES, findTheme, isBuiltinId, readTheme, variantOf, type ThemeDef,
+  BAKERY_ID, BAKERY_THEME, BUILTIN_THEMES, DEFAULT_THEME, HEARTH_ID, PRESET_THEMES, findTheme, isBuiltinId, readSeeds, readTheme, variantOf, type ThemeDef,
 } from '@/lib/theme/themes';
 import { BAKERY_TOKENS, BPS_TOKENS, deriveBps } from '@/lib/theme/tokens';
 
@@ -221,5 +221,22 @@ describe('strength (Admin › Themes sliders)', () => {
     const a = deriveBps(sepia, 'light').tokens['--accent'];
     const b = deriveBps({ ...sepia, strength: { light: { highlight: 30 } } }, 'light').tokens['--accent'];
     expect(a).not.toBe(b);
+  });
+});
+
+describe('section header colours (sidebar bands)', () => {
+  const base = { 'surface-0': '#f7f5f2', 'text-primary': '#1f1a17', accent: '#8a4b20' };
+  it('default to the highlight and its text', () => {
+    const t = deriveSeeds(base, false).tokens;
+    expect(t['--section']).toBe(t['--accent-soft']);
+    expect(t['--section-fg']).toBe(t['--accent-soft-fg']);
+  });
+  it('use their own seeds, and the text stays readable on the band', () => {
+    const t = deriveSeeds({ ...base, section: '#204060', 'section-text': '#2a4a6a' }, false).tokens;
+    expect(t['--section']).toBe('#204060');
+    expect(contrast(t['--section-fg'], t['--section'])).toBeGreaterThanOrEqual(4.5);
+  });
+  it('are kept when a theme is read back', () => {
+    expect(readSeeds({ ...base, section: '#ABCDEF', 'section-text': '#123456' })).toMatchObject({ section: '#abcdef', 'section-text': '#123456' });
   });
 });

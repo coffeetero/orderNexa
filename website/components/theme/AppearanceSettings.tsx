@@ -38,6 +38,7 @@ const SEED_INFO: Record<SeedKey, [string, string]> = {
   pro: ['Info', 'Counts, Ready and other information'], 'surface-0': ['Page', 'The page background'],
   'surface-1': ['Sidebar', 'The sidebar and table headers'], 'surface-2': ['Cards', 'Cards, fields and dialogs'],
   'text-primary': ['Text', 'Main text'], 'text-secondary': ['Secondary text', 'Labels and second lines'], 'text-muted': ['Muted text', 'Hints, headers and times'],
+  section: ['Section header', 'The band behind sidebar section headers'], 'section-text': ['Section header text', 'Sidebar section header text'],
 };
 const STRENGTH_INFO: Record<StrengthKey, [string, string]> = {
   highlight: ['Highlight', 'Selected rows in sidebars, grids and menus: mixed from the sidebar color toward the accent.'],
@@ -136,8 +137,8 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
     if (!t.inputs[mode]) setMode(t.inputs.light ? 'light' : 'dark');
   };
   const seeds = draft.inputs[mode];
-  const full = seeds ? completeSeeds(seeds, mode === 'dark') : null;
   const strength = strengthOf(draft, mode);
+  const full = seeds ? completeSeeds(seeds, mode === 'dark', strength) : null;
   const tokens = full ? deriveSeeds(full, mode === 'dark', strength).tokens : null;
   const opened: ThemeDef = inLib ?? draft;
 
@@ -311,11 +312,13 @@ export function AppearanceSettings({ fetchText = fetchPublicText }: { fetchText?
   if (full && tokens) {
     const k = pick; const [label, help] = SEED_INFO[k];
     const isText = TEXT_SEEDS.includes(k);
-    const checks = isText
+    const checks = k === 'section' || k === 'section-text'
+      ? [check('Header text on band', contrast(full['section-text'], full.section), 4.5)]
+      : isText
       ? [check('on Page', contrast(full[k], full['surface-0']), 4.5), check('on Sidebar', contrast(full[k], full['surface-1']), 4.5), check('on Cards', contrast(full[k], full['surface-2']), 4.5)]
       : [check('Text on it', contrast(full['text-primary'], full[k]), 4.5), check('Muted text on it', contrast(full['text-muted'], full[k]), 4.5),
         ...(k === 'surface-1' ? [check('Highlight vs sidebar', contrast(tokens['--accent-soft'], full[k]), 1.2)] : [])];
-    const was = opened.inputs[mode] ? completeSeeds(opened.inputs[mode]!, mode === 'dark')[k] : full[k];
+    const was = opened.inputs[mode] ? completeSeeds(opened.inputs[mode]!, mode === 'dark', strengthOf(opened, mode))[k] : full[k];
     editor = (
       <>
         <div aria-hidden="true" className="h-[84px] w-[120px] rounded-lg border border-border" style={{ background: full[k] }} />

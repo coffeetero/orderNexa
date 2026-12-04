@@ -57,6 +57,10 @@ const config: Config = {
           DEFAULT: 'hsl(var(--accent))',
           foreground: 'hsl(var(--accent-foreground))',
         },
+        section: { // sidebar section header band (theme seeds 'section' / 'section-text')
+          DEFAULT: 'hsl(var(--section))',
+          foreground: 'hsl(var(--section-foreground))',
+        },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))',
