@@ -3,4 +3,4 @@
  * Bumped on every "commit all" (owner decision 2026-11-30).
  */
 export const APP_NAME = 'OrderNexa BPS';
-export const APP_VERSION = '2612.05.04';
+export const APP_VERSION = '2612.05.05';
