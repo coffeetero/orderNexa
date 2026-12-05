@@ -32,7 +32,7 @@ BEGIN
 
   PERFORM bps.fnd_items_profile_save(p_tenant_id => t, p_item_id => i, p_item_number => r ->> 'item_number', p_item_name => 'BRIOCHE TEST # 5',
     p_category => r ->> 'category', p_unit_of_sale => r ->> 'unit_of_sale', p_item_weight => 0.16, p_weight_uom => 'LB', p_box_qty_per_box => 600,
-    p_box_id => (r ->> 'box_id')::bigint, p_is_compound => (r ->> 'is_compound')::boolean,
+    p_box_id => (r ->> 'box_id')::bigint, p_item_type => r ->> 'item_type',
     p_spec => '{"spec_product_length":"1.5","spec_product_width":"1.5","spec_product_height":"0.75","spec_case_length":"20.25",
                 "spec_case_width":"20.25","spec_case_height":"6.5","spec_net_case_weight":"14.86","spec_gross_case_weight":"16.36",
                 "shelf_life_days":"90","shelf_life_storage":"frozen","spec_show_in_portal":true,

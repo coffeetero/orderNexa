@@ -56,13 +56,43 @@ export function unpricedPrep(allowed: PrepOption[], selected: PrepOption[]): Pre
   return withFees(allowed, selected).filter((o) => o.factor !== null && o.factor !== undefined && o.fee === null);
 }
 
-/** How an option's fee reads in the pick list: "$0.04/DOZ", "free", "type fee" (not in the pricing book), or "not for PCS". */
+/** How an option's fee reads in the pick list: "$0.04/DOZ", "free", "type fee" (not in the pricing book), or "not for PCS".
+ *  An Always option that isn't priced or doesn't fit reads "always, no fee". */
 export function prepFeeText(option: PrepOption, itemUnit: string | null | undefined): string {
+  if (option.required && (option.factor === null || option.fee === null)) return 'always, no fee';
   if (option.factor === null) return `not for ${itemUnit ?? 'this unit'}`;
   if (option.fee === null) return 'type fee';
   if (typeof option.fee !== 'number') return '';
   if (option.fee === 0) return 'free';
   return `$${option.fee.toFixed(2)}/${option.unit ?? ''}`;
+}
+
+/** True when the option is Always on the item (looked up in allowed: saved lines don't carry the flag). */
+export function prepRequired(option: PrepOption, allowed: PrepOption[]): boolean {
+  return Boolean(option.required ?? allowed.find((a) => a.value === option.value)?.required);
+}
+
+/** Can't be ticked or unticked: an Always option, or another option of an Always option's group (owner 2026-12-05). */
+export function prepLocked(option: PrepOption, allowed: PrepOption[]): boolean {
+  if (prepRequired(option, allowed)) return true;
+  const group = option.group ?? allowed.find((a) => a.value === option.value)?.group ?? null;
+  return Boolean(group && allowed.some((a) => a.required && a.group === group));
+}
+
+/** The options with the item's missing Always options added (om_orders_save adds them too). */
+export function withRequiredPrep(selected: PrepOption[], allowed: PrepOption[]): PrepOption[] {
+  return [...selected, ...allowed.filter((a) => a.required && !selected.some((s) => s.value === a.value))];
+}
+
+/**
+ * Adds a prep option to a line's options. An option of the same prep group (e.g. Slicing) is replaced: the group's options
+ * exclude each other (owner 2026-12-05). Groups come from the item's options (allowed), since saved lines don't carry them.
+ */
+export function addPrepOption(selected: PrepOption[], option: PrepOption, allowed: PrepOption[]): PrepOption[] {
+  if (prepLocked(option, allowed)) return selected;
+  const groupOf = (o: PrepOption) => o.group ?? allowed.find((a) => a.value === o.value)?.group ?? null;
+  const group = groupOf(option);
+  return [...selected.filter((s) => s.value !== option.value && !(group && groupOf(s) === group)), option];
 }
 
 /** Typed short codes (SLCD BG, any case, spaces or commas) matched to the item's options that apply. */

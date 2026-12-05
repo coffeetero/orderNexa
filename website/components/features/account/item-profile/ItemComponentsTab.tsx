@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 interface Row { item_id: number; item_number: string; item_name: string; is_active: boolean; quantity: string }
-interface Candidate { item_id: number; item_number: string; item_name: string; is_active: boolean; is_compound?: boolean }
+interface Candidate { item_id: number; item_number: string; item_name: string; is_active: boolean; is_compound?: boolean; is_prep_option?: boolean }
 
 export interface ItemComponentsTabHandle {
   /** Saves the component list. Returns true on success (error already toasted). */
@@ -86,7 +86,7 @@ export const ItemComponentsTab = forwardRef<ItemComponentsTabHandle, Props>(func
   const matches = useMemo(() => {
     const t = q.trim().toLowerCase();
     if (!t) return [];
-    return candidates.filter((c) => !c.is_compound && c.item_id !== itemId && !inList.has(c.item_id) && `${c.item_number} ${c.item_name}`.toLowerCase().includes(t)).slice(0, 8);
+    return candidates.filter((c) => !c.is_compound && !c.is_prep_option && c.item_id !== itemId && !inList.has(c.item_id) && `${c.item_number} ${c.item_name}`.toLowerCase().includes(t)).slice(0, 8);
   }, [q, candidates, itemId, inList]);
 
   if (!itemId) return <p className="py-4 text-nav text-muted-foreground">Save the item first, then add its components.</p>;

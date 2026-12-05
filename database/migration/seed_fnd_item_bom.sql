@@ -95,7 +95,7 @@ BEGIN
     END IF;
 
     -- Parents are compound items.
-    UPDATE fnd_items SET is_compound = TRUE WHERE item_id IN (SELECT parent_item_id FROM _bom);
+    UPDATE fnd_items SET item_type = 'COMPOUND' WHERE item_id IN (SELECT parent_item_id FROM _bom);
 
     INSERT INTO fnd_item_bom (tenant_id, parent_item_id, item_id, quantity)
     SELECT v_tenant_id, parent_item_id, item_id, quantity FROM _bom;

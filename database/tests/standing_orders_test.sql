@@ -12,8 +12,7 @@ BEGIN;
 SET search_path = bps, public;
 -- The tests type the prep items' original numbers; a bakery may have renumbered them (rolled back with the rest).
 UPDATE fnd_items i SET item_number = CASE i.item_name WHEN 'Sliced' THEN 'SLCD' WHEN 'Bagged' THEN 'BG' ELSE 'CVRD' END
-  FROM inv_item_categories c
- WHERE c.category_id = i.category_id AND c.is_prep_option AND i.tenant_id = 200000000002 AND i.item_name IN ('Sliced', 'Bagged', 'Covered');
+ WHERE i.item_type = 'PREP' AND i.tenant_id = 200000000002 AND i.item_name IN ('Sliced', 'Bagged', 'Covered');
 CREATE TEMP TABLE _t (name text, ok boolean);
 CREATE TEMP TABLE _id (k text PRIMARY KEY, v bigint);
 GRANT ALL ON _t TO PUBLIC;

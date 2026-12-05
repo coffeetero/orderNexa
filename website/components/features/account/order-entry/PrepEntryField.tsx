@@ -3,7 +3,7 @@
 import { Fragment, useState, type KeyboardEvent, type RefObject } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { parsePrepCodes, prepApplies, prepFeeText, prepOptionsInOrder } from '@/lib/orders/prep-fees';
+import { addPrepOption, parsePrepCodes, prepApplies, prepFeeText, prepLocked, prepOptionsInOrder } from '@/lib/orders/prep-fees';
 import type { PrepOption } from '@/lib/types';
 
 /**
@@ -36,20 +36,20 @@ export function PrepEntryField({
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
-  const off = disabled || !options.some(prepApplies);   // greyed when no option applies to the item
+  const off = disabled || !options.some((o) => prepApplies(o) || o.required);   // greyed when no option applies to the item
   // Owner 2026-12-01: options the customer's pricing books price first; the others (staff only) under their own heading.
   const { priced, notPriced } = prepOptionsInOrder(options);
   const ordered = [...priced, ...options.filter((o) => !prepApplies(o)), ...notPriced];
 
   const toggle = (option: PrepOption) => {
-    if (!prepApplies(option)) return;
-    onChange(value.some((v) => v.value === option.value) ? value.filter((v) => v.value !== option.value) : [...value, option]);
+    if (!prepApplies(option) || prepLocked(option, options)) return;   // Always options and their group are locked
+    onChange(value.some((v) => v.value === option.value) ? value.filter((v) => v.value !== option.value) : addPrepOption(value, option, options));
   };
 
   const applyTyped = (typed: string): PrepOption[] => {
     const { picked, unknown } = parsePrepCodes(typed, options);
-    const next = [...value];
-    for (const option of picked) if (!next.some((v) => v.value === option.value)) next.push(option);
+    let next = [...value];
+    for (const option of picked) next = addPrepOption(next, option, options);   // typing 1/2 replaces 1/4 (same group)
     if (picked.length > 0) onChange(next);
     if (unknown.length > 0) onUnknown(unknown);
     setText('');
@@ -67,7 +67,8 @@ export function PrepEntryField({
       e.preventDefault();
       if (ordered[hi]) toggle(ordered[hi]);
     } else if (e.key === 'Backspace' && !text && value.length > 0) {
-      onChange(value.slice(0, -1));
+      const last = value.findLastIndex((v) => !prepLocked(v, options));
+      if (last >= 0) onChange(value.filter((_, i) => i !== last));
     } else if (e.key === 'Enter' || e.key === 'Tab') {
       const next = text.trim() ? applyTyped(text) : value;
       setOpen(false);
@@ -141,16 +142,17 @@ export function PrepEntryField({
               <div
                 role="option"
                 aria-selected={checked}
-                aria-disabled={!prepApplies(option)}
+                aria-disabled={!prepApplies(option) || prepLocked(option, options)}
                 className={cn(
                   'grid cursor-pointer grid-cols-[16px_44px_minmax(0,1fr)_auto] items-center gap-1.5 rounded px-1.5 py-1 text-data',
                   idx === hi && 'bg-muted/60',
-                  !prepApplies(option) && 'cursor-not-allowed text-muted-foreground',
+                  (!prepApplies(option) || prepLocked(option, options)) && 'cursor-not-allowed',
+                  !prepApplies(option) && !checked && 'text-muted-foreground',
                 )}
                 onMouseDown={(e) => { e.preventDefault(); toggle(option); }}
                 onMouseEnter={() => setHi(idx)}
               >
-                <input type="checkbox" readOnly tabIndex={-1} checked={checked} disabled={!prepApplies(option)} className="h-3.5 w-3.5 accent-primary" aria-hidden />
+                <input type="checkbox" readOnly tabIndex={-1} checked={checked} disabled={!prepApplies(option) || prepLocked(option, options)} className="h-3.5 w-3.5 accent-primary" aria-hidden />
                 <span className="font-bold">{option.value}</span>
                 <span className="truncate">{option.label}</span>
                 <span className={cn('text-data tabular-nums', option.fee === 0 && prepApplies(option) ? 'font-semibold text-success' : 'text-muted-foreground')}>{prepFeeText(option, itemUnit)}</span>

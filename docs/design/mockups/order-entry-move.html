@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Order Entry Move</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Order Entry (protected screen): a Move button after Copy opens a Move order drawer. Pick the production date and time to move
+   to; the drawer lists the account's orders for the current production date and time (the current order ticked, the others not),
+   with a select all / none box in the grid header. Move changes the date and time of the ticked orders. */
+:root{--bg:#f5f3f0;--surface:#fffefc;--side:#ede9e3;--line:#e1dbd3;--line2:#cfc7bc;--text:#1e1915;--text2:#544a41;--text3:#7a6e63;--accent:#a3451c;--accent-fg:#fff;--pos:#2d6e3e;--warn:#8f5a00;--neg:#a32a1c;--focus:#a3451c;--sel:#f6ebe4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--warn:#e0aa4a;--neg:#f08a7c;--focus:#e58d60;--sel:#2c211b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161310;--surface:#1f1b17;--side:#1a1613;--line:#322c26;--line2:#433b33;--text:#efe9e2;--text2:#c4b9ad;--text3:#978b7e;--accent:#e58d60;--accent-fg:#1a120c;--pos:#7cc48c;--warn:#e0aa4a;--neg:#f08a7c;--focus:#e58d60;--sel:#2c211b;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.wrap{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:18px;font-weight:600;margin:0}
+.note{font-size:13px;color:var(--text2);margin:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0}
+.hdr{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:8px 12px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lab{font-size:12px;font-weight:600;color:var(--text3);letter-spacing:.02em}
+.in{height:36px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.flash{animation:flash 1.6s}
+@keyframes flash{from{background:color-mix(in srgb,var(--pos) 30%,var(--surface))}}
+.icon{width:36px;height:36px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);display:grid;place-items:center;cursor:pointer;position:relative}
+.icon:disabled{opacity:.4;cursor:not-allowed}
+.icon.new::after{content:"new";position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;text-transform:uppercase;color:var(--warn)}
+.icon.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:12px;align-items:start}
+@media (max-width:1100px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse}
+th,td{padding:4px 12px;text-align:left;border-top:1px solid var(--line);font-size:13px}
+th{font-size:12px;font-weight:600;color:var(--text3);background:var(--bg)}
+td.n,th.n{text-align:right}
+.sheet{padding:12px;display:flex;flex-direction:column;gap:10px}
+.sheet h2{font-size:15px;font-weight:600;margin:0}
+.sub{font-size:13px;color:var(--text3);margin:-6px 0 0}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+select.in,input.in{appearance:auto;cursor:pointer}
+.btn{height:36px;padding:0 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn.ghost{background:var(--surface);color:var(--text);border-color:var(--line2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.list{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.list table th:first-child,.list table td:first-child{width:34px;padding-right:0}
+.list tr.cur td{background:var(--sel)}
+.list tr.off td{color:var(--text3)}
+.cur-tag{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--accent);margin-left:6px}
+.why{display:block;font-size:11px;color:var(--warn)}
+.why.bad{color:var(--neg)}
+.hint{font-size:12px;color:var(--text3)}
+.toast{font-size:13px;color:var(--pos);min-height:20px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:9px;border:1px solid var(--line2);color:var(--text2);margin-right:4px}
+.notes td{vertical-align:top;font-size:13px}
+.q{color:var(--warn);font-weight:600}
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Order Entry: Move order</h1>
+    <p class="note">Protected screen. A Move button is added after Copy. It opens a Move order drawer: choose the production date and time to move to, tick the orders to move (the current one is ticked), then Move. Current order: Hoboken Bread Dist · ORDER, Sunday 12/06/2026 AM. Try another date or time, ticking orders, the header box, and Move. Monday 12/07 PM already has a SAMPLES order, so try that too.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <div class="hdr">
+        <div class="f" style="flex:1.2 1 280px"><span class="lab">Customer</span><div class="in">10700 · HOBOKEN BREAD DIST</div></div>
+        <div class="f" style="flex:1 1 150px"><span class="lab">Dept/Event</span><div class="in">ORDER</div></div>
+        <div class="f" style="width:144px"><span class="lab">Production Date</span><div class="in" id="hDate">12/06/2026</div></div>
+        <div class="f" style="width:112px"><span class="lab">Production Time</span><div class="in" id="hTime">AM</div></div>
+        <button class="icon" aria-label="Search existing orders" title="Search existing orders">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+        <button class="icon" aria-label="Copy a previous order" title="Copy a previous order">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+        </button>
+        <button class="icon new on" id="moveOpen" aria-label="Move this order to another date or time" title="Move this order to another production date or time (saved orders only)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="14" height="14" rx="2"/><path d="M3 9h14M7 2v4M13 2v4"/><path d="M16 17h6m-2-2 2 2-2 2"/></svg>
+        </button>
+        <div class="f" style="width:104px"><span class="lab">Invoice No.</span><div class="in" style="justify-content:center">536601</div></div>
+        <div class="f" style="width:104px"><span class="lab">Order Number</span><div class="in" style="justify-content:center">1174989</div></div>
+      </div>
+      <table aria-label="Order lines">
+        <thead><tr><th style="width:80px">Item No.</th><th>Item Description</th><th class="n" style="width:70px">Qty</th><th style="width:60px">UOM</th><th class="n" style="width:90px">Unit Price</th><th class="n" style="width:100px">Total</th></tr></thead>
+        <tbody id="lines"></tbody>
+      </table>
+    </div>
+
+    <div class="panel sheet" id="drawer" aria-label="Move order drawer">
+      <h2>Move order</h2>
+      <p class="sub" id="from">Hoboken Bread Dist · from Sun 12/06/2026 AM</p>
+      <div class="row">
+        <div class="f" style="width:160px"><label class="lab" for="d">Move to date</label><input class="in" type="date" id="d"></div>
+        <div class="f" style="width:130px"><label class="lab" for="t">Production Time</label>
+          <select class="in" id="t"><option>AM</option><option>PM</option><option>PM2</option><option>Special 1</option><option>Special 2</option></select></div>
+        <span class="hint" id="deliv" style="padding-bottom:8px"></span>
+      </div>
+
+      <div class="list">
+        <table aria-label="Orders to move">
+          <thead><tr><th><input type="checkbox" id="all" aria-label="Select all or none"></th><th>Order</th><th>Dept/Event</th><th class="n">Amount</th></tr></thead>
+          <tbody id="orders"></tbody>
+        </table>
+      </div>
+      <span class="hint" id="count"></span>
+
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn ghost" id="cancel">Cancel</button>
+        <button class="btn" id="moveBtn" disabled>Move</button>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="padding:12px">
+    <table class="notes">
+      <thead><tr><th style="width:110px">Kind</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag">layout</span></td><td><b>Move button</b> right after Copy (calendar with an arrow). Enabled once the order has been saved (a new order just changes its own date and time). With unsaved changes, Move first asks to save them.</td></tr>
+        <tr><td><span class="tag">workflow</span></td><td><b>Move order drawer</b> on the right (same pattern and width as Copy order). <b>Move to date</b> and <b>Production Time</b> (the tenant's production codes) start at the current order's. The delivery date for the target is shown next to them, worked out by the database as it is today.</td></tr>
+        <tr><td><span class="tag">workflow</span></td><td>The grid lists <b>the account's orders for the current production date and time</b>: the account and every department / event (here ORDER, SAMPLES and an event). The <b>current order is ticked</b> and marked; the others are not. The <b>header box</b> selects all or none. An account with one order shows just that order.</td></tr>
+        <tr><td><span class="tag">workflow</span></td><td><b>Can't move</b> (greyed, box disabled, reason underneath): an order on a production run that is closed or has shipped deliveries; an order whose customer and Dept/Event already have an order on the target date and time ("already has an order on Mon 12/07 PM"); the same date and time as now. Those are left where they are, and the rest move. <b>Invoiced orders can be moved</b> (owner); the invoice number stays.</td></tr>
+        <tr><td><span class="tag">workflow</span></td><td><b>Move</b> (shows the count, e.g. "Move 2 orders") changes the production date and time of the ticked orders, recalculates their delivery date and production run, and <b>prices their lines again from the pricing books for the new delivery date</b>; prices typed by staff, samples and typed prep fees are kept. The header shows the new date and time. A message says what moved and what didn't.</td></tr>
+        <tr><td><span class="tag">data</span></td><td>New database function <b>om_orders_move</b> (one transaction, refuses per order as above, returns what moved and why the rest didn't) and an API route that calls it; the drawer's list uses the existing order list. No new table or column. <span class="q">To check when building:</span> an order moved out of a slot its standing order was posted to; Post Standing Orders must not create a new order there (the posting log points to the moved order).</td></tr>
+        <tr><td><span class="tag">open</span></td><td><span class="q">Questions:</span> may orders be moved to a past date? (suggested: no, today or later). Should a moved order show anything (e.g. "moved from Sun 12/06 AM") in the order's notes or history?</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const CODES=['AM','PM','PM2','Special 1','Special 2'];
+const FROM={date:'2026-12-06',time:'AM'};
+// the account's orders on Sun 12/06 AM (current first)
+const ORDERS=[
+  {id:1,no:'1174989',dept:'ORDER',amt:365.61,inv:'536601',cur:true},
+  {id:2,no:'1174990',dept:'SAMPLES',amt:0,inv:null},
+  {id:3,no:'1174995',dept:'HOLIDAY PARTY',amt:182.4,inv:null},
+  {id:4,no:'1174951',dept:'STORE 2',amt:96.1,inv:'536598',closed:true},
+];
+// orders already on other slots (customer + dept), for the clash check
+const TAKEN={'2026-12-07|PM':['SAMPLES']};
+const LINES=[['10128','FRENCH HERO 6"',4,'DOZ',4.35],['10131','FRENCH HERO 10" 3 CUTS',6,'DOZ',6.65],['11608','BRIOCHE HAMBURGER',10,'DOZ',5.72],['15200','N J CIABATTA LOAF',24,'PCS',2.3]];
+const $=s=>document.querySelector(s);
+const fmt=(iso,withDay=true)=>{const d=new Date(iso+'T12:00');return d.toLocaleDateString('en-US',withDay?{weekday:'short',month:'2-digit',day:'2-digit',year:'numeric'}:{month:'2-digit',day:'2-digit',year:'numeric'})};
+const addDays=(iso,n)=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+let ticked=new Set([1]);
+
+function reason(o){
+  const d=$('#d').value,t=$('#t').value;
+  if(o.closed)return{text:'Its production run is closed',bad:true};
+  if(d===FROM.date&&t===FROM.time)return{text:'Already on this date and time',bad:false};
+  if((TAKEN[d+'|'+t]||[]).includes(o.dept))return{text:`Already has an order on ${fmt(d)} ${t}`,bad:true};
+  return null;
+}
+function render(){
+  const d=$('#d').value,t=$('#t').value;
+  $('#deliv').textContent=d?`Delivers ${fmt(addDays(d,1))}`:'';
+  $('#orders').innerHTML='';
+  ORDERS.forEach(o=>{
+    const r=reason(o),tr=document.createElement('tr');
+    if(o.cur)tr.className='cur';
+    if(r&&r.bad)tr.classList.add('off');
+    if(r&&r.bad)ticked.delete(o.id);
+    tr.innerHTML=`<td><input type="checkbox" ${ticked.has(o.id)?'checked':''} ${r&&r.bad?'disabled':''} aria-label="Move order ${o.no}"></td>
+      <td>${o.no}${o.cur?'<span class="cur-tag">this order</span>':''}${o.inv?`<span class="hint"> · inv ${o.inv}</span>`:''}${r&&r.bad?`<span class="why bad">${r.text}</span>`:''}</td>
+      <td>${o.dept}</td><td class="n">$${o.amt.toFixed(2)}</td>`;
+    tr.querySelector('input').onchange=e=>{e.target.checked?ticked.add(o.id):ticked.delete(o.id);sync()};
+    $('#orders').appendChild(tr);
+  });
+  sync();
+}
+function movable(){return ORDERS.filter(o=>{const r=reason(o);return !r||!r.bad})}
+function sync(){
+  const m=movable(),n=[...ticked].filter(id=>m.some(o=>o.id===id)).length;
+  const all=$('#all');all.checked=m.length>0&&n===m.length;all.indeterminate=n>0&&n<m.length;all.disabled=m.length===0;
+  const same=$('#d').value===FROM.date&&$('#t').value===FROM.time;
+  $('#moveBtn').disabled=n===0||same||!$('#d').value;
+  $('#moveBtn').textContent=n>1?`Move ${n} orders`:'Move';
+  $('#count').textContent=same?'Choose another date or time.':`${n} of ${ORDERS.length} orders ticked`;
+}
+$('#all').onchange=e=>{movable().forEach(o=>e.target.checked?ticked.add(o.id):ticked.delete(o.id));render()};
+$('#d').oninput=render;$('#t').onchange=render;
+$('#cancel').onclick=()=>{$('#d').value=FROM.date;$('#t').value=FROM.time;ticked=new Set([1]);$('#toast').textContent='';render()};
+$('#moveBtn').onclick=()=>{
+  const d=$('#d').value,t=$('#t').value,moved=ORDERS.filter(o=>ticked.has(o.id));
+  const left=ORDERS.filter(o=>!ticked.has(o.id)&&reason(o)&&reason(o).bad);
+  moved.forEach(o=>{if(o.cur){$('#hDate').textContent=fmt(d,false);$('#hTime').textContent=t;$('#hDate').classList.add('flash');$('#hTime').classList.add('flash')}});
+  $('#toast').textContent=`Moved ${moved.length} order${moved.length===1?'':'s'} (${moved.map(o=>o.dept).join(', ')}) to ${fmt(d)} ${t}. Prices taken again from the pricing books; typed prices kept.`+(left.length?` Not moved: ${left.map(o=>o.dept+' ('+reason(o).text+')').join(', ')}.`:'');
+  // the moved orders now live on the new slot
+  FROM.date=d;FROM.time=t;$('#from').textContent=`Hoboken Bread Dist · from ${fmt(d)} ${t}`;
+  ORDERS.splice(0,ORDERS.length,...ORDERS.filter(o=>ticked.has(o.id)));ticked=new Set([1]);render();
+};
+$('#lines').innerHTML=LINES.map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td><td class="n">${l[2]}</td><td>${l[3]}</td><td class="n">${l[4].toFixed(2)}</td><td class="n">${(l[2]*l[4]).toFixed(2)}</td></tr>`).join('');
+$('#d').value=addDays(FROM.date,1);$('#t').value='AM';
+render();
+</script>

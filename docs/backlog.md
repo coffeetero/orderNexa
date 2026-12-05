@@ -416,3 +416,10 @@ Suggest from history was built the same day (Manage Standing Orders › Suggest;
 - Cutover checks: Health Checks with category Cutover, shown in a new Dashboard section "Cutover Differences", closing by themselves when fixed: master differences (missing customer / item, category, unit, price, route, standing orders) and, for the five customers, missing or different orders by day.
 - Staging tables and cutover checks are migration tooling, dropped at go-live.
 - Open: where the nightly datapump runs (a PC at Alpine with access to the old BPS), the five customers' invoices and payments, expected-differences list.
+
+## 26. Selling units and prices per unit (owner 2026-12-05, before go-live, not designed)
+- Wholesale bakeries price the same item by the piece, dozen or case (and Alpine already has DOZ, 2DOZ, 5DOZ units). Must be supported before going live, for prospects even if Alpine doesn't use it at first.
+- Owner direction: Unit of Sale on the item becomes a multi-select (the units the item can be sold in). The pricing books show one price column per selected unit, e.g. Each | Dozen | Case, so a dozen or case price can be lower than 12 or 60 times the piece price (quantity breaks are covered by this).
+- An item with one unit looks exactly like today, so Alpine is not affected until it picks more units.
+- Existing pieces to reuse: fnd_pricebook_items.uom_id (unused, empty) and fnd_uom base_unit / base_qty (the PCS↔DOZ conversion prep fees already use). fnd_pricebook_items.min_quantity is also unused.
+- To design: the order line picks a unit (default the item's first unit) or the unit is typed ("5cs"); production, packing and Baker's lists convert quantities to the base unit; invoices show the unit sold; imports and standing orders carry a unit; a price health check compares prices per base unit (would have caught 10101 at 4.50 vs 0.45 in HOBDIST24); data conversion of old per-piece prices on DOZ items.

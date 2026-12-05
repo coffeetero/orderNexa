@@ -52,7 +52,7 @@ BEGIN
   r := bps.fnd_items_profile_get(t, false, i);
   PERFORM bps.fnd_items_profile_save(p_tenant_id => t, p_item_id => i, p_item_number => r ->> 'item_number', p_item_name => r ->> 'item_name',
     p_category => r ->> 'category', p_unit_of_sale => r ->> 'unit_of_sale', p_item_weight => 10, p_weight_uom => 'g',
-    p_box_id => (r ->> 'box_id')::bigint, p_is_compound => (r ->> 'is_compound')::boolean);
+    p_box_id => (r ->> 'box_id')::bigint, p_item_type => r ->> 'item_type');
   INSERT INTO _t VALUES ('item saves a weight unit by code', bps.fnd_items_profile_get(t, false, i) ->> 'weight_uom' = 'G'
                          AND (SELECT weight_uom_id = g FROM fnd_items WHERE item_id = i));
   BEGIN PERFORM bps.fnd_items_profile_save(p_tenant_id => t, p_item_id => i, p_item_number => r ->> 'item_number', p_item_name => r ->> 'item_name',
@@ -61,7 +61,7 @@ BEGIN
   INSERT INTO _t VALUES ('a selling unit is refused as a weight unit', e);
   PERFORM bps.fnd_items_profile_save(p_tenant_id => t, p_item_id => i, p_item_number => r ->> 'item_number', p_item_name => r ->> 'item_name',
     p_category => r ->> 'category', p_unit_of_sale => r ->> 'unit_of_sale', p_weight_uom => '', p_box_id => (r ->> 'box_id')::bigint,
-    p_is_compound => (r ->> 'is_compound')::boolean);
+    p_item_type => r ->> 'item_type');
   INSERT INTO _t VALUES ('a blank weight unit clears it', (SELECT weight_uom_id IS NULL FROM fnd_items WHERE item_id = i));
 END $$;
 RESET ROLE;

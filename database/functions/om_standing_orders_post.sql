@@ -123,7 +123,8 @@ BEGIN
                                'unit_price', COALESCE((SELECT (p->>'unit_price')::numeric FROM jsonb_array_elements(v_prices) p
                                                         WHERE (p->>'item_id')::bigint = so.item_id LIMIT 1), 0),
                                'unit_discount', 0,
-                               'prep_options', so.prep_options)
+                               'prep_options', bps.om_prep_options_normalize(p_tenant_id,
+                                                 bps.om_prep_with_required(p_tenant_id, so.item_id, so.prep_options)))   -- Always options added (2026-12-05)
                              ORDER BY i.item_number, so.item_id), '[]'::jsonb)
                       INTO v_lines
                       FROM om_standing_orders so
@@ -136,7 +137,8 @@ BEGIN
                        AND (v_order.order_id IS NULL OR NOT EXISTS (
                             SELECT 1 FROM om_order_lines ol
                              WHERE ol.tenant_id = p_tenant_id AND ol.order_id = v_order.order_id AND ol.item_id = so.item_id
-                               AND bps.om_prep_key(ol.prep_options) = bps.om_prep_key(so.prep_options)));
+                               AND bps.om_prep_key(ol.prep_options) = bps.om_prep_key(bps.om_prep_options_normalize(p_tenant_id,
+                                                                     bps.om_prep_with_required(p_tenant_id, so.item_id, so.prep_options)))));
                     v_added := jsonb_array_length(v_lines);
 
                     IF v_order.order_id IS NULL THEN

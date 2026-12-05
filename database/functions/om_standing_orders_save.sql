@@ -11,7 +11,7 @@
 -- The same item may be on it more than once with different prep options
 -- (compared by prep item, bps.om_prep_key); the same item with the same prep
 -- options twice is refused. prep_options are stored as [{item_id, value, label}]
--- (om_prep_options_normalize: item ids or typed codes).
+-- (om_prep_options_normalize: item ids or typed codes). The item's Always options are added (2026-12-05).
 --
 -- SECURITY INVOKER: needs write on orders.standing-mgmt or portal.orders and a customer in the caller's data scope.
 -- The check is explicit so a refused save raises (row level security alone would silently delete nothing).
@@ -51,7 +51,8 @@ BEGIN
   LIMIT 1;
 
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(p_lines, '[]'::JSONB)) l
-              GROUP BY (l->>'item_id')::BIGINT, bps.om_prep_key(bps.om_prep_options_normalize(p_tenant_id, l->'prep_options'))
+              GROUP BY (l->>'item_id')::BIGINT,
+                       bps.om_prep_key(bps.om_prep_options_normalize(p_tenant_id, bps.om_prep_with_required(p_tenant_id, (l->>'item_id')::BIGINT, l->'prep_options')))
              HAVING count(*) > 1) THEN
     RAISE EXCEPTION 'An item is on the standing order twice with the same prep options. Change or delete one of the lines.';
   END IF;
@@ -71,7 +72,7 @@ BEGIN
         p_tenant_id, p_customer_id, v_dow, p_production_code,
         (v_line->>'item_id')::BIGINT,
         COALESCE((v_line->>'quantity')::NUMERIC, 0),
-        bps.om_prep_options_normalize(p_tenant_id, v_line->'prep_options'),
+        bps.om_prep_options_normalize(p_tenant_id, bps.om_prep_with_required(p_tenant_id, (v_line->>'item_id')::BIGINT, v_line->'prep_options')),
         TRUE, v_user_id, v_user_id
       );
     END LOOP;

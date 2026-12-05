@@ -32,7 +32,8 @@
 -- the customer's name and the account's name, a WARNING.
 -- prep_options: full names or item numbers of prep options, comma separated ("sliced,bagged"), matched to the item's
 -- allowed prep options; each must be priced by the customer's pricing books on the delivery date (as for customers in
--- Order Entry). The fee is computed by om_orders_save. notes: saved on the order line.
+-- Order Entry). The fee is computed by om_orders_save. Two options of one prep group (e.g. two Slicing options) make the
+-- row an error (2026-12-05). notes: saved on the order line.
 -- Every row is kept in om_order_import_rows with what it matched and its issue:
 --   ERROR   customer number not found / not in this account, item not found / inactive, quantity not above 0, no price,
 --           a prep option the item does not allow or the customer's pricing books do not price, the item with the same
@@ -257,6 +258,15 @@ BEGIN
                  WHERE r2.order_import_id = v_import AND r2.item_id IS NOT NULL AND r2.severity IS DISTINCT FROM 'ERROR'
                  GROUP BY r2.order_import_row_id) m
          WHERE r.order_import_row_id = m.order_import_row_id;
+        -- the item's Always options are added (2026-12-05)
+        UPDATE om_order_import_rows r SET prep_options = bps.om_prep_with_required(p_tenant_id, r.item_id, r.prep_options)
+         WHERE r.order_import_id = v_import AND r.item_id IS NOT NULL AND r.severity IS DISTINCT FROM 'ERROR'
+           AND EXISTS (SELECT 1 FROM fnd_item_prep_options o WHERE o.item_id = r.item_id AND o.is_required);
+        -- prep groups are pick-one (2026-12-05): two Slicing options on a row is an error
+        UPDATE om_order_import_rows r SET severity = 'ERROR', issue = c.msg
+          FROM (SELECT order_import_row_id, bps.om_prep_group_clash(p_tenant_id, prep_options) AS msg
+                  FROM om_order_import_rows WHERE order_import_id = v_import AND prep_options IS NOT NULL) c
+         WHERE r.order_import_row_id = c.order_import_row_id AND c.msg IS NOT NULL AND r.severity IS DISTINCT FROM 'ERROR';
 
         -- prices for the delivery date, per customer; prep options must be priced too
         FOR v_cust IN SELECT DISTINCT customer_id FROM om_order_import_rows
@@ -273,6 +283,8 @@ BEGIN
                       CROSS JOIN LATERAL jsonb_array_elements(r2.prep_options) e
                       JOIN fnd_items pi ON pi.item_id = (e ->> 'item_id')::bigint
                      WHERE r2.order_import_id = v_import AND r2.customer_id = v_cust.customer_id AND NOT v_prices ? (e ->> 'item_id')
+                       AND NOT EXISTS (SELECT 1 FROM fnd_item_prep_options o   -- an Always option is added unpriced ($0)
+                                        WHERE o.item_id = r2.item_id AND o.prep_item_id = (e ->> 'item_id')::bigint AND o.is_required)
                      GROUP BY r2.order_import_row_id) np
              WHERE r.order_import_row_id = np.order_import_row_id AND r.severity IS DISTINCT FROM 'ERROR';
         END LOOP;

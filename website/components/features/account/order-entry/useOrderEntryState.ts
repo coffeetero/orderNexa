@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { OrderEntryDraft, OrderEntryItem, OrderEntryLine, PrepOption } from '@/lib/types';
-import { prepApplies, prepKey, prepPriced } from '@/lib/orders/prep-fees';
+import { prepApplies, prepKey, prepPriced, prepRequired, withRequiredPrep } from '@/lib/orders/prep-fees';
 
 function calcExtended(qty: number, price: number, discount: number): number {
   return qty * (price - discount);
@@ -115,7 +115,13 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
   const addOrUpdateLine = useCallback(
     (item: OrderEntryItem, quantity: number, prep?: PrepOption[]): string => {
       let affectedTempId = '';
-      const prepOptions = normalizePrepOptions(prep ?? (item.default_prep_options ?? []).filter(prepPriced)).filter(prepApplies);
+      // the item's Always options are always on, even unpriced or not fitting the unit ($0; owner 2026-12-05)
+      const allowed = item.allowed_prep_options ?? [];
+      const prepOptions = withRequiredPrep(
+        normalizePrepOptions(prep ?? (item.default_prep_options ?? []).filter((o) => o.required || prepPriced(o)))
+          .filter((o) => prepApplies(o) || prepRequired(o, allowed)),
+        allowed,
+      );
 
       setDraft((prev) => {
         const existing = prev.lines.find((l) => sameLine(l, item.item_id, prepOptions));
@@ -127,7 +133,8 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
             // Keep the line's snapshotted price from when it was first added.
             const extended = calcExtended(quantity, l.unit_price, l.unit_discount);
             affectedTempId = l.tempId;
-            return { ...l, quantity, extended_amount: extended, copied: quantity === l.quantity ? l.copied : false };
+            return { ...l, quantity, extended_amount: extended, copied: quantity === l.quantity ? l.copied : false,
+                     standing: quantity === l.quantity ? l.standing : false };
           });
           return { ...prev, lines: newLines, total_amount: calcTotal(newLines) };
         }
@@ -168,7 +175,8 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
         const newLines = prev.lines.map((l) => {
           if (l.tempId !== tempId) return l;
           const merged = { ...l, ...updates };
-          if (updates.quantity !== undefined && updates.quantity !== l.quantity) merged.copied = false;
+          if (updates.quantity !== undefined && updates.quantity !== l.quantity) { merged.copied = false; merged.standing = false; }
+          if (updates.prep_options !== undefined) merged.standing = false;
           merged.extended_amount = calcExtended(
             merged.quantity,
             merged.unit_price,
@@ -189,15 +197,17 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
   const addCopiedLines = useCallback(
     (copies: { item: OrderEntryItem; quantity: number; prep_options: PrepOption[]; is_scored: boolean }[], options?: { fromStandingOrder?: boolean }) => {
       const copied = !options?.fromStandingOrder;
+      const standing = Boolean(options?.fromStandingOrder);
       setDraft((prev) => {
         let newLines = [...prev.lines];
         for (const { item, quantity, prep_options, is_scored } of copies) {
           const allowed = normalizePrepOptions(item.allowed_prep_options);
-          const prep = normalizePrepOptions(prep_options).flatMap((o) => allowed.filter((a) => a.value === o.value && prepApplies(a)));
+          // the item's Always options are added (owner 2026-12-05)
+          const prep = withRequiredPrep(normalizePrepOptions(prep_options).flatMap((o) => allowed.filter((a) => a.value === o.value && (prepApplies(a) || a.required))), allowed);
           const existing = newLines.find((l) => sameLine(l, item.item_id, prep));
           if (existing) {
             newLines = newLines.map((l) => l === existing
-              ? { ...l, quantity: l.quantity + quantity, extended_amount: calcExtended(l.quantity + quantity, l.unit_price, l.unit_discount), copied }
+              ? { ...l, quantity: l.quantity + quantity, extended_amount: calcExtended(l.quantity + quantity, l.unit_price, l.unit_discount), copied, standing }
               : l);
             continue;
           }
@@ -216,6 +226,7 @@ export function useOrderEntryState(initial?: OrderEntryDraft) {
             unit_discount: 0,
             extended_amount: calcExtended(quantity, unitPrice, 0),
             copied,
+            standing,
           });
         }
         return { ...prev, lines: newLines, total_amount: calcTotal(newLines) };

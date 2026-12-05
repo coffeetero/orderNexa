@@ -14,15 +14,14 @@ GRANT ALL ON _t, _id TO PUBLIC;
 
 -- The tests use the prep items' original numbers; a bakery may have renumbered them (rolled back with the rest).
 UPDATE fnd_items i SET item_number = CASE i.item_name WHEN 'Sliced' THEN 'SLCD' WHEN 'Bagged' THEN 'BG' ELSE 'CVRD' END
-  FROM inv_item_categories c
- WHERE c.category_id = i.category_id AND c.is_prep_option AND i.tenant_id = 200000000002 AND i.item_name IN ('Sliced', 'Bagged', 'Covered');
+ WHERE i.item_type = 'PREP' AND i.tenant_id = 200000000002 AND i.item_name IN ('Sliced', 'Bagged', 'Covered');
 
 -- ── Migration ────────────────────────────────────────────────────────────
-INSERT INTO _t VALUES ('Prep Options category: prep option, no baking, no packing',
-  EXISTS (SELECT 1 FROM inv_item_categories WHERE tenant_id = 200000000002 AND category_code = 'PREP' AND is_prep_option AND NOT requires_baking AND NOT requires_packing));
+INSERT INTO _t VALUES ('Prep Options category: no baking, no packing',
+  EXISTS (SELECT 1 FROM inv_item_categories WHERE tenant_id = 200000000002 AND category_code = 'PREP' AND NOT requires_baking AND NOT requires_packing));
 INSERT INTO _t VALUES ('SLCD per DOZ, BG per BAG, CVRD per PCS are prep option items',
-  (SELECT count(*) FROM fnd_items i JOIN inv_item_categories c USING (category_id) JOIN fnd_uom u ON u.uom_id = i.uom_id
-    WHERE i.tenant_id = 200000000002 AND c.is_prep_option
+  (SELECT count(*) FROM fnd_items i JOIN fnd_uom u ON u.uom_id = i.uom_id
+    WHERE i.tenant_id = 200000000002 AND i.item_type = 'PREP'
       AND (i.item_number, i.item_name, u.uom_code) IN (('SLCD', 'Sliced', 'DOZ'), ('BG', 'Bagged', 'BAG'), ('CVRD', 'Covered', 'PCS'))) = 3);
 INSERT INTO _t VALUES ('the old item JSONB prep columns are gone',
   NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'bps' AND table_name = 'fnd_items' AND column_name LIKE '%prep_options'));
@@ -303,6 +302,48 @@ BEGIN
   l := fnd_items_profile_get(t, false, NULL);
   INSERT INTO _t VALUES ('profile list: prep option items are flagged',
     EXISTS (SELECT 1 FROM jsonb_array_elements(l) x WHERE (x->>'item_id')::bigint = sl AND (x->>'is_prep_option')::boolean));
+END $$;
+
+-- ── Prep groups are pick-one (2026-12-05): two options of one group on a line are refused ───
+DO $$
+DECLARE t bigint := 200000000002; acc bigint; ipcs bigint; sl bigint; bg bigint; cv bigint; e boolean; m text;
+BEGIN
+  SELECT v INTO acc FROM _id WHERE k = 'acc'; SELECT v INTO ipcs FROM _id WHERE k = 'ipcs';
+  SELECT v INTO sl FROM _id WHERE k = 'sl'; SELECT v INTO bg FROM _id WHERE k = 'bg'; SELECT v INTO cv FROM _id WHERE k = 'cv';
+  RESET ROLE;
+  UPDATE fnd_items SET prep_group = CASE WHEN item_id = bg THEN 'SEEDS' ELSE 'SLICING' END WHERE item_id IN (sl, cv, bg);
+  SET LOCAL ROLE authenticated;
+  m := om_prep_group_clash(t, jsonb_build_array(jsonb_build_object('item_id', sl), jsonb_build_object('item_id', cv)));
+  INSERT INTO _t VALUES ('group clash: two Slicing options are named', m LIKE 'Pick one Slicing option: Covered, Sliced%');
+  INSERT INTO _t VALUES ('group clash: options of different groups are fine',
+    om_prep_group_clash(t, jsonb_build_array(jsonb_build_object('item_id', sl), jsonb_build_object('item_id', bg))) IS NULL);
+  BEGIN
+    PERFORM om_orders_save(t, NULL, NULL, jsonb_build_object('customer_id', acc, 'production_date', '2034-06-05', 'production_code', 'MORNING', 'department_event', 'ZZ GRP',
+              'lines', jsonb_build_array(jsonb_build_object('item_id', ipcs, 'quantity', 1, 'unit_price', 1, 'prep_options', jsonb_build_array(jsonb_build_object('item_id', sl), jsonb_build_object('item_id', cv))))));
+    e := false;
+  EXCEPTION WHEN OTHERS THEN e := SQLERRM LIKE 'Pick one Slicing option: Covered, Sliced%';
+  END;
+  INSERT INTO _t VALUES ('order save refuses two options of one group', e);
+  BEGIN
+    PERFORM om_standing_orders_save(t, acc, ARRAY['MON'], 'MORNING', jsonb_build_array(jsonb_build_object('item_id', ipcs, 'quantity', 1, 'prep_options', jsonb_build_array(jsonb_build_object('item_id', sl), jsonb_build_object('item_id', cv)))));
+    e := false;
+  EXCEPTION WHEN OTHERS THEN e := SQLERRM LIKE 'Pick one Slicing option%';
+  END;
+  INSERT INTO _t VALUES ('standing order save refuses two options of one group', e);
+
+  -- Always (is_required, 2026-12-05): added on save even when its unit doesn't fit the item (per BAG on a PCS item: $0)
+  RESET ROLE;
+  INSERT INTO fnd_item_prep_options (tenant_id, item_id, prep_item_id, is_default, is_required, sort_order) VALUES (t, ipcs, bg, true, true, 3);
+  SET LOCAL ROLE authenticated;
+  m := (om_orders_save(t, NULL, NULL, jsonb_build_object('customer_id', acc, 'production_date', '2034-06-05', 'production_code', 'MORNING', 'department_event', 'ZZ REQ',
+          'lines', jsonb_build_array(jsonb_build_object('item_id', ipcs, 'quantity', 3, 'unit_price', 1, 'prep_options', jsonb_build_array(jsonb_build_object('item_id', cv)))))))->>'order_id';
+  INSERT INTO _t VALUES ('order save adds the item''s Always option, at no fee when it doesn''t fit',
+    EXISTS (SELECT 1 FROM om_order_lines l WHERE l.order_id = m::bigint AND l.prep_options @> jsonb_build_array(jsonb_build_object('item_id', bg))
+                                             AND l.prep_options @> jsonb_build_array(jsonb_build_object('item_id', cv)) AND l.prep_fee = 0));
+  PERFORM om_standing_orders_save(t, acc, ARRAY['MON'], 'MORNING', jsonb_build_array(jsonb_build_object('item_id', ipcs, 'quantity', 1, 'prep_options', '[]'::jsonb)));
+  INSERT INTO _t VALUES ('standing order save adds the item''s Always option',
+    EXISTS (SELECT 1 FROM om_standing_orders so WHERE so.customer_id = acc AND so.item_id = ipcs
+                                                 AND so.prep_options @> jsonb_build_array(jsonb_build_object('item_id', bg))));
 END $$;
 
 RESET ROLE;
