@@ -3,7 +3,7 @@ import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { applyToDocument, htmlMode, SYSTEM_MODE_SCRIPT, themeCss } from '@/lib/theme/apply';
 import { CURATED_THEMES } from '@/lib/theme/catalog';
-import { contrast, hslTriplet } from '@/lib/theme/color';
+import { contrast, hslTriplet, mix } from '@/lib/theme/color';
 import { deriveSeeds, textContrast } from '@/lib/theme/derive';
 import {
   APPEARANCE_COOKIE, DEFAULT_MODE, cookieValue, readAppearance, readCookie, readLibrary, resolveAppearance, toLocal,
@@ -238,5 +238,16 @@ describe('section header colours (sidebar bands)', () => {
   });
   it('are kept when a theme is read back', () => {
     expect(readSeeds({ ...base, section: '#ABCDEF', 'section-text': '#123456' })).toMatchObject({ section: '#abcdef', 'section-text': '#123456' });
+  });
+});
+
+describe('header section background (title and entry rows)', () => {
+  const base = { 'surface-0': '#f7f5f2', 'surface-1': '#e9e4dc', 'text-primary': '#1f1a17' };
+  it('defaults to 20 % of the sidebar colour over the page', () => {
+    expect(deriveSeeds(base, false).tokens['--header']).toBe(mix(base['surface-0'], base['surface-1'], 0.2));
+  });
+  it('uses its own seed, and is kept when a theme is read back', () => {
+    expect(deriveSeeds({ ...base, header: '#eeeeee' }, false).tokens['--header']).toBe('#eeeeee');
+    expect(readSeeds({ ...base, header: '#ABCDEF' })).toMatchObject({ header: '#abcdef' });
   });
 });

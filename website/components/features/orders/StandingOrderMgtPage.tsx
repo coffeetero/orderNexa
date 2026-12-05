@@ -80,6 +80,8 @@ interface SOLine {
 interface StandingOrderMgtPageProps {
   tenants: { tenant_id: number; tenant_name: string }[];
   initialTenantId: number | null;
+  /** Day of the week to open at (MON…SUN), from ?dow=; Monday when missing or unknown. */
+  initialDow?: string;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -109,8 +111,9 @@ function todayIso(): string {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrderMgtPageProps) {
+export function StandingOrderMgtPage({ tenants, initialTenantId, initialDow }: StandingOrderMgtPageProps) {
   const tenantId = initialTenantId ?? tenants[0]?.tenant_id ?? null;
+  const startDow = DOW_OPTIONS.some((o) => o.value === initialDow) ? initialDow! : 'MON';
 
   // Data
   const [customers,        setCustomers]        = useState<Customer[]>([]);
@@ -121,10 +124,10 @@ export function StandingOrderMgtPage({ tenants, initialTenantId }: StandingOrder
   // Selectors
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [codeOptions,  setCodeOptions]  = useState(CODE_OPTIONS_FALLBACK);
-  const [selectedDow,  setSelectedDow]  = useState<string>('MON');
+  const [selectedDow,  setSelectedDow]  = useState<string>(startDow);
   const [selectedCode, setSelectedCode] = useState<string>('');
   // Pills: days to save to — always includes selectedDow
-  const [targetDows, setTargetDows] = useState<Set<string>>(new Set(['MON']));
+  const [targetDows, setTargetDows] = useState<Set<string>>(() => new Set([startDow]));
 
   // Grid lines
   const [lines,      setLines]      = useState<SOLine[]>([]);

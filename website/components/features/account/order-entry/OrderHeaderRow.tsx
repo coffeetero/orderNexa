@@ -185,7 +185,7 @@ export function OrderHeaderRow({
       : `${option.invoice_number ? `Inv ${option.invoice_number}   ` : ''}${formatMoney(option.amount)}`;
 
   return (
-    <div className="border-b border-border/60 bg-card px-3 py-2">
+    <div className="border-b border-border/60 bg-header-section px-3 py-2">
       {/* Single row: Customer + production slot (+ optional toolbar) */}
         <div className="flex flex-wrap items-end gap-2">
         {/* Customer */}

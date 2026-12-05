@@ -39,6 +39,7 @@ const SEED_INFO: Record<SeedKey, [string, string]> = {
   'surface-1': ['Sidebar', 'The sidebar and table headers'], 'surface-2': ['Cards', 'Cards, fields and dialogs'],
   'text-primary': ['Text', 'Main text'], 'text-secondary': ['Secondary text', 'Labels and second lines'], 'text-muted': ['Muted text', 'Hints, headers and times'],
   section: ['Section header', 'The band behind sidebar section headers'], 'section-text': ['Section header text', 'Sidebar section header text'],
+  header: ['Header section', 'Behind screen header areas: title, customer and item rows'],
 };
 const STRENGTH_INFO: Record<StrengthKey, [string, string]> = {
   highlight: ['Highlight', 'Selected rows in sidebars, grids and menus: mixed from the sidebar color toward the accent.'],
