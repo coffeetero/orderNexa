@@ -12,6 +12,13 @@ Living list of what makes OrderNexa worth buying and how to sell it. Mark each i
 - Unregistered senders are rejected and listed; staff can register the sender and import in one click.
 - Pitch: "Train your customers to email their orders. You approve them; nobody retypes anything."
 
+### Keyboard-first order entry: "/" commands (Built, 2026-12-03)
+- In Enter Orders, typing "/" in the Customer box opens a command list; Enter runs it. The clerk never leaves the keyboard.
+- Jump the production slot: /t, /tm, /y (today, tomorrow, yesterday), /mon … /sun, /1204 or /1204am, /+3 (days from the date shown).
+- Open an order by number: /o5360 (order), /i545617 (invoice), /po12345 (customer PO); /s searches existing orders; /clear starts over.
+- Client feedback (Alpine, 2026-12-05): the client loved it.
+- Pitch: "Phone in one hand, keyboard in the other: change the day, pull up an invoice or a PO without touching the mouse."
+
 ### Works through outages (Built for cloud; Planned for local failover)
 - The cloud runs in data centres with generators and direct connections to the internet backbone: the last thing to go down.
 - Regional power cut at the bakery: they can't bake, but staff can keep taking orders on an iPad over cellular or from home, scheduled for when the ovens are back. Emailed orders keep arriving and wait for approval.
