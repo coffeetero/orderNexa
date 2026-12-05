@@ -45,7 +45,7 @@ import type {
 } from '@/lib/types';
 import { OrderPickSheet } from './OrderPickSheet';
 import { CallUpPanel, type CallUpOrder, type CallUpRow } from './CallUpPanel';
-import { AccountsWithOrdersPanel, type AccountWithOrders } from '@/components/bps/AccountsWithOrdersPanel';
+import { AccountsWithOrdersPanel, type AccountOrder, type AccountWithOrders } from '@/components/bps/AccountsWithOrdersPanel';
 import { ImportsWaitingPanel } from './ImportsWaitingPanel';
 import { CopyOrderSheet, type CopyPick } from './CopyOrderSheet';
 import { CustomerCommandPopup, type CustomerCommand } from './CustomerCommands';
@@ -1190,6 +1190,22 @@ export function OrderEntryForm({
     [confirmLeave, customers, handleCustomerChange],
   );
 
+  // Orders For: double-clicking an order under an expanded account opens it (owner request 2026-12-05).
+  const handleAccountOrderOpen = useCallback(
+    (order: AccountOrder) => {
+      const open = () => {
+        suppressNextSlotLookupRef.current = true;
+        setField('order_id', order.order_id);
+        setField('order_number', order.order_number);
+        setField('order_ref', order.order_number);
+        void loadOrderById(order.order_id, { preserveSelectedCustomer: false });
+        setShouldFocusItemWhenReady(true);
+      };
+      if (confirmLeave(open)) open();
+    },
+    [confirmLeave, loadOrderById, setField],
+  );
+
   const handleOrderPickNew = useCallback(() => {
     setOrderPickOpen(false);
     setField('order_id', undefined);
@@ -1452,16 +1468,9 @@ export function OrderEntryForm({
 
   return (
     <div className="flex h-full bg-background overflow-hidden">
-      {/* Orders For the Production Date, imports waiting approval, then the day's Call Up List, in the docked sidebar */}
+      {/* Imports waiting approval, the day's Call Up List, then Orders For the Production Date, in the docked sidebar */}
       {sidebarSlot && tenantId && createPortal(
         <>
-          <AccountsWithOrdersPanel
-            tenantId={tenantId}
-            date={draft.production_date}
-            selectedId={draft.customer_id}
-            refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
-            onOpen={handleAccountOpen}
-          />
           <ImportsWaitingPanel
             tenantId={tenantId}
             refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
@@ -1474,12 +1483,22 @@ export function OrderEntryForm({
             codeLabel={(code) => productionCodes.find((c) => c.value === code)?.label ?? code}
             onOpen={handleCallUpOpen}
           />
+          <AccountsWithOrdersPanel
+            tenantId={tenantId}
+            date={draft.production_date}
+            selectedId={draft.customer_id}
+            refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
+            onOpen={handleAccountOpen}
+            selectedOrderId={draft.order_id}
+            onOrderOpen={handleAccountOrderOpen}
+            small
+          />
         </>,
         sidebarSlot,
       )}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* ── Title bar ─────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between px-3 py-2 border-b border-border/60 bg-card shrink-0">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-border/60 bg-header-section shrink-0">
           <div>
             <h2 className="text-title font-semibold text-foreground">
               {mode === 'edit'

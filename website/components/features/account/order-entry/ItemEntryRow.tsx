@@ -111,7 +111,7 @@ export function ItemEntryRow({
   );
 
   return (
-    <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5 px-3 py-2 border-b border-border/60 bg-muted/20">
+    <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5 px-3 py-2 border-b border-border/60 bg-header-section">
       {/* Item Search */}
       <div className="flex min-h-0 flex-[1.2_1_173px] min-w-[130px] flex-col gap-1">
         <Label htmlFor="item-search" className={CONTROL_LABEL}>

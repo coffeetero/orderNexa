@@ -57,6 +57,7 @@ const config: Config = {
           DEFAULT: 'hsl(var(--accent))',
           foreground: 'hsl(var(--accent-foreground))',
         },
+        'header-section': 'hsl(var(--header-section))', // a screen's title and entry rows (theme seed 'header')
         section: { // sidebar section header band (theme seeds 'section' / 'section-text')
           DEFAULT: 'hsl(var(--section))',
           foreground: 'hsl(var(--section-foreground))',
