@@ -322,3 +322,4 @@
 2026-12-05 19:25:10Z  2ceb4dd  OK      database/functions/om_standing_orders_post.sql
 2026-12-05 19:25:12Z  2ceb4dd  OK      database/functions/om_orders_move.sql
 2026-12-05 19:25:13Z  2ceb4dd  OK      database/functions/om_accounts_with_orders_get.sql
+2026-12-05 22:30:02Z  88b2bcb  OK      database/migration/review_hardening_2026_12_05.sql

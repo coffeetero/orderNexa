@@ -10,7 +10,7 @@
 --    (fnd_link_email_get stays open to anon on purpose: the Choose your password page runs before sign-in.)
 --
 -- Run as a role that owns the functions (locally: supabase_admin; the dry run as postgres only gave warnings).
--- Applied to local on 2026-12-05: anon keeps only fnd_link_email_get, authenticated loses nothing.
+-- Applied to local and UAT on 2026-12-05: anon keeps only fnd_link_email_get, authenticated loses nothing.
 -- ============================================================
 
 ALTER FUNCTION bps.fn_audit_log() SET search_path TO 'bps', 'public';
