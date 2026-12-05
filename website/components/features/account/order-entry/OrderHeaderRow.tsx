@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { EntityComboBox } from '@/components/bps/EntityComboBox';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Copy, Search } from 'lucide-react';
+import { CalendarArrowUp, Copy, Search } from 'lucide-react';
 import { HoverTip } from '@/components/bps/HoverTip';
 import {
   Select,
@@ -66,6 +66,9 @@ interface OrderHeaderRowProps {
   /** Copy order (needs a customer and an order to copy into). */
   onCopyOrder: () => void;
   copyDisabled: boolean;
+  /** Move order to another production date and time (saved orders only). */
+  onMoveOrder: () => void;
+  moveDisabled: boolean;
   onDepartmentEventInputChange: (value: string) => void;
   onDepartmentEventSelect: (option: DepartmentEventOption | null) => void;
   onDepartmentEventCommit: (value: string) => void;
@@ -121,6 +124,8 @@ export function OrderHeaderRow({
   onSearchExistingOrders,
   onCopyOrder,
   copyDisabled,
+  onMoveOrder,
+  moveDisabled,
   onDepartmentEventInputChange,
   onDepartmentEventSelect,
   onDepartmentEventCommit,
@@ -180,7 +185,7 @@ export function OrderHeaderRow({
       : `${option.invoice_number ? `Inv ${option.invoice_number}   ` : ''}${formatMoney(option.amount)}`;
 
   return (
-    <div className="border-b border-border/60 bg-card px-3 py-2">
+    <div className="border-b border-border/60 bg-header-section px-3 py-2">
       {/* Single row: Customer + production slot (+ optional toolbar) */}
         <div className="flex flex-wrap items-end gap-2">
         {/* Customer */}
@@ -344,6 +349,19 @@ export function OrderHeaderRow({
             aria-label="Copy a previous order"
           >
             <Copy className="h-4 w-4" />
+          </Button>
+        </HoverTip>
+        <HoverTip label={moveDisabled ? 'Move this order to another production date or time (save the order first)' : 'Move this order to another production date or time'}>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="mb-0 h-9 w-9 shrink-0"
+            onClick={onMoveOrder}
+            disabled={moveDisabled}
+            aria-label="Move this order to another date or time"
+          >
+            <CalendarArrowUp className="h-4 w-4" />
           </Button>
         </HoverTip>
 

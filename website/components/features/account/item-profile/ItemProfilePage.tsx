@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Plus, ChevronDown, ExternalLink, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { LookupListDrawer } from '@/components/features/admin/LookupListEditor';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -42,11 +42,13 @@ interface ItemProfile {
   box_capacity_optimal: number | null;
   sales_terms_apply: boolean;
   is_active: boolean;
-  is_compound: boolean;
+  item_type: ItemType;
   allowed_prep_options: string[];
   default_prep_options: string[];
+  required_prep_options: string[];
   dough_type: string | null;
   shape: string | null;
+  prep_group: string;
   packing: string | null;
   machine_setting: string | null;
   sheeter_setting: string | null;
@@ -94,11 +96,13 @@ const EMPTY_ITEM: Omit<ItemProfileWithSpec, 'tenant_id'> = {
   box_capacity_optimal: null,
   sales_terms_apply: true,
   is_active: true,
-  is_compound: false,
+  item_type: 'BAKED',
   allowed_prep_options: [],
   default_prep_options: [],
+  required_prep_options: [],
   dough_type: '',
   shape: '',
+  prep_group: '',
   packing: '',
   machine_setting: '',
   sheeter_setting: '',
@@ -122,6 +126,19 @@ const EMPTY_ITEM: Omit<ItemProfileWithSpec, 'tenant_id'> = {
 };
 const EMPTY_SPEC_INFO: SpecInfo = { has_image: false, image_updated_at: null, nutrition_status: null };
 const numOrNull = (v: unknown) => (v == null ? null : Number(v));
+
+type ItemType = 'BAKED' | 'COMPOUND' | 'PREP';
+const ITEM_TYPES: { value: ItemType; label: string }[] = [
+  { value: 'BAKED', label: 'Baked item' },
+  { value: 'COMPOUND', label: 'Compound' },
+  { value: 'PREP', label: 'Prep Option' },
+];
+// Item Type decides which tabs show (owner decision 2026-12-05)
+const TABS_BY_TYPE: Record<ItemType, string[]> = {
+  BAKED: ['profile', 'details', 'prep', 'nutrition', 'pricebooks', 'notes'],
+  COMPOUND: ['profile', 'components', 'nutrition', 'pricebooks', 'notes'],  // prep options go on Compound Items later
+  PREP: ['profile', 'pricebooks', 'notes'],
+};
 
 function emptyDraft(tenantId: number): ItemProfileWithSpec {
   return { ...EMPTY_ITEM, tenant_id: tenantId };
@@ -152,11 +169,13 @@ function normalizeItem(raw: Record<string, unknown>, tenantId: number): ItemProf
     box_capacity_optimal: raw.box_capacity_optimal == null ? null : Number(raw.box_capacity_optimal),
     sales_terms_apply: raw.sales_terms_apply !== false,
     is_active: raw.is_active !== false,
-    is_compound: raw.is_compound === true,
+    item_type: raw.item_type === 'COMPOUND' || raw.item_type === 'PREP' ? raw.item_type : 'BAKED',
     allowed_prep_options: normalizePrepCodes(raw.allowed_prep_options),
     default_prep_options: normalizePrepCodes(raw.default_prep_options),
+    required_prep_options: normalizePrepCodes(raw.required_prep_options),
     dough_type: raw.dough_type == null ? '' : String(raw.dough_type),
     shape: raw.shape == null ? '' : String(raw.shape),
+    prep_group: raw.prep_group == null ? '' : String(raw.prep_group),
     packing: raw.packing == null ? '' : String(raw.packing),
     machine_setting: raw.machine_setting == null ? '' : String(raw.machine_setting),
     sheeter_setting: raw.sheeter_setting == null ? '' : String(raw.sheeter_setting),
@@ -184,87 +203,80 @@ function normalizeItem(raw: Record<string, unknown>, tenantId: number): ItemProf
 const TAB_TRIGGER =
   'relative z-0 -mb-px rounded-b-none rounded-t-lg border border-muted bg-muted/70 px-4 py-1.5 data-[state=active]:z-10 data-[state=active]:translate-y-[1px] data-[state=active]:border-border/60 data-[state=active]:border-b-transparent data-[state=active]:bg-card';
 
-function PrepOptionsDropdown({
-  idBase,
-  allowedOptions,
-  selectedOptions,
-  onChange,
-  disabled = false,
-}: {
-  idBase: string;
-  allowedOptions: PrepOption[];
-  selectedOptions: string[];
-  onChange: (next: string[]) => void;
-  disabled?: boolean;
-}) {
-  const selectedValues = new Set(selectedOptions);
-  const summary = selectedOptions.length > 0
-    ? allowedOptions
-        .filter((opt) => selectedValues.has(opt.value))
-        .map((opt) => opt.label)
-        .join(', ')
-    : 'None';
+type PrepChoice = '' | 'OPTIONAL' | 'DEFAULT' | 'ALWAYS';
+const PREP_CHOICES: { value: PrepChoice; label: string }[] = [
+  { value: '', label: 'Not offered' },
+  { value: 'OPTIONAL', label: 'Optional' },
+  { value: 'DEFAULT', label: 'Default' },
+  { value: 'ALWAYS', label: 'Always' },
+];
 
-  const toggleOption = (optionValue: string, checked: boolean) => {
-    if (checked) {
-      onChange([...selectedOptions, optionValue]);
-    } else {
-      onChange(selectedOptions.filter((v) => v !== optionValue));
-    }
+/** One row per prep option: Not offered / Optional (customer may pick) / Default (pre-ticked) / Always (always on). */
+function PrepOptionsGrid({
+  options, groups, allowed, defaults, required, disabled, onChange,
+}: {
+  options: (PrepOption & { group?: string | null })[];
+  groups: PrepOption[];
+  allowed: string[];
+  defaults: string[];
+  required: string[];
+  disabled: boolean;
+  onChange: (allowed: string[], defaults: string[], required: string[]) => void;
+}) {
+  const choiceOf = (id: string): PrepChoice =>
+    required.includes(id) ? 'ALWAYS' : defaults.includes(id) ? 'DEFAULT' : allowed.includes(id) ? 'OPTIONAL' : '';
+  const setChoice = (id: string, choice: PrepChoice) => {
+    // keep the saved order: rows already offered stay in place, a newly offered one goes last
+    const nextAllowed = choice === '' ? allowed.filter((v) => v !== id) : allowed.includes(id) ? allowed : [...allowed, id];
+    // one Default or Always per prep group: picking one turns the group's other Default / Always back to Optional
+    const group = options.find((o) => o.value === id)?.group;
+    const sameGroup = new Set(group ? options.filter((o) => o.group === group && o.value !== id).map((o) => o.value) : []);
+    const without = (list: string[]) => list.filter((v) => v !== id && !(choice === 'DEFAULT' || choice === 'ALWAYS' ? sameGroup.has(v) : false));
+    onChange(
+      nextAllowed,
+      choice === 'DEFAULT' ? [...without(defaults), id] : without(defaults),
+      choice === 'ALWAYS' ? [...without(required), id] : without(required),
+    );
   };
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          disabled={disabled}
-          className={cn(
-            'flex w-full items-center justify-between gap-2 rounded border border-input bg-background px-3 py-2',
-            'text-left text-nav text-foreground shadow-sm transition-colors hover:bg-muted/40',
-            'focus:outline-none focus:ring-1 focus:ring-primary',
-            disabled && 'cursor-not-allowed opacity-50',
+    <div className="max-w-xl overflow-x-auto rounded-md border">
+      <table className="w-full text-data">
+        <thead className="bg-muted/50 text-data leading-4">
+          <tr><th className="px-3 py-2 text-left">Prep Option</th><th className="w-32 px-3 py-2">Group</th><th className="w-40 px-3 py-2">Choice</th></tr>
+        </thead>
+        <tbody>
+          {options.map((o) => (
+            <tr key={o.value} className="border-t hover:bg-muted/40">
+              <td className="px-3">{o.label}</td>
+              <td className="px-3 text-center">{groups.find((g) => g.value === o.group)?.label ?? o.group ?? ''}</td>
+              <td className="px-3 py-0.5">
+                <select
+                  value={choiceOf(o.value)}
+                  disabled={disabled}
+                  aria-label={`Choice for ${o.label}`}
+                  onChange={(e) => setChoice(o.value, e.target.value as PrepChoice)}
+                  className="h-7 w-full rounded border border-input bg-background px-2 text-data text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                >
+                  {PREP_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </select>
+              </td>
+            </tr>
+          ))}
+          {options.length === 0 && (
+            <tr><td colSpan={3} className="px-3 py-4 text-muted-foreground">No prep options yet. Add items with Item Type Prep Option.</td></tr>
           )}
-          title={summary}
-        >
-          <span className="min-w-0 truncate">{summary}</span>
-          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 p-2">
-        <div className="space-y-1">
-          {allowedOptions.length === 0 ? (
-            <div className="px-2 py-1.5 text-nav text-muted-foreground">
-              No prep options available
-            </div>
-          ) : (
-            allowedOptions.map((option) => (
-              <div
-                key={option.value}
-                className="flex items-center gap-2 rounded px-2 py-1.5 text-nav hover:bg-muted/50"
-              >
-                <Checkbox
-                  id={`${idBase}-${option.value}`}
-                  checked={selectedValues.has(option.value)}
-                  onCheckedChange={(checked) => toggleOption(option.value, Boolean(checked))}
-                  className="h-4 w-4"
-                  aria-label={option.label}
-                />
-                <label htmlFor={`${idBase}-${option.value}`} className="min-w-0 truncate cursor-pointer">
-                  {option.label}
-                </label>
-              </div>
-            ))
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
 export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
   const [items, setItems] = useState<SlimItem[]>([]);
-  const [prepValues, setPrepValues] = useState<(PrepOption & { is_default?: boolean })[]>([]);
+  const [prepValues, setPrepValues] = useState<(PrepOption & { is_default?: boolean; group?: string | null })[]>([]);
+  const [prepGroups, setPrepGroups] = useState<PrepOption[]>([]);
+  const [prepGroupsOpen, setPrepGroupsOpen] = useState(false);   // Prep Options Group drawer
   const [categories, setCategories] = useState<PrepOption[]>([]);
   const [doughTypes, setDoughTypes] = useState<PrepOption[]>([]);
   const [shapes, setShapes] = useState<PrepOption[]>([]);
@@ -279,7 +291,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
   const [isPricebooksDirty, setIsPricebooksDirty] = useState(false);
   const [isComponentsDirty, setIsComponentsDirty] = useState(false);
   const [tab, setTab] = useState('profile');
-  const [confirmUncompound, setConfirmUncompound] = useState(false);
+  const [pendingType, setPendingType] = useState<ItemType | null>(null);  // leaving Compound while it has components
   const [isLoading, setIsLoading] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -307,11 +319,12 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
       const response = await fetch(`/api/items/profile?tenant_id=${tenantId}&inactive_only=false`);
       const json = (await response.json()) as {
         data?: SlimItem[];
-        prepValues?: (PrepOption & { is_default?: boolean })[];
+        prepValues?: (PrepOption & { is_default?: boolean; group?: string | null })[];
         categories?: PrepOption[];
         doughTypes?: PrepOption[];
         shapes?: PrepOption[];
         packings?: PrepOption[];
+        prepGroups?: PrepOption[];
         boxes?: { box_id: number; box_name: string; box_code: string | null; is_active: boolean }[];
         units?: PrepOption[];
         weightUnits?: PrepOption[];
@@ -327,6 +340,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
       setDoughTypes(Array.isArray(json.doughTypes) ? json.doughTypes : []);
       setShapes(Array.isArray(json.shapes) ? json.shapes : []);
       setPackings(Array.isArray(json.packings) ? json.packings : []);
+      setPrepGroups(Array.isArray(json.prepGroups) ? json.prepGroups : []);
       setBoxes(Array.isArray(json.boxes) ? json.boxes : []);
       setUnits(Array.isArray(json.units) ? json.units : []);
       setWeightUnits(Array.isArray(json.weightUnits) ? json.weightUnits : []);
@@ -393,8 +407,6 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
   );
   const isAnythingDirty = isProfileDirty || isPricebooksDirty || isComponentsDirty;
 
-  // The Components tab only exists for compound items; leave it if the flag is turned off.
-  useEffect(() => { if (tab === 'components' && !draft.is_compound) setTab('profile'); }, [tab, draft.is_compound]);
 
   // Sidebar / breadcrumb integration: the open item, unsaved-changes guard, and ?item=ID deep links.
   const navLabel = [originalDraft.item_number, originalDraft.item_name].filter(Boolean).join(' · ');
@@ -409,6 +421,13 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
     setIsCreatingNew(false);
     void loadItemDetail(id);
   });
+
+  const isCompound = draft.item_type === 'COMPOUND';
+  const showsTab = (t: string) => TABS_BY_TYPE[draft.item_type].includes(t);
+  const changeItemType = (next: ItemType) => {
+    if (isCompound && next !== 'COMPOUND' && (componentsRef.current?.count() ?? 0) > 0) { setPendingType(next); return; }
+    set('item_type', next);
+  };
 
   const set = <K extends keyof ItemProfileWithSpec>(field: K, value: ItemProfileWithSpec[K]) =>
     setDraft((prev) => ({ ...prev, [field]: value }));
@@ -463,14 +482,14 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
     setIsSaving(true);
     try {
       // A saved compound item must keep at least one component (a brand-new one gets its components after its first save).
-      if (draft.is_compound && selectedItemId !== null && (componentsRef.current?.count() ?? 0) === 0) {
-        toast.error('A compound item needs at least one component. Add components on the Compound Items tab, or turn Compound item off.');
+      if (isCompound && selectedItemId !== null && (componentsRef.current?.count() ?? 0) === 0) {
+        toast.error('A compound item needs at least one component. Add components on the Compound Items tab, or change its Item Type.');
         setTab('components');
         return;
       }
 
-      // ── 0. Turning Compound off: the components must go first ─────────
-      if (!draft.is_compound && isComponentsDirty) {
+      // ── 0. Leaving Compound: the components must go first ─────────────
+      if (!isCompound && isComponentsDirty) {
         const ok = await componentsRef.current?.save();
         if (!ok) return;
       }
@@ -505,7 +524,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
       }
 
       // ── 3. Save components (if dirty) ─────────────────────────────────
-      if (isComponentsDirty && draft.is_compound) {
+      if (isComponentsDirty && isCompound) {
         const ok = await componentsRef.current?.save();
         if (!ok) {
           if (isProfileDirty) toast.error('Profile saved, but components could not be saved.', { duration: Infinity });
@@ -513,7 +532,7 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
         }
       }
 
-      if (draft.is_compound && selectedItemId === null) {
+      if (isCompound && selectedItemId === null) {
         setTab('components');
         toast.success('Saved. Add its components on this tab.');
       } else {
@@ -523,6 +542,29 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
       setIsSaving(false);
     }
   };
+
+  // Box and Qty / Box show on Details (baked) and on Compound Items (compound)
+  const boxField = (
+                        <div className="space-y-1">
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Box</Label>
+                          <Select disabled={isFormDisabled} value={draft.box_id == null ? '__none' : String(draft.box_id)}
+                            onValueChange={(v) => set('box_id', v === '__none' ? null : Number(v))}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__none">None</SelectItem>
+                              {boxes.filter((b) => b.is_active || b.box_id === draft.box_id).map((b) => (
+                                <SelectItem key={b.box_id} value={String(b.box_id)}>{b.box_name}{b.is_active ? '' : ' (inactive)'}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+  );
+  const qtyPerBoxField = (
+                        <div className="space-y-1">
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Qty / Box</Label>
+                          <Input disabled={isFormDisabled} type="number" value={draft.box_qty_per_box ?? ''} onChange={(e) => set('box_qty_per_box', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
+                        </div>
+  );
 
   if (!tenantId) {
     return <div className="p-4 text-nav text-muted-foreground">Company context is unavailable.</div>;
@@ -629,13 +671,15 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
           </CardContent></Card>
           </>
         ) : (
-        <Tabs value={tab} onValueChange={setTab} className="space-y-0">
+        <Tabs value={showsTab(tab) ? tab : 'profile'} onValueChange={setTab} className="space-y-0">
           <div className="sticky top-0 z-10 flex items-end gap-2 bg-background pt-1">
           {listToggle}
           <TabsList className="relative z-0 h-auto w-fit justify-start gap-0.5 rounded-none bg-transparent p-0">
             <TabsTrigger value="profile" className={TAB_TRIGGER}>Profile</TabsTrigger>
-            <TabsTrigger value="details" className={TAB_TRIGGER}>Details</TabsTrigger>
-            <TabsTrigger value="components" disabled={!draft.is_compound} className={TAB_TRIGGER}>Compound Items</TabsTrigger>
+            {showsTab('details') && <TabsTrigger value="details" className={TAB_TRIGGER}>Details</TabsTrigger>}
+            {showsTab('prep') && <TabsTrigger value="prep" className={TAB_TRIGGER}>Prep Options</TabsTrigger>}
+            {showsTab('components') && <TabsTrigger value="components" className={TAB_TRIGGER}>Compound Items</TabsTrigger>}
+            {showsTab('nutrition') && <TabsTrigger value="nutrition" className={TAB_TRIGGER}>Nutrition Facts</TabsTrigger>}
             <TabsTrigger value="pricebooks" className={TAB_TRIGGER}>Pricebooks</TabsTrigger>
             <TabsTrigger value="notes" className={TAB_TRIGGER}>Notes</TabsTrigger>
           </TabsList>
@@ -676,22 +720,55 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                         />
                         Active
                       </label>
-                      <label className="flex items-center gap-2 text-nav cursor-pointer select-none">
-                        <Checkbox
-                          disabled={isFormDisabled}
-                          checked={draft.is_compound}
-                          onCheckedChange={(v) => {
-                            if (v !== true && (componentsRef.current?.count() ?? 0) > 0) { setConfirmUncompound(true); return; }
-                            set('is_compound', v === true);
-                          }}
-                        />
-                        Compound item
-                      </label>
                     </div>
                   </div>
                 </fieldset>
 
                 {/* Classification */}
+                <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
+                  <legend className="m-0 px-1 text-data leading-4 font-semibold text-muted-foreground">Classification</legend>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 -mt-2">
+                    <div className="space-y-1">
+                      <Label className="text-data leading-4 font-semibold text-muted-foreground">Item Type</Label>
+                      <Select disabled={isFormDisabled} value={draft.item_type} onValueChange={(v) => changeItemType(v as ItemType)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{ITEM_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    {draft.item_type === 'PREP' && (
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-1">
+                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Prep Group</Label>
+                          <button type="button" onClick={() => setPrepGroupsOpen(true)} title="Set up prep groups" aria-label="Set up prep groups"
+                            className="text-muted-foreground hover:text-foreground"><ExternalLink className="h-3 w-3" /></button>
+                        </div>
+                        <Select disabled={isFormDisabled} value={draft.prep_group || '__none'} onValueChange={(v) => set('prep_group', v === '__none' ? '' : v)}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none">None</SelectItem>
+                            {prepGroups.map((g) => <SelectItem key={g.value} value={g.value}>{g.label}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                    <div className="space-y-1">
+                      <Label className="text-data leading-4 font-semibold text-muted-foreground">Unit of Sale</Label>
+                      <Select disabled={isFormDisabled} value={draft.unit_of_sale || 'PCS'} onValueChange={(v) => set('unit_of_sale', v)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{(units.length ? units : [{ value: 'PCS', label: 'Pcs' }]).map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </fieldset>
+
+                </div>
+                </div>
+              </TabsContent>
+
+              {/* ── Details Tab ─────────────────────────────────────── */}
+              <TabsContent value="details" className="space-y-9">
+
+                {/* Classification (moved from Profile 2026-12-05: baked items only) */}
                 <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
                   <legend className="m-0 px-1 text-data leading-4 font-semibold text-muted-foreground">Classification</legend>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 -mt-2">
@@ -716,22 +793,8 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                         <SelectContent>{shapes.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-1">
-                      <Label className="text-data leading-4 font-semibold text-muted-foreground">Unit of Sale</Label>
-                      <Select disabled={isFormDisabled} value={draft.unit_of_sale || 'PCS'} onValueChange={(v) => set('unit_of_sale', v)}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>{(units.length ? units : [{ value: 'PCS', label: 'Pcs' }]).map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
-                      </Select>
-                    </div>
                   </div>
                 </fieldset>
-
-                </div>
-                </div>
-              </TabsContent>
-
-              {/* ── Details Tab ─────────────────────────────────────── */}
-              <TabsContent value="details" className="space-y-9">
 
                 {/* Production Details: Preparation, Dimensions and Production in one section that folds (owner request 2026-12-01) */}
                 <section className="rounded-lg border border-border/60 bg-muted/20">
@@ -743,33 +806,9 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                   {prodDetailsOpen && (
                   <div className="space-y-5 px-4 pb-4">
                     <div>
-                      <h4 className="mb-2 text-data leading-4 font-semibold text-muted-foreground">Preparation</h4>
+                      <h4 className="mb-2 text-data leading-4 font-semibold text-muted-foreground">Sales</h4>
                       <div className="grid gap-4 sm:grid-cols-3">
-                        <div className="space-y-1">
-                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Allowed Prep Options</Label>
-                          <PrepOptionsDropdown
-                            idBase="prep-allowed"
-                            allowedOptions={prepValues}
-                            selectedOptions={draft.allowed_prep_options}
-                            onChange={(codes) => {
-                              set('allowed_prep_options', codes);
-                              const filtered = draft.default_prep_options.filter((code) => codes.includes(code));
-                              set('default_prep_options', filtered);
-                            }}
-                            disabled={isFormDisabled}
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Default Prep Options</Label>
-                          <PrepOptionsDropdown
-                            idBase="prep-default"
-                            allowedOptions={prepValues.filter((opt) => draft.allowed_prep_options.includes(opt.value))}
-                            selectedOptions={draft.default_prep_options}
-                            onChange={(codes) => set('default_prep_options', codes)}
-                            disabled={isFormDisabled}
-                          />
-                        </div>
-                        <div className="flex items-center gap-2 pt-6">
+                        <div className="flex items-center gap-2">
                           <Checkbox id="sales-terms" disabled={isFormDisabled} checked={draft.sales_terms_apply} onCheckedChange={(v) => set('sales_terms_apply', Boolean(v))} />
                           <label htmlFor="sales-terms" className="text-nav cursor-pointer">Eligible for discount</label>
                         </div>
@@ -792,23 +831,8 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                             </SelectContent>
                           </Select>
                         </div>
-                        <div className="space-y-1">
-                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Box</Label>
-                          <Select disabled={isFormDisabled} value={draft.box_id == null ? '__none' : String(draft.box_id)}
-                            onValueChange={(v) => set('box_id', v === '__none' ? null : Number(v))}>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="__none">None</SelectItem>
-                              {boxes.filter((b) => b.is_active || b.box_id === draft.box_id).map((b) => (
-                                <SelectItem key={b.box_id} value={String(b.box_id)}>{b.box_name}{b.is_active ? '' : ' (inactive)'}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-data leading-4 font-semibold text-muted-foreground">Qty / Box</Label>
-                          <Input disabled={isFormDisabled} type="number" value={draft.box_qty_per_box ?? ''} onChange={(e) => set('box_qty_per_box', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
-                        </div>
+                        {boxField}
+                        {qtyPerBoxField}
                         <div className="space-y-1">
                           <Label className="text-data leading-4 font-semibold text-muted-foreground">Box Wt. Cap.</Label>
                           <Input disabled={isFormDisabled} type="number" value={draft.box_capacity_weight ?? ''} onChange={(e) => set('box_capacity_weight', e.target.value === '' ? null : Number(e.target.value))} placeholder="0" />
@@ -855,10 +879,8 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                   )}
                 </section>
 
-                {/* Nutrition Label (read-only, 2026-12-01) left of the Specification Sheet (2026-11-30) */}
+                {/* Specification Sheet (2026-11-30) */}
                 {tenantId && (
-                  <div className="grid items-start gap-4 lg:grid-cols-[auto_minmax(0,1fr)]">
-                  <ItemNutritionPanel tenantId={tenantId} itemId={isCreatingNew ? null : draft.item_id} />
                   <ItemSpecSheetSection
                     tenantId={tenantId}
                     itemId={isCreatingNew ? null : draft.item_id}
@@ -870,13 +892,51 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
                     disabled={isFormDisabled}
                     dirty={isAnythingDirty}
                   />
-                  </div>
                 )}
 
               </TabsContent>
 
+              {/* ── Prep Options Tab (owner request 2026-12-05): every prep option and its Choice for this item ── */}
+              <TabsContent value="prep">
+                <PrepOptionsGrid
+                  options={prepValues}
+                  groups={prepGroups}
+                  allowed={draft.allowed_prep_options}
+                  defaults={draft.default_prep_options}
+                  required={draft.required_prep_options}
+                  disabled={isFormDisabled}
+                  onChange={(allowed, defaults, required) => setDraft((d) => ({
+                    ...d, allowed_prep_options: allowed, default_prep_options: defaults, required_prep_options: required,
+                  }))}
+                />
+              </TabsContent>
+
+              {/* ── Nutrition Facts Tab (own tab 2026-12-05; read-only, edited in Nutrition Labels) ── */}
+              <TabsContent value="nutrition">
+                {tenantId && <ItemNutritionPanel tenantId={tenantId} itemId={isCreatingNew ? null : draft.item_id} />}
+              </TabsContent>
+
               {/* ── Components Tab ──────────────────────────────────── */}
-              <TabsContent value="components" forceMount className="data-[state=inactive]:hidden">
+              <TabsContent value="components" forceMount className="data-[state=inactive]:hidden space-y-4">
+                {/* the fields a compound item needs from Details, which compound items don't have (2026-12-05) */}
+                <fieldset className="rounded-lg border border-border/60 bg-muted/20 p-4">
+                  <legend className="m-0 px-1 text-data leading-4 font-semibold text-muted-foreground">Compound Item</legend>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 -mt-2">
+                    <div className="space-y-1">
+                      <Label className="text-data leading-4 font-semibold text-muted-foreground">Category *</Label>
+                      <Select disabled={isFormDisabled} value={draft.category || ''} onValueChange={(v) => set('category', v)}>
+                        <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
+                        <SelectContent>{categories.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    {boxField}
+                    {qtyPerBoxField}
+                    <div className="flex items-end gap-2 pb-2">
+                      <Checkbox id="sales-terms-compound" disabled={isFormDisabled} checked={draft.sales_terms_apply} onCheckedChange={(v) => set('sales_terms_apply', Boolean(v))} />
+                      <label htmlFor="sales-terms-compound" className="text-nav cursor-pointer">Eligible for discount</label>
+                    </div>
+                  </div>
+                </fieldset>
                 <ItemComponentsTab
                   ref={componentsRef}
                   tenantId={tenantId}
@@ -908,18 +968,23 @@ export function ItemProfilePage({ tenantId }: ItemProfilePageProps) {
         )}
         </div>
 
-        <AlertDialog open={confirmUncompound} onOpenChange={setConfirmUncompound}>
+        {tenantId && (
+          <LookupListDrawer tenantId={tenantId} code="ITEMPREPGROUP" open={prepGroupsOpen} onOpenChange={setPrepGroupsOpen}
+            onSaved={() => void loadItems()} />
+        )}
+
+        <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null); }}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Remove the components first</AlertDialogTitle>
               <AlertDialogDescription>
-                This item has {componentsRef.current?.count() ?? 0} component(s). A compound item can&apos;t be turned off while it has components.
-                Remove them and turn Compound item off? Nothing is deleted until you Save.
+                This item has {componentsRef.current?.count() ?? 0} component(s). A compound item can&apos;t change its Item Type while it has components.
+                Remove them and change the Item Type? Nothing is deleted until you Save.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Keep compound</AlertDialogCancel>
-              <AlertDialogAction onClick={() => { componentsRef.current?.clear(); set('is_compound', false); }}>Remove components</AlertDialogAction>
+              <AlertDialogAction onClick={() => { componentsRef.current?.clear(); if (pendingType) set('item_type', pendingType); setPendingType(null); }}>Remove components</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

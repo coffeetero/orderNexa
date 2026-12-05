@@ -19,13 +19,14 @@ LANGUAGE sql IMMUTABLE SET search_path = bps, public AS $$
     ('ITEMDOUGH',       'USED',     false, 'Item Management (Dough). The Baker''s Report groups items by dough in this order.', 'items'),
     ('ITEMSHAPE',       'USED',     false, 'Item Management (Shape). The Baker''s Report lists shapes under each dough.', 'items'),
     ('ITEMPACKING',     'USED',     false, 'Item Management (Packing), packing lists.', 'items'),
+    ('ITEMPREPGROUP',   'USED',     false, 'Item Management (Prep Group on prep option items). Options in the same group exclude each other.', 'items'),
     ('CUSTOMERSEGMENT', 'USED',     false, 'Customer Management (Segment), the Dashboard''s sales by segment.', 'customers'),
     ('BLNGTYPE',        'USED',     false, 'Customer Management › Profile (Billing Type), customer import and export.', 'customers'),
     ('BLNGPRD',         'USED',     false, 'Customer Management › Profile (Billing Period), customer import and export.', 'customers')
   ) v(code, kind, multi, used_on, used_unit) WHERE v.code = upper(p_code)
   UNION ALL
   SELECT 'NOT_USED', false, 'Not used yet.', NULL::text
-   WHERE upper(p_code) NOT IN ('ITEMDOUGH','ITEMSHAPE','ITEMPACKING','CUSTOMERSEGMENT','BLNGTYPE','BLNGPRD')
+   WHERE upper(p_code) NOT IN ('ITEMDOUGH','ITEMSHAPE','ITEMPACKING','ITEMPREPGROUP','CUSTOMERSEGMENT','BLNGTYPE','BLNGPRD')
 $$;
 
 -- SECURITY DEFINER: counts items and customers for any user who may read the lists (tenant checked).
@@ -39,6 +40,7 @@ BEGIN
       WHEN 'ITEMDOUGH'    THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.dough_type) = upper(v.value))
       WHEN 'ITEMSHAPE'    THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.shape) = upper(v.value))
       WHEN 'ITEMPACKING'  THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.packing) = upper(v.value))
+      WHEN 'ITEMPREPGROUP' THEN (SELECT count(*) FROM fnd_items i WHERE i.tenant_id = p_tenant_id AND i.is_active AND upper(i.prep_group) = upper(v.value))
       WHEN 'CUSTOMERSEGMENT' THEN (SELECT count(*) FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.is_active AND c.segment_code = v.value)
       WHEN 'BLNGTYPE'     THEN (SELECT count(*) FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.is_active AND upper(c.billing_type) = upper(v.value))
       WHEN 'BLNGPRD'      THEN (SELECT count(*) FROM fnd_customers c WHERE c.tenant_id = p_tenant_id AND c.is_active AND upper(c.billing_period) = upper(v.value))

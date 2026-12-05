@@ -13,14 +13,14 @@ GRANT ALL ON _t TO PUBLIC;
 DO $$
 DECLARE d boolean; cat bigint;
 BEGIN
-  INSERT INTO _t VALUES ('every item has a category and a unit',
-      NOT EXISTS (SELECT 1 FROM fnd_items WHERE category_id IS NULL OR uom_id IS NULL));
+  INSERT INTO _t VALUES ('every item has a unit, and a category unless it is a prep option',
+      NOT EXISTS (SELECT 1 FROM fnd_items WHERE (category_id IS NULL AND item_type <> 'PREP') OR uom_id IS NULL));
   INSERT INTO _t VALUES ('the old item columns and lookup lists are gone',
       NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'bps' AND table_name = 'fnd_items' AND column_name IN ('category', 'unit_of_sale'))
       AND NOT EXISTS (SELECT 1 FROM fnd_valuesets WHERE valueset_code IN ('ITEMCATEGORY', 'ITEMUNIT', 'PRODUCTIONCODE')));
   BEGIN INSERT INTO fnd_items (tenant_id, item_number, item_name, uom_id) VALUES (200000000002, 'zz-NOCAT', 'zz no category',
-          (SELECT uom_id FROM fnd_uom WHERE tenant_id = 200000000002 AND uom_code = 'PCS')); d := false; EXCEPTION WHEN not_null_violation THEN d := true; END;
-  INSERT INTO _t VALUES ('an item can''t be stored without a category', d);
+          (SELECT uom_id FROM fnd_uom WHERE tenant_id = 200000000002 AND uom_code = 'PCS')); d := false; EXCEPTION WHEN check_violation THEN d := true; END;
+  INSERT INTO _t VALUES ('an item can''t be stored without a category (prep options may)', d);
   SELECT category_id INTO cat FROM fnd_items WHERE tenant_id = 200000000002 LIMIT 1;
   BEGIN DELETE FROM inv_item_categories WHERE category_id = cat; d := false; EXCEPTION WHEN foreign_key_violation THEN d := true; END;
   INSERT INTO _t VALUES ('a category in use can''t be deleted', d);

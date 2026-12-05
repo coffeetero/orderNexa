@@ -38,6 +38,11 @@ BEGIN
   INSERT INTO _t VALUES ('no date: the company''s today', r->>'date' = (now() AT TIME ZONE fnd_tenant_time_zone(200000000002))::date::text);
   INSERT INTO _t VALUES ('the account is listed with its number and name', row->>'customer_number' = 'ZZ8000' AND row->>'customer_name' = 'ZZ AWO ACCOUNT');
   INSERT INTO _t VALUES ('all times and the site roll up; tomorrow left out', (row->>'order_count')::int = 3 AND (row->>'amount')::numeric = 20);
+  INSERT INTO _t VALUES ('the account lists its 3 orders by number', jsonb_array_length(row->'orders') = 3
+    AND row->'orders'->0->>'order_number' = 'ZZA-1' AND row->'orders'->2->>'order_number' = 'ZZA-3' AND (row->'orders'->0->>'order_id') IS NOT NULL);
+  INSERT INTO _t VALUES ('order label: own department / event; a site''s name before its event',
+    row->'orders'->0->>'label' = 'ORDER' AND row->'orders'->1->>'label' = 'ZZ AWO DEPT' AND row->'orders'->2->>'label' = 'ZZ AWO SITE · ORDER'
+    AND (row->'orders'->1->>'amount')::numeric = 5.5);
   INSERT INTO _t VALUES ('the site has no row of its own', NOT EXISTS (SELECT 1 FROM jsonb_array_elements(r->'accounts') e WHERE (e->>'customer_id')::bigint = s));
   r := om_accounts_with_orders_get(200000000002, (now() AT TIME ZONE fnd_tenant_time_zone(200000000002))::date + 1);
   SELECT e INTO row FROM jsonb_array_elements(r->'accounts') e WHERE (e->>'customer_id')::bigint = a;

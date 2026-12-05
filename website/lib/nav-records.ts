@@ -38,13 +38,13 @@ export const MODULE_RECENTS: Record<string, { type: RecordType; title: string }[
  * drawer on narrow screens instead of on the page (inDrawer; only for users with `area` when given), or that hide the
  * Admin settings list so the page has the sidebar to itself (ownSidebar).
  */
-export const PAGE_SIDEBAR: Record<string, { width?: number; inDrawer?: boolean; area?: string; ownSidebar?: boolean }> = {
+export const PAGE_SIDEBAR: Record<string, { width?: number; inDrawer?: boolean; area?: string; ownSidebar?: boolean; compact?: boolean }> = {
   '/dashboard': { width: 312, inDrawer: true, area: 'admin.health' }, // Health Checks findings, 20% wider (owner approved 2026-11-28)
   '/production/health-checks': { width: 312, inDrawer: true }, // the same Health Checks list, picking a check (2026-11-28)
   '/financials/ar': { width: 340, inDrawer: true }, // customer list with number and balance (owner request 2026-11-27)
   '/financials/aging': { width: 340, inDrawer: true }, // same layout as AR Open Balances
   '/production/process': { inDrawer: true }, // Post Orders to Production dough checklist: slide-out on iPad (owner 2026-12-02)
-  '/orders': { inDrawer: true }, // Accounts w/Orders, Call Up List and Imports Waiting slide out below 1280px; without them the toggle vanished (2026-12-04)
+  '/orders': { inDrawer: true, compact: true }, // Accounts w/Orders, Call Up List and Imports Waiting slide out below 1280px; without them the toggle vanished (2026-12-04); compact 4px padding (owner 2026-12-05)
   '/customers': { inDrawer: true }, // Accounts w/Orders slides out below 1280px (2026-12-04)
   '/orders/import': { width: 299, inDrawer: true }, // Email Orders / Upload Orders tabs, 15% wider (owner 2026-12-03); slide-out on iPad
   '/admin/themes': { width: 299, inDrawer: true, ownSidebar: true }, // Themes and its settings only, no Admin settings list (owner 2026-12-03)

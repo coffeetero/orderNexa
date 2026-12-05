@@ -6,7 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { OrderEntryItem, OrderEntryLine, PrepOption } from '@/lib/types';
-import { prepApplies, prepFeeText, prepOptionsInOrder } from '@/lib/orders/prep-fees';
+import { addPrepOption, prepApplies, prepFeeText, prepLocked, prepOptionsInOrder } from '@/lib/orders/prep-fees';
 import { HoverTip } from '@/components/bps/HoverTip';
 
 interface OrderLineGridProps {
@@ -33,6 +33,8 @@ interface OrderLineGridProps {
   onSampleToggle: (tempId: string, isSample: boolean) => void;
   /** Items on the customer's standing order for this slot: their lines cannot be deleted (set the quantity to 0). */
   standingOrderItemIds?: Set<number>;
+  /** A click on a line: select it and copy it to the entry fields. inCell: the click was in an input, button or checkbox. */
+  onLineSelect?: (index: number, inCell: boolean) => void;
 }
 
 /** Shared cell input used for Qty, Price, and Discount columns. */
@@ -197,8 +199,9 @@ export function PrepOptionsDropdown({
   const names = selectedOptions.length > 0 ? selectedOptions.map((option) => option.label).join(', ') : 'No prep options';
 
   const toggleOption = (option: PrepOption, checked: boolean) => {
+    if (prepLocked(option, allowedOptions)) return;   // Always options and their group are locked (owner 2026-12-05)
     if (checked) {
-      onChange([...selectedOptions.filter((selected) => selected.value !== option.value), option]);
+      onChange(addPrepOption(selectedOptions, option, allowedOptions));   // replaces another option of the same group
       return;
     }
     onChange(selectedOptions.filter((selected) => selected.value !== option.value));
@@ -237,13 +240,13 @@ export function PrepOptionsDropdown({
                 </div>
               )}
               <div
-                className={cn('flex items-center gap-2 rounded px-1.5 py-1 text-data hover:bg-muted/50', !prepApplies(option) && 'text-muted-foreground')}
+                className={cn('flex items-center gap-2 rounded px-1.5 py-1 text-data hover:bg-muted/50', !prepApplies(option) && !selectedValues.has(option.value) && 'text-muted-foreground')}
               >
                 <Checkbox
                   id={`${idBase}-${option.value}`}
                   checked={selectedValues.has(option.value)}
                   onCheckedChange={(checked) => toggleOption(option, Boolean(checked))}
-                  disabled={!prepApplies(option) && !selectedValues.has(option.value)}
+                  disabled={prepLocked(option, allowedOptions) || (!prepApplies(option) && !selectedValues.has(option.value))}
                   className="h-3.5 w-3.5"
                   aria-label={option.label}
                 />
@@ -252,7 +255,7 @@ export function PrepOptionsDropdown({
                 </label>
                 {option.fee !== undefined && (
                   <span className={cn('shrink-0 text-data tabular-nums', option.fee === 0 && prepApplies(option) ? 'font-semibold text-success' : 'text-muted-foreground')}>
-                    {option.fee === null && prepApplies(option) && !canTypeFee ? 'no fee' : prepFeeText(option, itemUnit)}
+                    {option.fee === null && prepApplies(option) && !canTypeFee && !option.required ? 'no fee' : prepFeeText(option, itemUnit)}
                   </span>
                 )}
               </div>
@@ -280,6 +283,7 @@ export function OrderLineGrid({
   onDiscountEnter,
   onSampleToggle,
   standingOrderItemIds,
+  onLineSelect,
 }: OrderLineGridProps) {
   const feeOf = (idx: number) => lineFees?.[idx] ?? 0;
   const totals = lines.reduce(
@@ -329,6 +333,12 @@ export function OrderLineGrid({
             return (
               <tr
                 key={line.tempId}
+                data-line-index={idx}
+                onClick={(e) => {
+                  // only clicks in the row itself, not in a popup opened from it (prep options list)
+                  if (!onLineSelect || !e.currentTarget.contains(e.target as Node)) return;
+                  onLineSelect(idx, Boolean((e.target as HTMLElement).closest('input, button, label, [role="checkbox"]')));
+                }}
                 className={cn(
                   'border-b border-border/40 transition-colors',
                   isActive
@@ -345,6 +355,11 @@ export function OrderLineGrid({
                   {line.copied && (
                     <span className="ml-1.5 text-data font-semibold uppercase tracking-wide text-info" title="Copied from a previous order; changing the quantity clears this">
                       copied
+                    </span>
+                  )}
+                  {line.standing && (
+                    <span className="ml-1 text-[7pt] font-semibold text-muted-foreground" title="Filled in from the standing order; saving or changing the quantity or prep options clears this">
+                      (SO)
                     </span>
                   )}
                 </td>

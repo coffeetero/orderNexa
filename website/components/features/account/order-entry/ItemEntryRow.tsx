@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { EntityComboBox } from '@/components/bps/EntityComboBox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,7 +13,19 @@ import { PrepEntryField } from './PrepEntryField';
 const CONTROL_LABEL =
   'text-data font-semibold text-muted-foreground tracking-wide leading-none h-4 shrink-0 flex items-end pb-px';
 
+/** Fills the entry fields from an order line (Enter Orders: arrows or a click on a grid line). */
+export interface ItemEntryHandle {
+  /** focusQty: put the cursor in Qty with the quantity selected, once it shows. */
+  fill: (item: OrderEntryItem, quantity: number, prep: PrepOption[], focusQty?: boolean) => void;
+}
+
 interface ItemEntryRowProps {
+  handleRef?: Ref<ItemEntryHandle>;
+  /** Up / Down in the item box while its list is closed, or in Qty (1 = down, -1 = up): walk the order lines.
+   *  fromQty: the cursor stays in Qty. */
+  onLineStep?: (direction: 1 | -1, fromQty?: boolean) => void;
+  /** An item was picked from the list. Returns true when it picked an order line instead (the row was filled from it). */
+  onItemPicked?: (item: OrderEntryItem) => boolean;
   items: OrderEntryItem[];
   isLoadingItems: boolean;
   disabled: boolean;
@@ -22,7 +34,7 @@ interface ItemEntryRowProps {
   /** External ref for the qty <input>. */
   qtyRef: React.RefObject<HTMLInputElement | null>;
   /** Called when Enter is pressed in the Qty field with a valid quantity, with the prep options chosen in the Prep field. */
-  onCommit: (item: OrderEntryItem, quantity: number, prep: PrepOption[]) => void;
+  onCommit: (item: OrderEntryItem, quantity: number, prep: PrepOption[], direction?: 1 | -1) => void;
   /** Prep codes typed that the item does not have. */
   onPrepUnknown?: (text: string) => void;
   /** Customer purchase order number for this order. */
@@ -38,6 +50,9 @@ interface ItemEntryRowProps {
 }
 
 export function ItemEntryRow({
+  handleRef,
+  onLineStep,
+  onItemPicked,
   items,
   isLoadingItems,
   disabled,
@@ -65,6 +80,32 @@ export function ItemEntryRow({
   /** The item whose prep options the Prep field offers (the one picked last). */
   const [prepItem, setPrepItem] = useState<OrderEntryItem | null>(null);
 
+  // Qty is focused and selected after the filled quantity has rendered: selecting before React writes the value loses
+  // the selection and the cursor doesn't show.
+  const focusQtyAfterFillRef = useRef(false);
+  /** The quantity a line filled the row with (null: not filled from a line), to tell whether Qty was changed. */
+  const filledQtyRef = useRef<string | null>(null);
+  const [fillCount, setFillCount] = useState(0);
+  useEffect(() => {
+    if (!focusQtyAfterFillRef.current) return;
+    focusQtyAfterFillRef.current = false;
+    qtyRef.current?.focus();
+    qtyRef.current?.select();
+  }, [fillCount, qtyRef]);
+
+  useImperativeHandle(handleRef, () => ({
+    fill: (item, quantity, linePrep, focusQty) => {
+      focusQtyAfterFillRef.current = Boolean(focusQty);
+      filledQtyRef.current = String(quantity);
+      setFillCount((n) => n + 1);
+      lastItemRef.current = item;
+      setSelectedItem(item);
+      setPrepItem(item);
+      setQtyValue(String(quantity));
+      setPrep(linePrep);
+    },
+  }), []);
+
   /** Reset the row so it's ready for the next item entry. */
   const resetRow = useCallback(() => {
     setSelectedItem(null);
@@ -72,31 +113,35 @@ export function ItemEntryRow({
     setPrep([]);
     setPrepItem(null);
     lastItemRef.current = null;
+    filledQtyRef.current = null;
   }, []);
 
   const handleItemAfterSelect = useCallback(
     (item: OrderEntryItem) => {
       lastItemRef.current = item;
+      filledQtyRef.current = null;
+      if (onItemPicked?.(item)) return;   // already on the order: its first line was picked
       // Pre-fill qty input with 1 (or blank for user to type)
       setQtyValue('');
       // The item's default prep options are ticked; the cursor goes to Qty (Prep Options follows it)
       setPrepItem(item);
-      setPrep((item.default_prep_options ?? []).filter((o) => prepApplies(o) && prepPriced(o)));   // not one the customer's books don't price (owner 2026-12-01)
+      // not one the customer's books don't price (owner 2026-12-01); Always options regardless (owner 2026-12-05)
+      setPrep((item.default_prep_options ?? []).filter((o) => o.required || (prepApplies(o) && prepPriced(o))));
       requestAnimationFrame(() => {
         qtyRef.current?.focus();
         qtyRef.current?.select();
       });
     },
-    [qtyRef],
+    [qtyRef, onItemPicked],
   );
 
   // Enter in Qty, or in Prep Options (with the options just chosen there); without a quantity the cursor goes back to Qty
-  const commitEntry = useCallback((prepNow?: PrepOption[]) => {
+  const commitEntry = useCallback((prepNow?: PrepOption[], direction?: 1 | -1) => {
     const item = lastItemRef.current ?? selectedItem;
     if (!item) return;
     const qty = parseFloat(qtyValue);
     if (!Number.isFinite(qty) || qty <= 0) { qtyRef.current?.focus(); qtyRef.current?.select(); return; }
-    onCommit(item, qty, prepNow ?? prep);
+    onCommit(item, qty, prepNow ?? prep, direction);
     resetRow();
   }, [selectedItem, qtyValue, prep, onCommit, resetRow, qtyRef]);
 
@@ -105,15 +150,37 @@ export function ItemEntryRow({
       if (e.key === 'Enter') {
         e.preventDefault();
         commitEntry();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        // Up / Down go to the previous / next line, never bump the number (owner 2026-12-05). A changed quantity on a
+        // line is saved first; a new entry in progress is left alone.
+        e.preventDefault();
+        const direction = e.key === 'ArrowDown' ? 1 : -1;
+        if (filledQtyRef.current === null) {
+          if (!qtyValue) onLineStep?.(direction, true);
+        } else if (qtyValue !== filledQtyRef.current && parseFloat(qtyValue) > 0) {
+          commitEntry(undefined, direction);
+        } else {
+          onLineStep?.(direction, true);
+        }
       }
     },
-    [commitEntry],
+    [commitEntry, onLineStep, qtyValue],
   );
 
   return (
-    <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5 px-3 py-2 border-b border-border/60 bg-muted/20">
+    <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5 px-3 py-2 border-b border-border/60 bg-header-section">
       {/* Item Search */}
-      <div className="flex min-h-0 flex-[1.2_1_173px] min-w-[130px] flex-col gap-1">
+      <div
+        className="flex min-h-0 flex-[1.2_1_173px] min-w-[130px] flex-col gap-1"
+        onKeyDown={(e) => {
+          // Enter on an item already in the box (filled from a line) with the list closed: on to Qty (owner 2026-12-05)
+          if (e.key !== 'Enter' || !lastItemRef.current || !selectedItem) return;   // (the list marks Enter handled even when closed)
+          if (itemInputRef.current?.getAttribute('aria-expanded') !== 'false') return;
+          e.preventDefault();
+          qtyRef.current?.focus();
+          qtyRef.current?.select();
+        }}
+      >
         <Label htmlFor="item-search" className={CONTROL_LABEL}>
           Item
         </Label>
@@ -122,6 +189,7 @@ export function ItemEntryRow({
           value={selectedItem?.item_id ?? null}
           onChange={(item) => setSelectedItem(item)}
           onAfterSelect={handleItemAfterSelect}
+          onCollapsedArrow={onLineStep}
           getId={(item) => item.item_id}
           getLabel={(item) => `${item.item_number} ${item.item_name}`}
           getSearchText={(item) => `${item.item_number} ${item.item_name} ${item.category ?? ''}`}

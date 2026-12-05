@@ -11,7 +11,7 @@ import { Eraser, Gift, Save, Trash2 } from 'lucide-react';
 import { HoverTip } from '@/components/bps/HoverTip';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,10 +28,10 @@ import {
   type CustomerOption,
   type DepartmentEventOption,
 } from './OrderHeaderRow';
-import { ItemEntryRow } from './ItemEntryRow';
+import { ItemEntryRow, type ItemEntryHandle } from './ItemEntryRow';
 import { OrderLineGrid } from './OrderLineGrid';
 import { resolveItemUnitPrice, useOrderEntryState } from './useOrderEntryState';
-import { calcPrepFee, linePrepFee, prepKey, unpricedPrep } from '@/lib/orders/prep-fees';
+import { calcPrepFee, linePrepFee, prepKey, unpricedPrep, withRequiredPrep } from '@/lib/orders/prep-fees';
 import { useOrderFocus } from './useOrderFocus';
 import type {
   OrderEntryDraft,
@@ -45,9 +45,10 @@ import type {
 } from '@/lib/types';
 import { OrderPickSheet } from './OrderPickSheet';
 import { CallUpPanel, type CallUpOrder, type CallUpRow } from './CallUpPanel';
-import { AccountsWithOrdersPanel, type AccountWithOrders } from '@/components/bps/AccountsWithOrdersPanel';
+import { AccountsWithOrdersPanel, type AccountOrder, type AccountWithOrders } from '@/components/bps/AccountsWithOrdersPanel';
 import { ImportsWaitingPanel } from './ImportsWaitingPanel';
 import { CopyOrderSheet, type CopyPick } from './CopyOrderSheet';
+import { MoveOrderSheet, type MoveResult } from './MoveOrderSheet';
 import { CustomerCommandPopup, type CustomerCommand } from './CustomerCommands';
 
 function normalizeOrderHeaderRow(raw: Record<string, unknown>): OrderHeaderListRow | null {
@@ -977,7 +978,73 @@ export function OrderEntryForm({
     [addOrUpdateLine, draft.lines, focusItem, showStatusMessage],
   );
 
-  const handleItemCommit = useCallback(
+  // ── Line picked into the entry fields (owner 2026-12-05): Up / Down in an empty-list item box, or a click on a line.
+  // Enter then changes that line (quantity and prep options) instead of adding one.
+  const entryRef = useRef<ItemEntryHandle>(null);
+  const [editingTempId, setEditingTempId] = useState<string | null>(null);
+  const selectLine = useCallback((index: number, focusQty = false) => {
+    const line = draft.lines[index];
+    const item = line ? itemById.get(line.item_id) : undefined;
+    if (!line || !item) return;
+    setActiveLineIndex(index);
+    setEditingTempId(line.tempId);
+    entryRef.current?.fill(item, line.quantity, line.prep_options, focusQty);
+    document.querySelector(`[data-line-index="${index}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [draft.lines, itemById]);
+  const handleLineStep = useCallback((direction: 1 | -1, fromQty = false) => {
+    const n = draft.lines.length;
+    if (n === 0) return;
+    const next = activeLineIndex === null ? (direction > 0 ? 0 : n - 1) : Math.min(Math.max(activeLineIndex + direction, 0), n - 1);
+    selectLine(next, fromQty);
+  }, [draft.lines.length, activeLineIndex, selectLine]);
+  const handleLineClick = useCallback((index: number, inCell: boolean) => {
+    selectLine(index);
+    if (!inCell) focusItem();   // a click in a cell keeps editing there
+  }, [selectLine, focusItem]);
+
+  // An item picked from the list that is already on the order picks its first line (owner 2026-12-05); the arrows in
+  // Item reach its other lines. Returns true when a line was picked (the entry row then takes that line's values).
+  const handleItemPicked = useCallback((item: OrderEntryItem): boolean => {
+    const index = draft.lines.findIndex((l) => l.item_id === item.item_id);
+    if (index < 0) { setEditingTempId(null); return false; }
+    selectLine(index, true);
+    return true;
+  }, [draft.lines, selectLine]);
+
+  /** Changes a picked line's quantity and prep options, then picks the next line (Up in Qty: the previous one), cursor in its Qty. */
+  const changeLine = useCallback(
+    (tempId: string, item: OrderEntryItem, quantity: number, nextPrep: PrepOption[], direction: 1 | -1 = 1) => {
+      const editing = draft.lines.find((l) => l.tempId === tempId);
+      if (!editing) return;
+      {
+        if (prepKey(nextPrep) !== prepKey(editing.prep_options)) {
+          const dup = draft.lines.find((l) => l.tempId !== editing.tempId && l.item_id === item.item_id && prepKey(l.prep_options) === prepKey(nextPrep));
+          if (dup) {
+            setPrepConflict(`${item.item_name} with ${nextPrep.length ? nextPrep.map((o) => o.label).join(', ') : 'no prep'} is already on the order (quantity ${dup.quantity}). Change that line's quantity instead.`);
+            focusItem();
+            return;
+          }
+          handlePrepChange(editing.tempId, nextPrep);
+        }
+        updateLine(editing.tempId, { quantity });
+        // on to the next line, cursor in its Qty (owner 2026-12-05); after the last line, back to Item for a new entry.
+        // After a frame: the entry row clears itself once this returns.
+        const index = draft.lines.findIndex((l) => l.tempId === editing.tempId);
+        const target = index + direction;
+        if (index >= 0 && target >= 0 && target < draft.lines.length) {
+          requestAnimationFrame(() => selectLine(target, true));
+        } else if (direction < 0) {
+          requestAnimationFrame(() => selectLine(index, true));   // first line: stay on it
+        } else {
+          focusItem();
+        }
+      }
+    },
+    [draft.lines, handlePrepChange, updateLine, focusItem, selectLine],
+  );
+
+  /** Adds a line for the item (or updates the line with the same item and prep options). */
+  const addNewLine = useCallback(
     (item: OrderEntryItem, quantity: number, prep: PrepOption[]) => {
       const alreadyOnOrder = draft.lines.some((l) => l.item_id === item.item_id);
       if (draft.customer_id !== null && item.in_pricebook === false && !alreadyOnOrder) {
@@ -992,6 +1059,24 @@ export function OrderEntryForm({
       }
     },
     [addItemLine, draft.customer_id, draft.lines],
+  );
+
+  // Prep options changed on a picked line: change that line, or add a new one (owner 2026-12-05)?
+  const [lineOrNew, setLineOrNew] = useState<{ tempId: string; item: OrderEntryItem; quantity: number; prep: PrepOption[]; nextPrep: PrepOption[]; direction: 1 | -1 } | null>(null);
+
+  const handleItemCommit = useCallback(
+    (item: OrderEntryItem, quantity: number, prep: PrepOption[], direction: 1 | -1 = 1) => {
+      const editing = editingTempId ? draft.lines.find((l) => l.tempId === editingTempId && l.item_id === item.item_id) : undefined;
+      setEditingTempId(null);
+      if (!editing) { addNewLine(item, quantity, prep); return; }
+      const nextPrep = withRequiredPrep(prep, item.allowed_prep_options ?? []);
+      if (prepKey(nextPrep) !== prepKey(editing.prep_options)) {
+        setLineOrNew({ tempId: editing.tempId, item, quantity, prep, nextPrep, direction });
+        return;
+      }
+      changeLine(editing.tempId, item, quantity, nextPrep, direction);
+    },
+    [draft.lines, editingTempId, addNewLine, changeLine],
   );
 
   // ── Copy order: this customer's past orders; checked lines are added to this order ──
@@ -1190,6 +1275,22 @@ export function OrderEntryForm({
     [confirmLeave, customers, handleCustomerChange],
   );
 
+  // Orders For: double-clicking an order under an expanded account opens it (owner request 2026-12-05).
+  const handleAccountOrderOpen = useCallback(
+    (order: AccountOrder) => {
+      const open = () => {
+        suppressNextSlotLookupRef.current = true;
+        setField('order_id', order.order_id);
+        setField('order_number', order.order_number);
+        setField('order_ref', order.order_number);
+        void loadOrderById(order.order_id, { preserveSelectedCustomer: false });
+        setShouldFocusItemWhenReady(true);
+      };
+      if (confirmLeave(open)) open();
+    },
+    [confirmLeave, loadOrderById, setField],
+  );
+
   const handleOrderPickNew = useCallback(() => {
     setOrderPickOpen(false);
     setField('order_id', undefined);
@@ -1319,6 +1420,7 @@ export function OrderEntryForm({
           prep_options: normalizePrepOptions(refByTemp.get(line.tempId)?.prep_options ?? line.prep_options),
           prep_fee: Number(refByTemp.get(line.tempId)?.prep_fee ?? line.prep_fee ?? 0),
           prep_fee_typed: Boolean(refByTemp.get(line.tempId)?.prep_fee_typed ?? line.prep_fee_typed),
+          standing: false,   // saved: no longer just the standing order's fill-in
         }));
         setField('lines', updatedLines);
       }
@@ -1340,10 +1442,41 @@ export function OrderEntryForm({
       setSelectedDepartmentEventId(null);
       setSlotRefresh((n) => n + 1);
       requestAnimationFrame(() => focusCustomer());
+      return resolvedOrderId as number;
     } finally {
       setIsSaving(false);
     }
   }, [canSave, tenantId, isSaving, draft, reset, setField, focusCustomer, showStatusMessage, touchNav, prepPendingOf]);
+
+  // ── Move order: to another production date and time, with any of the account's other orders on this one ──
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [moveSaveAsk, setMoveSaveAsk] = useState(false);
+  const handleMoveClick = useCallback(() => {
+    if (draftSignature(draft) !== cleanSigRef.current) setMoveSaveAsk(true);
+    else setMoveOpen(true);
+  }, [draft]);
+  const saveThenMove = useCallback(async () => {
+    setMoveSaveAsk(false);
+    const id = await handleSave();
+    if (!id) return;
+    await loadOrderById(id, { preserveSelectedCustomer: true });
+    setMoveOpen(true);
+  }, [handleSave, loadOrderById]);
+  const handleMoved = useCallback((r: MoveResult, date: string, code: string) => {
+    setMoveOpen(false);
+    const when = `${date.slice(5, 7)}/${date.slice(8, 10)}/${date.slice(0, 4)} ${productionCodes.find((c) => c.value === code)?.label ?? code}`;
+    const names = (rows: { order_number: string | null; department_event: string | null }[]) =>
+      rows.map((o) => `${o.order_number ?? ''} ${o.department_event || 'ORDER'}`.trim()).join(', ');
+    const skipped = r.skipped.length ? ` Not moved: ${r.skipped.map((o) => `${names([o])} (${o.reason})`).join(', ')}.` : '';
+    showStatusMessage({
+      text: r.moved.length
+        ? `Moved ${r.moved.length} order${r.moved.length === 1 ? '' : 's'} (${names(r.moved)}) to ${when}. Prices taken again from the pricing books; typed prices kept.${skipped}`
+        : `Nothing moved.${skipped}`,
+      type: r.moved.length ? 'success' : 'error',
+    });
+    if (draft.order_id) void loadOrderById(draft.order_id, { preserveSelectedCustomer: true });
+    setSlotRefresh((n) => n + 1);
+  }, [draft.order_id, loadOrderById, productionCodes, showStatusMessage]);
 
   const handlePrepSaveRemove = useCallback(() => {
     const check = prepSaveCheck ?? [];
@@ -1452,16 +1585,9 @@ export function OrderEntryForm({
 
   return (
     <div className="flex h-full bg-background overflow-hidden">
-      {/* Orders For the Production Date, imports waiting approval, then the day's Call Up List, in the docked sidebar */}
+      {/* Imports waiting approval, the day's Call Up List, then Orders For the Production Date, in the docked sidebar */}
       {sidebarSlot && tenantId && createPortal(
         <>
-          <AccountsWithOrdersPanel
-            tenantId={tenantId}
-            date={draft.production_date}
-            selectedId={draft.customer_id}
-            refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
-            onOpen={handleAccountOpen}
-          />
           <ImportsWaitingPanel
             tenantId={tenantId}
             refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
@@ -1474,12 +1600,22 @@ export function OrderEntryForm({
             codeLabel={(code) => productionCodes.find((c) => c.value === code)?.label ?? code}
             onOpen={handleCallUpOpen}
           />
+          <AccountsWithOrdersPanel
+            tenantId={tenantId}
+            date={draft.production_date}
+            selectedId={draft.customer_id}
+            refreshKey={`${draft.order_id ?? ''}|${isSaving}`}
+            onOpen={handleAccountOpen}
+            selectedOrderId={draft.order_id}
+            onOrderOpen={handleAccountOrderOpen}
+            small
+          />
         </>,
         sidebarSlot,
       )}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* ── Title bar ─────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between px-3 py-2 border-b border-border/60 bg-card shrink-0">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-border/60 bg-header-section shrink-0">
           <div>
             <h2 className="text-title font-semibold text-foreground">
               {mode === 'edit'
@@ -1530,6 +1666,8 @@ export function OrderEntryForm({
             onSearchExistingOrders={handleSearchExistingOrders}
             onCopyOrder={() => setCopyOpen(true)}
             copyDisabled={!draft.customer_id || orderPickOpen || invoiceIssued}
+            onMoveOrder={handleMoveClick}
+            moveDisabled={!draft.order_id || orderPickOpen}
             onDepartmentEventInputChange={handleDepartmentEventInputChange}
             onDepartmentEventSelect={handleDepartmentEventSelect}
             onDepartmentEventCommit={handleDepartmentEventCommit}
@@ -1567,6 +1705,9 @@ export function OrderEntryForm({
         {/* ── ROW 2: Item Entry Loop ────────────────────────────────────── */}
         <div className="shrink-0 mt-2">
           <ItemEntryRow
+            handleRef={entryRef}
+            onLineStep={handleLineStep}
+            onItemPicked={handleItemPicked}
             items={searchItems}
             isLoadingItems={isLoadingItems}
             disabled={(!draft.customer_id && customers.length > 0) || orderPickOpen || !draft.order_number}
@@ -1632,6 +1773,7 @@ export function OrderEntryForm({
             onDiscountEnter={handleDiscountEnter}
             onSampleToggle={handleSampleToggle}
             standingOrderItemIds={standingOrderItemIds}
+            onLineSelect={handleLineClick}
           />
         </div>
 
@@ -1677,6 +1819,29 @@ export function OrderEntryForm({
         loadLines={loadCopyLines}
         onCopy={handleCopy}
       />
+      <MoveOrderSheet
+        open={moveOpen}
+        onOpenChange={(open) => { setMoveOpen(open); if (!open) requestAnimationFrame(() => focusItem()); }}
+        tenantId={tenantId}
+        orderId={draft.order_id ?? null}
+        customerName={draft.customer_name}
+        productionDate={draft.production_date}
+        productionCode={draft.production_code}
+        productionCodes={productionCodes}
+        onMoved={handleMoved}
+      />
+      <AlertDialog open={moveSaveAsk} onOpenChange={setMoveSaveAsk}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Save changes first?</AlertDialogTitle>
+            <AlertDialogDescription>This order has changes that are not saved. Save them, then move the order.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void saveThenMove()}>Save and move</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={prepSaveCheck !== null} onOpenChange={(open) => { if (!open) setPrepSaveCheck(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -1718,6 +1883,37 @@ export function OrderEntryForm({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogAction>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={lineOrNew !== null} onOpenChange={(open) => { if (!open) { setLineOrNew(null); focusItem(); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Change this line or add a new one?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {lineOrNew ? `${lineOrNew.item.item_number} ${lineOrNew.item.item_name}: prep options ${lineOrNew.nextPrep.length ? lineOrNew.nextPrep.map((o) => o.label).join(', ') : 'none'}.` : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className={`${buttonVariants({ variant: 'outline' })} text-foreground`}
+              onClick={() => {
+                if (lineOrNew) { addNewLine(lineOrNew.item, lineOrNew.quantity, lineOrNew.prep); focusItem(); }
+                setLineOrNew(null);
+              }}
+            >
+              Add a new line
+            </AlertDialogAction>
+            <AlertDialogAction
+              autoFocus
+              onClick={() => {
+                if (lineOrNew) changeLine(lineOrNew.tempId, lineOrNew.item, lineOrNew.quantity, lineOrNew.nextPrep, lineOrNew.direction);
+                setLineOrNew(null);
+              }}
+            >
+              Change this line
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

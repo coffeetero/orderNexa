@@ -36,3 +36,8 @@
 7. **Email orders for all customers?** Would Alpine encourage every customer to email orders in the template (orders arrive priced; staff only approve)? Which customers first? (owner 2026-12-02)
 8. **Tom Cat and overflow work.** Alpine bakes for Tom Cat. How would Alpine feel about OrderNexa approaching Tom Cat, and about an overflow network where bigger bakeries send excess orders to smaller OrderNexa bakeries (Alpine could receive work)? (owner 2026-12-02)
 9. **Item weights per piece on dozen items.** Weights are per sales unit (e.g. 12507 Pretzel Hamb Scored, DOZ, 1.62 lb). But 10347 Kaiser Barbie Rolls #5 (DOZ, 0.15 lb) and 12545 Pretzel Nugget 1x1 (DOZ, 0.20 lb) look like per-piece weights, so the Baker's Report and Post Orders to Production show 12 times too little dough (3 lb instead of about 36 lb for 20 dozen). Should the weights be the dozen weight, or are these items really sold by the piece (unit PCS)? Are other dozen items the same? (owner 2026-12-03)
+10. **Old Packing field → prep options (owner 2026-12-05).** The old item Packing field becomes prep options in the new conversion. Please confirm:
+    - **Melba:** is Melba a bread of its own (an item) rather than a prep option? "Melba 1/4"" (5 items) and "Melba Canape 1/4"" (17 items) seem to be separate codes because a different machine slices them. Should Melba be set up as its own items, with only the slicing as a prep option?
+    - **Canape 1/2"** (21 items): is Canape a shape (made by the container, so done by the baker) plus 1/2" slicing?
+    - **Slicing, Regular, Special** (16, 21 and 5 items): what do these mean? Which prep option, if any, should each become?
+    - **None vs Not Sliced** (178 and 87 items): is there any difference, or do both mean no prep option?

@@ -1,10 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Phone } from 'lucide-react';
+import { ExternalLink, Phone } from 'lucide-react';
+import { GuardedLink } from '@/components/layout/GuardedLink';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { SIDEBAR_BAND, SIDEBAR_SECTION_GAP } from '@/lib/sidebar-styles';
+
+const DOWS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 export interface CallUpOrder {
   order_id: number;
@@ -98,35 +101,48 @@ export function CallUpPanel({
     .filter((r) => !(hideCalled && r.called_at))
     .sort((a, b) => Number(Boolean(a.called_at)) - Number(Boolean(b.called_at)));
 
+  // No calls for the day (or still loading the first time): no section at all (owner 2026-12-05).
+  if (!failed && all.length === 0) return null;
+
   return (
-    <section className={cn('flex min-h-0 flex-1 flex-col', SIDEBAR_SECTION_GAP)} aria-label="Call Up List">
+    <section className={cn('flex min-h-0 flex-col', SIDEBAR_SECTION_GAP)} aria-label="Call Up List">
       <div>
         <h2 className={SIDEBAR_BAND}>
           <span>Call Up List</span>
-          {rows && all.length > 0 && <span className="tabular-nums normal-case tracking-normal">{done} of {all.length} called</span>}
+          <span className="flex items-center gap-1.5">
+            {rows && all.length > 0 && <span className="tabular-nums normal-case tracking-normal">{done} of {all.length} called</span>}
+            {/* Manage Standing Orders at this date's day of the week (owner 2026-12-05) */}
+            <GuardedLink
+              href={`/orders/standing-mgmt?dow=${DOWS[new Date(`${date}T12:00:00`).getDay()]}`}
+              aria-label="Open Manage Standing Orders for this day of the week"
+              title="Manage Standing Orders for this day of the week"
+              className="self-center rounded hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ExternalLink className="h-3 w-3" aria-hidden />
+            </GuardedLink>
+          </span>
         </h2>
-        <label className="mt-1.5 flex cursor-pointer items-center gap-2 px-2 text-data text-muted-foreground select-none">
+        <label className="mt-1.5 flex cursor-pointer items-center gap-2 px-0.5 text-data text-muted-foreground select-none">
           <Checkbox checked={hideCalled} onCheckedChange={(v) => toggleHide(v === true)} />
           hide already called
         </label>
       </div>
 
-      <ul className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1 pb-2">
-        {rows === null && !failed && <li className="px-2 py-1 text-data text-muted-foreground">Loading…</li>}
+      <ul className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto pb-2">
         {rows !== null && all.length === 0 && (
-          <li className="px-2 py-1 text-data text-muted-foreground">No calls for this day. Tick Call on a standing order to add one.</li>
+          <li className="px-0.5 py-1 text-data text-muted-foreground">No calls for this day. Tick Call on a standing order to add one.</li>
         )}
         {rows !== null && all.length > 0 && shown.length === 0 && (
-          <li className="px-2 py-1 text-data text-muted-foreground">All {all.length} calls done.</li>
+          <li className="px-0.5 py-1 text-data text-muted-foreground">All {all.length} calls done.</li>
         )}
         {shown.map((r) => {
           const called = Boolean(r.called_at);
           return (
-            <li key={r.customer_id} className={cn('flex items-start gap-2 rounded px-1.5 py-1 hover:bg-muted/40', called && 'opacity-55')}>
+            <li key={r.customer_id} className={cn('flex items-start gap-2 rounded px-0.5 py-1 hover:bg-muted/40', called && 'opacity-55')}>
               <div className="min-w-0 flex-1">
                 <button
                   type="button"
-                  className="block w-full truncate text-left text-data font-medium text-foreground hover:underline"
+                  className="block w-full truncate text-left text-note font-medium text-foreground hover:underline"
                   onClick={() => onOpen(r, r.orders[0] ?? null)}
                   title={r.parent_name ? `${r.customer_name} (${r.parent_name})` : r.customer_name}
                 >
@@ -157,7 +173,7 @@ export function CallUpPanel({
           );
         })}
       </ul>
-      {failed && <p className="px-2 text-data text-muted-foreground">Couldn&apos;t refresh the call list.</p>}
+      {failed && <p className="px-0.5 text-data text-muted-foreground">Couldn&apos;t refresh the call list.</p>}
     </section>
   );
 }

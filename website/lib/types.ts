@@ -157,6 +157,10 @@ export interface OrderHeaderListRow {
 
 /** An item row returned by om_items_get, used in the Item combobox. */
 export interface PrepOption {
+  /** Prep group code (ITEMPREPGROUP): options of the same group exclude each other on a line. */
+  group?: string | null;
+  /** Always on this item (fnd_item_prep_options.is_required): added to every line and locked, $0 when it isn't priced or doesn't fit. */
+  required?: boolean;
   /** The prep option item (an item in the Prep Options category); value is its item number, label its name. */
   item_id?: number;
   value: string;
@@ -212,6 +216,8 @@ export interface OrderEntryLine {
   prep_fee_typed?: boolean;
   /** On screen only: the line came from Copy order; cleared when its quantity is changed. */
   copied?: boolean;
+  /** On screen only: the line was filled in from the standing order; cleared on save or when its quantity or prep options change. */
+  standing?: boolean;
   /** Marked as a sample (prospects only): priced at 0. */
   is_sample?: boolean;
 }

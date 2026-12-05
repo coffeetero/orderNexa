@@ -95,6 +95,10 @@ export type EntityComboBoxProps<T> = {
   clearSearchOnFocus?: boolean;
   /** Called after `onChange` when a row is chosen (keyboard, click, or Enter). */
   onAfterSelect?: (item: T) => void;
+  /** With `alwaysOpen`: while the list is closed, Up / Down call this (1 = down, -1 = up) instead of opening it, so the
+   *  list opens only when something is typed (or the arrow button is clicked); emptying the box closes it again.
+   *  Enter Orders: the arrows walk the order lines (owner 2026-12-05). */
+  onCollapsedArrow?: (direction: 1 | -1) => void;
   /** Called before an inline collapsed list opens. Runs once per `listRequestKey`. */
   onListOpenRequest?: () => void | Promise<void>;
   /** Reset key for the once-per-context list open request. */
@@ -194,6 +198,7 @@ export function EntityComboBox<T>({
   listStaysOpen = false,
   clearSearchOnFocus = false,
   onAfterSelect,
+  onCollapsedArrow,
   onListOpenRequest,
   listRequestKey,
   inputRef,
@@ -608,12 +613,16 @@ export function EntityComboBox<T>({
         setQuery(next);
       }
       setFilterQuery(next);
+      if (onCollapsedArrow && !next.trim()) {   // nothing typed: no list
+        setListCollapsed(true);
+        return;
+      }
       if (listStaysOpen) setWide(true);
       if (alwaysOpen && listCollapsed) {
         setListCollapsed(false);
       }
     },
-    [alwaysOpen, cancelBlurRestoreTimer, isInputControlled, listCollapsed, listStaysOpen, onInputValueChange]
+    [alwaysOpen, cancelBlurRestoreTimer, isInputControlled, listCollapsed, listStaysOpen, onCollapsedArrow, onInputValueChange]
   );
 
   const handleSearchBlur = React.useCallback(() => {
@@ -743,6 +752,13 @@ export function EntityComboBox<T>({
         return;
       }
 
+      if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && listCollapsed && onCollapsedArrow) {
+        event.preventDefault();
+        event.stopPropagation();
+        onCollapsedArrow(event.key === 'ArrowDown' ? 1 : -1);
+        return;
+      }
+
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         event.stopPropagation();
@@ -797,6 +813,7 @@ export function EntityComboBox<T>({
       listCollapsed,
       onInputCommit,
       onInputValueChange,
+      onCollapsedArrow,
       onListOpenRequest,
       listRequestKey,
       focusSearchInput,

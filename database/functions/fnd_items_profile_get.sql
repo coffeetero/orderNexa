@@ -3,7 +3,7 @@
 --
 -- Two modes controlled by p_item_id:
 --
---   p_item_id IS NULL  → slim list (id, number, name, is_active, is_compound, category, is_priced)
+--   p_item_id IS NULL  → slim list (id, number, name, is_active, item_type, is_compound, is_prep_option, category, is_priced)
 --                         used to populate the search combobox on mount
 --
 --   p_item_id IS NOT NULL → full detail for one item (all fnd_items columns)
@@ -47,10 +47,12 @@ BEGIN
                 'item_number', COALESCE(i.item_number, ''),
                 'item_name',   i.item_name,
                 'is_active',   i.is_active,
-                'is_compound', i.is_compound,
+                'is_compound', i.item_type = 'COMPOUND',
+                'item_type',   i.item_type,
                 'category',    (SELECT c.category_code FROM inv_item_categories c WHERE c.category_id = i.category_id),
                 -- a prep option (offered as Allowed / Default preparation on other items)
-                'is_prep_option', COALESCE((SELECT c.is_prep_option FROM inv_item_categories c WHERE c.category_id = i.category_id), FALSE),
+                'is_prep_option', i.item_type = 'PREP',
+                'prep_group',  i.prep_group,           -- prep option items: ITEMPREPGROUP code (2026-12-05)
                 -- priced = on at least one active pricing book line
                 'is_priced',   i.item_id IN (SELECT pi.item_id FROM fnd_pricebook_items pi WHERE pi.tenant_id = p_tenant_id AND pi.is_active),
                 -- stale = never ordered, or not ordered within the company's unused years (fnd_tenants.pricebook_unused_years)
@@ -90,12 +92,15 @@ BEGIN
         -- Sales
         'sales_terms_apply',    i.sales_terms_apply,
         'is_active',            i.is_active,
-        'is_compound',          i.is_compound,
-        -- Prep options: prep option item ids (fnd_item_prep_options), allowed in order and the pre-ticked ones
+        'item_type',            i.item_type,           -- BAKED / COMPOUND / PREP (2026-12-05)
+        'prep_group',           i.prep_group,          -- prep option items: ITEMPREPGROUP code
+        -- Prep options: prep option item ids (fnd_item_prep_options), allowed in order, the pre-ticked ones and the Always ones
         'allowed_prep_options', COALESCE((SELECT jsonb_agg(ipo.prep_item_id::text ORDER BY ipo.sort_order, ipo.prep_item_id)
                                             FROM fnd_item_prep_options ipo WHERE ipo.item_id = i.item_id), '[]'::JSONB),
         'default_prep_options', COALESCE((SELECT jsonb_agg(ipo.prep_item_id::text ORDER BY ipo.sort_order, ipo.prep_item_id)
                                             FROM fnd_item_prep_options ipo WHERE ipo.item_id = i.item_id AND ipo.is_default), '[]'::JSONB),
+        'required_prep_options', COALESCE((SELECT jsonb_agg(ipo.prep_item_id::text ORDER BY ipo.sort_order, ipo.prep_item_id)
+                                            FROM fnd_item_prep_options ipo WHERE ipo.item_id = i.item_id AND ipo.is_required), '[]'::JSONB),
         -- Product characteristics
         'dough_type',           i.dough_type,
         'shape',                i.shape,

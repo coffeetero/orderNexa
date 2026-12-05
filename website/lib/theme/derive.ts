@@ -32,7 +32,7 @@ export const THEME_TOKENS = [
   '--accent', '--accent-hover', '--accent-active', '--accent-fg', '--accent-soft', '--accent-soft-fg', '--accent-border',
   '--positive', '--positive-soft', '--positive-border', '--negative', '--negative-soft', '--negative-border', '--warning', '--warning-soft', '--warning-border',
   '--danger', '--danger-hover', '--danger-fg', '--danger-soft', '--danger-border', '--info', '--info-soft', '--info-border',
-  '--focus', '--scrim', '--shadow-1', '--shadow-2', '--shadow-3', '--section', '--section-fg',
+  '--focus', '--scrim', '--shadow-1', '--shadow-2', '--shadow-3', '--section', '--section-fg', '--header',
 ] as const;
 export type ThemeToken = (typeof THEME_TOKENS)[number];
 export type TokenMap = Record<ThemeToken, string>;
@@ -86,6 +86,8 @@ export function deriveSeeds(seeds: ThemeSeeds, dark: boolean, strength: ThemeStr
   // Sidebar section header band and its text: their own seeds, else the highlight and its text.
   const section = seeds.section ?? accentSoft;
   const sectionFg = fix('--section-fg', seeds['section-text'] ?? accentSoftFg, [section], AA_TEXT);
+  // Header section background (a screen's title and entry rows): its own seed, else 20 % of the sidebar colour over the page.
+  const header = seeds.header ?? mix(s0, s1, 0.2);
 
   const role = (token: '--positive' | '--negative' | '--warning' | '--info', seed: string, money?: MoneyKind) => {
     let c = seed.toLowerCase();
@@ -102,7 +104,7 @@ export function deriveSeeds(seeds: ThemeSeeds, dark: boolean, strength: ThemeStr
 
   const shadowInk = mix(t0, B, 0.3);
   const tokens: TokenMap = {
-    '--section': section, '--section-fg': sectionFg,
+    '--section': section, '--section-fg': sectionFg, '--header': header,
     '--bg': s0, '--surface': s2, '--surface-2': sunken, '--surface-3': surface3,
     '--surface-hover': mix(s2, text, dark ? 0.06 : 0.04), '--surface-selected': mix(s2, accent, dark ? 0.22 : 0.12), '--hover': mix(s1, text, strength.hover / 100),
     '--panel-body': s0, '--panel-left': s1, '--panel-raised': s2,
@@ -139,7 +141,7 @@ export function completeSeeds(seeds: ThemeSeeds, dark: boolean, strength?: Theme
     accent: seeds.accent ?? fb.accent!, danger: seeds.danger ?? fb.danger!, success: seeds.success ?? fb.success!, warning: seeds.warning ?? fb.warning!, pro: seeds.pro ?? fb.pro!,
     'surface-0': seeds['surface-0'], 'surface-1': seeds['surface-1'] ?? t['--panel-left'], 'surface-2': seeds['surface-2'] ?? t['--panel-raised'],
     'text-primary': seeds['text-primary'], 'text-secondary': seeds['text-secondary'] ?? mix(seeds['text-primary'], seeds['surface-0'], 0.25), 'text-muted': seeds['text-muted'] ?? mix(seeds['text-primary'], seeds['surface-0'], 0.4),
-    section: seeds.section ?? t['--section'], 'section-text': seeds['section-text'] ?? t['--section-fg'],
+    section: seeds.section ?? t['--section'], 'section-text': seeds['section-text'] ?? t['--section-fg'], header: seeds.header ?? t['--header'],
   };
 }
 /** The worst text contrast of a token map (for tests and the editor). */

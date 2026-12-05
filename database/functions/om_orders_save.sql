@@ -335,7 +335,8 @@ BEGIN
     -- One line per item and prep options.
     IF EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(p_payload->'lines', '[]'::JSONB)) l
                 GROUP BY NULLIF((l->>'item_id')::TEXT, 'null')::BIGINT,
-                         bps.om_prep_key(bps.om_prep_options_normalize(p_tenant_id, l->'prep_options'))
+                         bps.om_prep_key(bps.om_prep_options_normalize(p_tenant_id,
+                             bps.om_prep_with_required(p_tenant_id, NULLIF((l->>'item_id')::TEXT, 'null')::BIGINT, l->'prep_options')))
                HAVING count(*) > 1) THEN
         RAISE EXCEPTION 'An item is on the order twice with the same prep options. Change the quantity of one line instead.';
     END IF;
@@ -363,19 +364,25 @@ BEGIN
         v_extended := v_qty * (v_price - v_discount);
         v_line_id  := NULLIF((v_line->>'order_line_id')::TEXT, 'null')::BIGINT;
         v_sample   := COALESCE((v_line->>'is_sample')::BOOLEAN, FALSE);
-        v_prep     := bps.om_prep_options_normalize(p_tenant_id, v_line->'prep_options');
+        -- the item's Always options are added (2026-12-05)
+        v_prep     := bps.om_prep_options_normalize(p_tenant_id,
+                        bps.om_prep_with_required(p_tenant_id, NULLIF((v_line->>'item_id')::TEXT, 'null')::BIGINT, v_line->'prep_options'));
         v_old_prep := NULL; v_old_fee := NULL; v_old_typed := FALSE;
         IF v_line_id IS NOT NULL THEN
             SELECT prep_options, prep_fee, prep_fee_typed INTO v_old_prep, v_old_fee, v_old_typed
               FROM om_order_lines WHERE order_line_id = v_line_id AND order_id = v_order_id AND tenant_id = p_tenant_id;
         END IF;
-        -- Options the customer's pricing books don't price: staff only (or already on this line).
+        -- Options the customer's pricing books don't price: staff only (or already on this line, or Always on the item).
         IF NOT v_staff THEN
             SELECT string_agg(e->>'label', ', ') INTO v_not_priced
               FROM jsonb_array_elements(v_prep) e
              WHERE NOT v_prices ? (e->>'item_id')
                AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(v_old_prep, '[]'::JSONB)) o
-                                WHERE o->>'item_id' = e->>'item_id');
+                                WHERE o->>'item_id' = e->>'item_id')
+               AND NOT EXISTS (SELECT 1 FROM fnd_item_prep_options r
+                                WHERE r.tenant_id = p_tenant_id AND r.is_required
+                                  AND r.item_id = NULLIF((v_line->>'item_id')::TEXT, 'null')::BIGINT
+                                  AND r.prep_item_id = (e->>'item_id')::BIGINT);
             IF v_not_priced IS NOT NULL THEN
                 RAISE EXCEPTION 'Not in your pricing book: %', v_not_priced;
             END IF;

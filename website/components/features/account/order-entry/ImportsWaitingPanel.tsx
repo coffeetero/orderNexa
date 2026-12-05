@@ -59,6 +59,9 @@ export function ImportsWaitingPanel({
     return () => ac.abort();
   }, [tenantId, refreshKey]);
 
+  // None waiting (or still loading the first time): no section at all (owner 2026-12-05).
+  if (!failed && !rows?.length) return null;
+
   return (
     <section className={cn('shrink-0', SIDEBAR_SECTION_GAP)} aria-label="Imports Waiting Approval">
       <div>
@@ -67,20 +70,19 @@ export function ImportsWaitingPanel({
           {rows && rows.length > 0 && <span className="tabular-nums normal-case tracking-normal">{rows.length}</span>}
         </h2>
       </div>
-      {rows === null && !failed && <p className="px-2 pt-1 text-data text-muted-foreground">Loading…</p>}
-      {rows !== null && rows.length === 0 && <p className="px-2 pt-1 text-data text-muted-foreground">None waiting</p>}
+      {rows !== null && rows.length === 0 && <p className="px-0.5 pt-1 text-data text-muted-foreground">None waiting</p>}
       {rows !== null && rows.length > 0 && (
         <>
-          <ul className="mt-1.5 max-h-[232px] space-y-0.5 overflow-y-auto px-1">
+          <ul className="mt-1.5 max-h-[232px] space-y-0.5 overflow-y-auto">
             {rows.map((r) => (
               <li key={r.order_import_id}>
                 <GuardedLink
                   href={`/orders/import?import=${r.order_import_id}`}
-                  className="group block rounded px-1.5 py-1 hover:bg-muted/40"
+                  className="group block rounded px-0.5 py-1 hover:bg-muted/40"
                   title={`${r.customer_number ? `${r.customer_number} · ` : ''}${r.customer_name}`}
                 >
                   <div className="flex items-center gap-1.5">
-                    <span className="min-w-0 flex-1 truncate text-data font-medium text-foreground group-hover:underline">{r.customer_name}</span>
+                    <span className="min-w-0 flex-1 truncate text-note font-medium text-foreground group-hover:underline">{r.customer_name}</span>
                     <span className={cn('shrink-0 rounded-full px-1.5 text-note font-semibold leading-4',
                       r.error_count > 0
                         ? 'bg-warning-soft text-warning'
@@ -97,12 +99,9 @@ export function ImportsWaitingPanel({
               </li>
             ))}
           </ul>
-          <GuardedLink href="/orders/import" className="block px-2.5 pt-1 text-data font-semibold text-primary hover:underline">
-            Open Import Orders
-          </GuardedLink>
         </>
       )}
-      {failed && <p className="px-2 pt-1 text-data text-muted-foreground">Couldn&apos;t refresh the waiting imports.</p>}
+      {failed && <p className="px-0.5 pt-1 text-data text-muted-foreground">Couldn&apos;t refresh the waiting imports.</p>}
     </section>
   );
 }

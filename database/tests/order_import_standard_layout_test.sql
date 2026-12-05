@@ -19,8 +19,8 @@ DO $$
 DECLARE t bigint := 200000000002; acc bigint; dep bigint; pb bigint; cat bigint; ia bigint; ib bigint; sl bigint; bg bigint;
 BEGIN
   SELECT category_id INTO cat FROM inv_item_categories WHERE tenant_id = t AND category_code = 'BREADS';
-  SELECT i.item_id INTO sl FROM fnd_items i JOIN inv_item_categories c USING (category_id) WHERE i.tenant_id = t AND c.is_prep_option AND i.item_name = 'Sliced';
-  SELECT i.item_id INTO bg FROM fnd_items i JOIN inv_item_categories c USING (category_id) WHERE i.tenant_id = t AND c.is_prep_option AND i.item_name = 'Bagged';
+  SELECT i.item_id INTO sl FROM fnd_items i WHERE i.tenant_id = t AND i.item_type = 'PREP' AND i.item_name = 'Sliced';
+  SELECT i.item_id INTO bg FROM fnd_items i WHERE i.tenant_id = t AND i.item_type = 'PREP' AND i.item_name = 'Bagged';
   INSERT INTO fnd_items (tenant_id, item_number, item_name, category_id, uom_id)
   VALUES (t, 'ZZEA', 'zz Email Rye', cat, (SELECT uom_id FROM fnd_uom WHERE tenant_id = t AND uom_code = 'DOZ')) RETURNING item_id INTO ia;
   INSERT INTO fnd_items (tenant_id, item_number, item_name, category_id, uom_id)

@@ -10,7 +10,9 @@ function toNumber(v: unknown): number | null {
   return null;
 }
 
-export default async function StandingOrderMgtRoute() {
+/** ?dow=SUN opens that day of the week (Enter Orders Call Up List link, owner 2026-12-05). */
+export default async function StandingOrderMgtRoute({ searchParams }: { searchParams: Promise<{ dow?: string | string[] }> }) {
+  const { dow } = await searchParams;
   const supabase = await createClient();
   const { data: tenantData } = await supabase.rpc('fnd_tenants_get');
 
@@ -27,6 +29,7 @@ export default async function StandingOrderMgtRoute() {
     <StandingOrderMgtPage
       tenants={tenants}
       initialTenantId={initialTenantId}
+      initialDow={typeof dow === 'string' ? dow.toUpperCase() : undefined}
     />
   );
 }

@@ -41,7 +41,8 @@ BEGIN
             'allowed_prep_options', prep.allowed_prep_options,
             'default_prep_options', prep.default_prep_options,
             -- prep option items: priced in pricing books, never offered in item search
-            'is_prep_option', COALESCE((SELECT c.is_prep_option FROM inv_item_categories c WHERE c.category_id = i.category_id), FALSE),
+            'is_prep_option', i.item_type = 'PREP',
+            'item_type',      i.item_type,
             'is_scoreable',   FALSE,
             'default_scored', FALSE,
             'unit_price',     (v_prices ->> i.item_id::TEXT)::NUMERIC,
@@ -53,11 +54,12 @@ BEGIN
                 -- none), per its unit; factor = fee units in one unit of the item (NULL: the option does not apply)
                 SELECT COALESCE(jsonb_agg(o.opt ORDER BY o.sort_order, o.item_number), '[]'::JSONB) AS allowed_prep_options,
                        COALESCE(jsonb_agg(o.opt ORDER BY o.sort_order, o.item_number) FILTER (WHERE o.is_default), '[]'::JSONB) AS default_prep_options
-                  FROM (SELECT ipo.sort_order, ipo.is_default, pi.item_number,
+                  FROM (SELECT ipo.sort_order, ipo.is_default, pi.item_number,   -- required: Always, locked on the line (2026-12-05)
                                jsonb_build_object('item_id', pi.item_id, 'value', pi.item_number, 'label', pi.item_name,
                                                   'unit', (SELECT u.uom_code FROM fnd_uom u WHERE u.uom_id = pi.uom_id),
                                                   'fee', (v_prices ->> pi.item_id::TEXT)::NUMERIC,
-                                                  'factor', bps.om_prep_fee_factor(i.uom_id, pi.uom_id)) AS opt
+                                                  'factor', bps.om_prep_fee_factor(i.uom_id, pi.uom_id),
+                                                  'group', pi.prep_group, 'required', ipo.is_required) AS opt   -- options of one group exclude each other (2026-12-05)
                           FROM fnd_item_prep_options ipo
                           JOIN fnd_items pi ON pi.item_id = ipo.prep_item_id AND pi.is_active
                          WHERE ipo.item_id = i.item_id) o

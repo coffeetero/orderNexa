@@ -3,7 +3,7 @@ import { createClient, getSessionUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
-const VALUESET_CODES = ['ITEMDOUGH', 'ITEMSHAPE', 'ITEMPACKING'] as const;
+const VALUESET_CODES = ['ITEMDOUGH', 'ITEMSHAPE', 'ITEMPACKING', 'ITEMPREPGROUP'] as const;
 type LookupOption = { value: string; label: string };
 
 function parseInteger(value: unknown): number | null {
@@ -25,9 +25,8 @@ function asString(value: unknown): string | null {
   return text.length > 0 ? text : null;
 }
 
-function prepCodes(payload: Record<string, unknown>, prefix: 'allowed' | 'default') {
-  const field = prefix === 'allowed' ? 'allowed_prep_options' : 'default_prep_options';
-  const raw = payload[field];
+function prepCodes(payload: Record<string, unknown>, prefix: 'allowed' | 'default' | 'required') {
+  const raw = payload[`${prefix}_prep_options`];
   if (Array.isArray(raw)) {
     return raw
       .map((value) => String(value).trim().toUpperCase())
@@ -84,7 +83,7 @@ export async function GET(request: Request) {
   const values = (lists ?? {}) as Record<string, ListValue[]>;
   const pick = (code: string): LookupOption[] => (values[code] ?? []).map((v) => ({ value: v.value, label: v.label }));
   // Preparation options: the active items of the Prep Options category (value = the prep item id; backlog 23)
-  type ListItem = { item_id: number; item_number: string; item_name: string; is_active: boolean; is_prep_option?: boolean };
+  type ListItem = { item_id: number; item_number: string; item_name: string; is_active: boolean; is_prep_option?: boolean; prep_group?: string | null };
   let activeItems = items;
   if (inactiveOnly) {
     const { data: active, error: activeError } = await supabase.rpc('fnd_items_profile_get', { p_tenant_id: tenantId, p_inactive_only: false });
@@ -93,7 +92,7 @@ export async function GET(request: Request) {
   }
   const prepValues = ((activeItems ?? []) as ListItem[])
     .filter((i) => i.is_prep_option && i.is_active)
-    .map((i) => ({ value: String(i.item_id), label: `${i.item_number} – ${i.item_name}` }));
+    .map((i) => ({ value: String(i.item_id), label: `${i.item_number} – ${i.item_name}`, group: i.prep_group ?? null }));
 
   type SetupRows = {
     categories: { category_code: string; category_name: string; is_active: boolean }[];
@@ -116,6 +115,7 @@ export async function GET(request: Request) {
     doughTypes: pick('ITEMDOUGH'),
     shapes: pick('ITEMSHAPE'),
     packings: pick('ITEMPACKING'),
+    prepGroups: pick('ITEMPREPGROUP'),
     units,
     weightUnits,
   });
@@ -152,6 +152,7 @@ export async function POST(request: Request) {
 
   const allowedPrepOptions = prepCodes(payload, 'allowed');
   const defaultPrepOptions = prepCodes(payload, 'default').filter((code) => allowedPrepOptions.includes(code));
+  const requiredPrepOptions = prepCodes(payload, 'required').filter((code) => allowedPrepOptions.includes(code));
   const itemId = parseInteger(payload.item_id);
   const supabase = await createClient();
 
@@ -172,6 +173,7 @@ export async function POST(request: Request) {
     p_is_active:            payload.is_active !== false,
     p_allowed_prep_options: allowedPrepOptions,
     p_default_prep_options: defaultPrepOptions,
+    p_required_prep_options: requiredPrepOptions,
     p_dough_type:           asString(payload.dough_type),
     p_shape:                asString(payload.shape),
     p_packing:              asString(payload.packing),
@@ -180,7 +182,8 @@ export async function POST(request: Request) {
     p_weight_adjuster:      parseNumber(payload.weight_adjuster) ?? 0,
     p_scale_weight:         parseNumber(payload.scale_weight) ?? 0,
     p_scale_qty:            parseNumber(payload.scale_qty) ?? 0,
-    p_is_compound:          payload.is_compound === true,
+    p_item_type:            asString(payload.item_type) ?? 'BAKED',
+    p_prep_group:           asString(payload.prep_group),
     p_box_id:               parseInteger(payload.box_id),
     // Specification Sheet fields (2026-11-30); the database checks and stores them
     p_spec: {
@@ -212,6 +215,7 @@ export async function POST(request: Request) {
       item_id: savedItemId,
       allowed_prep_options: allowedPrepOptions,
       default_prep_options: defaultPrepOptions,
+      required_prep_options: requiredPrepOptions,
     },
   });
 }

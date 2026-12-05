@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcPrepFee, linePrepFee, parsePrepCodes, prepFeeText, prepKey, prepOptionsInOrder, unpricedPrep } from '@/lib/orders/prep-fees';
+import { addPrepOption, calcPrepFee, linePrepFee, parsePrepCodes, prepFeeText, prepKey, prepLocked, prepOptionsInOrder, unpricedPrep, withRequiredPrep } from '@/lib/orders/prep-fees';
 import type { PrepOption } from '@/lib/types';
 
 const SLCD_DOZ: PrepOption = { item_id: 1, value: 'SLCD', label: 'Sliced', unit: 'DOZ', fee: 0.04, factor: 1 };
@@ -51,5 +51,29 @@ describe('prep option fees', () => {
     const r = parsePrepCodes('slcd, bg  XX slcd', [SLCD_PCS, BG_PCS, CVRD_PCS]);
     expect(r.picked.map((o) => o.value)).toEqual(['SLCD']);
     expect(r.unknown).toEqual(['BG', 'XX']);
+  });
+
+  it('replaces an option of the same prep group, keeps the others', () => {
+    const SL25: PrepOption = { item_id: 4, value: 'SL.25', label: 'Sliced 1/4"', fee: null, factor: 1, group: 'SLICING' };
+    const SL5: PrepOption = { item_id: 5, value: 'SL.5', label: 'Sliced 1/2"', fee: null, factor: 1, group: 'SLICING' };
+    const allowed = [SL25, SL5, CVRD_PCS];
+    // a saved line carries no group: it is looked up from the item's options
+    const saved = [{ value: 'SL.25', label: 'Sliced 1/4"' }, { value: 'CVRD', label: 'Covered' }];
+    expect(addPrepOption(saved, SL5, allowed).map((o) => o.value)).toEqual(['CVRD', 'SL.5']);
+    expect(addPrepOption([CVRD_PCS], SL25, allowed).map((o) => o.value)).toEqual(['CVRD', 'SL.25']);
+  });
+
+  it('adds Always options and locks them and their group, even unpriced or not fitting the unit', () => {
+    const BG: PrepOption = { item_id: 6, value: 'BG', label: 'Bagged', unit: 'BAG', fee: null, factor: null, required: true };
+    const SL25: PrepOption = { item_id: 4, value: 'SL.25', label: 'Sliced 1/4"', fee: null, factor: 1, group: 'SLICING', required: true };
+    const SL5: PrepOption = { item_id: 5, value: 'SL.5', label: 'Sliced 1/2"', fee: null, factor: 1, group: 'SLICING' };
+    const allowed = [BG, SL25, SL5, CVRD_PCS];
+    expect(withRequiredPrep([CVRD_PCS], allowed).map((o) => o.value)).toEqual(['CVRD', 'BG', 'SL.25']);
+    expect(withRequiredPrep([{ value: 'BG', label: 'Bagged' }], allowed).map((o) => o.value)).toEqual(['BG', 'SL.25']);
+    expect(prepLocked({ value: 'BG', label: 'Bagged' }, allowed)).toBe(true);   // saved lines carry no flag
+    expect(prepLocked(SL5, allowed)).toBe(true);                               // same group as an Always option
+    expect(prepLocked(CVRD_PCS, allowed)).toBe(false);
+    expect(addPrepOption([SL25], SL5, allowed).map((o) => o.value)).toEqual(['SL.25']);
+    expect(prepFeeText(BG, 'DOZ')).toBe('always, no fee');
   });
 });

@@ -160,12 +160,12 @@ SET search_path TO 'bps', 'public'
 AS $$
     SELECT o.order_id, o.customer_id, COALESCE(NULLIF(upper(btrim(i.dough_type)), ''), ''),
            COALESCE(o.import_status, 'APPROVED') = 'APPROVED',
-           SUM(ol.quantity * CASE WHEN pi.is_compound THEN b.quantity ELSE 1 END * CASE WHEN u.base_unit = 'PIECE' THEN u.base_qty ELSE 0 END)
+           SUM(ol.quantity * CASE WHEN pi.item_type = 'COMPOUND' THEN b.quantity ELSE 1 END * CASE WHEN u.base_unit = 'PIECE' THEN u.base_qty ELSE 0 END)
       FROM om_orders o
       JOIN om_order_lines ol ON ol.order_id = o.order_id AND ol.tenant_id = o.tenant_id AND ol.quantity <> 0
       JOIN fnd_items pi ON pi.item_id = ol.item_id
-      LEFT JOIN fnd_item_bom b ON pi.is_compound AND b.parent_item_id = pi.item_id AND b.tenant_id = pi.tenant_id
-      JOIN fnd_items i ON i.item_id = CASE WHEN pi.is_compound THEN b.item_id ELSE pi.item_id END
+      LEFT JOIN fnd_item_bom b ON pi.item_type = 'COMPOUND' AND b.parent_item_id = pi.item_id AND b.tenant_id = pi.tenant_id
+      JOIN fnd_items i ON i.item_id = CASE WHEN pi.item_type = 'COMPOUND' THEN b.item_id ELSE pi.item_id END
       LEFT JOIN fnd_uom u ON u.uom_id = i.uom_id
      WHERE o.tenant_id = p_tenant_id AND o.production_date BETWEEN p_from AND p_to
        AND (p_codes IS NULL OR o.production_code = ANY (p_codes))

@@ -71,7 +71,7 @@ export function ContextSidebar({ onNavigate, withSlot = false }: { onNavigate?: 
     : [];
 
   return (
-    <div className="flex h-full flex-col gap-[22px] px-2 py-3" data-testid="context-sidebar">
+    <div className={cn('flex h-full flex-col gap-[22px]', activeHref && PAGE_SIDEBAR[activeHref]?.compact ? 'p-1' : 'px-2 py-3')} data-testid="context-sidebar">
       {adminGroups.length > 0 && (
         <nav aria-label="Admin sections" data-testid="admin-sections" className="space-y-3 border-t border-border pt-4">
           {adminGroups.map((g) => (

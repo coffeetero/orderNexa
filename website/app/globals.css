@@ -26,6 +26,7 @@
     --accent-foreground: 24 20% 12%;
     --section: 38 58% 64%; /* sidebar section header band (theme seed 'section') */
     --section-foreground: 24 20% 12%;
+    --header-section: 37 30% 96%; /* title and entry rows of a screen (theme seed 'header') */
     --hover: 36 18% 88%;
 
     --destructive: 0 72% 51%;
@@ -93,6 +94,7 @@
     --accent-foreground: 24 18% 10%;
     --section: 38 48% 48%;
     --section-foreground: 24 18% 10%;
+    --header-section: 24 17% 12%;
     --hover: 24 14% 22%;
 
     --destructive: 0 63% 55%;
