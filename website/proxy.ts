@@ -99,7 +99,7 @@ export async function proxy(request: NextRequest) {
   if (route.type === 'rewrite') {
     url.pathname = route.to;
     if (route.tenantSlug) url.searchParams.set('tenant_slug', route.tenantSlug);
-    console.log(`>>> TENANT REWRITE: ${subdomain ?? 'bare host'}${pathname} -> ${url.pathname}`);
+    if (process.env.NODE_ENV === 'development') console.log(`>>> TENANT REWRITE: ${subdomain ?? 'bare host'}${pathname} -> ${url.pathname}`);
 
     const rewriteResponse = NextResponse.rewrite(url, {
       request: { headers: requestHeaders },
@@ -108,7 +108,7 @@ export async function proxy(request: NextRequest) {
     return rewriteResponse;
   }
 
-  console.log(`>>> ${subdomain ? `ACCOUNT NEXT: ${subdomain}` : 'MAIN DOMAIN:'}${pathname}`);
+  if (process.env.NODE_ENV === 'development') console.log(`>>> ${subdomain ? `ACCOUNT NEXT: ${subdomain}` : 'MAIN DOMAIN:'}${pathname}`);
   return response;
 }
 

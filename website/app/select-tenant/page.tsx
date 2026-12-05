@@ -10,7 +10,7 @@ type Tenancy = { tenant_id: number; tenant_name: string; tenant_slug: string | n
 const supabase = createClient();
 
 function safeNext(raw: string | null): string | null {
-  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : null;
+  return raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\') ? raw : null;
 }
 
 function Picker() {
